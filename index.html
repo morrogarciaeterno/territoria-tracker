@@ -3,96 +3,825 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Territoria Tracker</title>
+  <title>Territoria Tracker · Gestión de Viaje</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
-    :root{--bg:#07111f;--panel:#101d31;--line:#253a57;--text:#f8fafc;--muted:#91a4bd;--cyan:#19bdf2;--green:#22c55e;--red:#ef4444}
-    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,Segoe UI,sans-serif}
-    .app{display:grid;grid-template-columns:340px 1fr;height:100vh}.side{padding:18px;background:#0b1728;border-right:1px solid var(--line);overflow:auto}
-    .brand{font-size:22px;font-weight:900}.brand span{color:var(--cyan)}.sub{color:var(--muted);margin:4px 0 18px}.search{display:flex;gap:8px}
-    .search input{width:100%;background:#081321;border:1px solid var(--line);border-radius:12px;padding:12px;color:#fff}.btn{border:0;border-radius:12px;padding:11px 14px;background:#0284c7;color:#fff;font-weight:800;cursor:pointer}
-    .btn.secondary{background:#1e293b}.file{margin-top:12px;width:100%}.status{color:var(--muted);font-size:12px;margin-top:8px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
-    .trip{cursor:pointer}.trip:hover,.trip.active{border-color:var(--cyan)}.trip h3{margin:0 0 5px}.trip small{color:var(--muted)}.score{font-size:29px;font-weight:900;color:var(--green)}
-    .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.metric{background:#0a1525;border-radius:10px;padding:9px}.metric b{display:block;font-size:16px}.metric span{color:var(--muted);font-size:11px}
-    .main{display:grid;grid-template-rows:1fr auto;min-width:0}.mapWrap{position:relative}#map{height:100%;min-height:420px}.topbar{position:absolute;z-index:500;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:none}
-    .pill{background:rgba(9,20,35,.93);border:1px solid var(--line);padding:10px 14px;border-radius:14px;font-weight:800}.detail{background:#0b1728;border-top:1px solid var(--line);padding:14px 18px;display:grid;grid-template-columns:1.6fr repeat(5,1fr);gap:10px}
-    .detail h2{margin:0 0 4px}.empty{color:var(--muted);padding:20px 2px}.event-icon{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;border:2px solid #fff}
-    @media(max-width:850px){.app{grid-template-columns:1fr;grid-template-rows:auto 1fr}.side{max-height:42vh}.main{min-height:58vh}.detail{grid-template-columns:1fr 1fr}.detail>div:first-child{grid-column:1/-1}}
+    :root {
+      --bg: #07111f;
+      --bg-soft: #0b1728;
+      --panel: #101d31;
+      --panel-hover: #152640;
+      --line: #253a57;
+      --line-bright: #33527a;
+      --text: #f8fafc;
+      --muted: #91a4bd;
+      --cyan: #19bdf2;
+      --cyan-dark: #0284c7;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
 
-    #cover{position:fixed;inset:0;z-index:9000;display:grid;grid-template-columns:72% 28%;background:#f4f1ea;color:#17202a}
-    .coverPhoto{position:relative;background:url('tracker-car.png') center/cover no-repeat}.coverPhoto:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,30,34,.10),rgba(20,30,34,0) 60%,rgba(20,30,34,.15))}.coverLogo{position:absolute;z-index:2;top:28px;left:36px;font-size:24px;font-weight:950;color:white;text-shadow:0 2px 8px #0007;letter-spacing:1px}.coverLogo span{color:#38bdf8}.call{position:absolute;z-index:3;left:5%;min-width:270px;padding:15px 24px;background:rgba(35,54,59,.68);border:1px solid rgba(255,255,255,.6);backdrop-filter:blur(4px);color:#fff;font-size:21px;font-weight:850;clip-path:polygon(0 0,90% 0,100% 50%,90% 100%,0 100%)}.c1{top:17%}.c2{top:36%}.c3{top:56%}.c4{top:76%}.coverPanel{background:linear-gradient(145deg,#f8f4ec,#e8e1d5);padding:52px 42px;display:flex;flex-direction:column;justify-content:center;border-left:1px solid #d6cdbd}.coverPanel .small{font-weight:850;letter-spacing:3px;color:#78816e;font-size:11px}.coverPanel h1{font-size:clamp(42px,4vw,66px);line-height:1;margin:18px 0;color:#29312d;font-weight:500}.coverPanel h1 b{font-weight:900;color:#426b5a}.coverPanel p{font-size:17px;line-height:1.5;color:#5b625d}.coverBtn{margin-top:28px;background:#c76543;color:#fff;border:0;border-radius:8px;padding:16px 24px;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 8px 20px #9d52352c}.coverBtn:hover{background:#b65738}.coverStatus{margin-top:22px;color:#708071;font-size:12px}.coverStatus b{color:#3b7653}
-    #hub{display:none;min-height:100vh;background:linear-gradient(135deg,#f7f2e8,#edf1e8);color:#28322d;padding:32px}.hubTop{max-width:1050px;margin:auto;display:flex;justify-content:space-between;align-items:center}.hubBrand{font-size:22px;font-weight:950}.hubBrand span{color:#467663}.hubOnline{font-size:12px;color:#39734e;font-weight:850}.hubIntro{text-align:center;margin:9vh auto 38px}.hubIntro h2{font-size:38px;margin:0 0 10px}.hubIntro p{color:#6c756e;font-size:16px}.hubGrid{max-width:940px;margin:auto;display:grid;grid-template-columns:repeat(6,1fr);gap:18px;justify-content:center}.hubBtn{aspect-ratio:1;border:0;border-radius:22px;background:#fff;color:#2f3732;box-shadow:0 12px 28px rgba(53,61,55,.10);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;transition:.2s;border:1px solid #e5e0d6}.hubBtn:hover{transform:translateY(-7px);box-shadow:0 18px 32px rgba(53,61,55,.16)}.hubIcon{width:62px;height:62px;border-radius:18px;display:grid;place-items:center;font-size:31px;transition:.25s}.hubBtn:hover .hubIcon{transform:scale(1.08) rotate(-3deg)}.hubBtn b{font-size:13px}.h1 .hubIcon{background:#e6f1e6}.h2 .hubIcon{background:#e3eef4}.h3 .hubIcon{background:#f6ebc8}.h4 .hubIcon{background:#f5ddd4}.h5 .hubIcon{background:#e9e2f3}.h6 .hubIcon{background:#dcefea}.hubBack{display:block;margin:38px auto 0;border:0;background:transparent;color:#7d7468;font-weight:800;cursor:pointer}
-    #trackerApp{display:none}.trackerHome{position:fixed;right:15px;bottom:15px;z-index:2500;border:0;border-radius:18px;background:#c76543;color:#fff;padding:11px 16px;font-weight:850;cursor:pointer}
-    @media(max-width:1000px){#cover{grid-template-columns:1fr}.coverPhoto{min-height:68vh}.coverPanel{min-height:32vh;padding:30px}.call{min-width:230px;font-size:17px}.hubGrid{grid-template-columns:repeat(3,150px)}}
-    @media(max-width:560px){.call{left:4%;min-width:190px;font-size:14px;padding:12px 18px}.coverPanel h1{font-size:38px}.hubGrid{grid-template-columns:repeat(2,140px);gap:13px}.hubIntro{margin-top:7vh}.hubIntro h2{font-size:29px}}
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    /* ================= PORTADA UNIFICADA ================= */
+    #cover {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      display: grid;
+      grid-template-columns: 66% 34%;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .coverPhoto {
+      position: relative;
+      /* Usa la imagen con el logo integrado */
+      background: url('tracker-car-logo.png') center/cover no-repeat;
+    }
+
+    .coverPhoto:after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(7, 17, 31, 0.08) 0%, rgba(7, 17, 31, 0.25) 75%, var(--bg-soft) 100%);
+    }
+
+    .coverPanel {
+      background: linear-gradient(165deg, var(--bg-soft) 0%, var(--bg) 100%);
+      padding: 44px 38px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border-left: 1px solid var(--line);
+      position: relative;
+    }
+
+    .coverTag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      letter-spacing: 2.5px;
+      color: var(--cyan);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .coverPanel h1 {
+      font-size: clamp(36px, 3.4vw, 54px);
+      line-height: 1.04;
+      margin: 16px 0;
+      color: var(--text);
+      font-weight: 400;
+    }
+
+    .coverPanel h1 b {
+      font-weight: 900;
+      color: var(--cyan);
+    }
+
+    .coverPanel p {
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--muted);
+      margin: 0 0 22px;
+    }
+
+    .pillarList {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 26px;
+    }
+
+    .call {
+      padding: 13px 20px;
+      background: rgba(16, 29, 49, 0.85);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--cyan);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      clip-path: polygon(0 0, 94% 0, 100% 50%, 94% 100%, 0 100%);
+      transition: 0.2s;
+    }
+
+    .call span {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      margin-right: 12px;
+    }
+
+    .coverBtn {
+      background: linear-gradient(135deg, var(--cyan) 0%, var(--cyan-dark) 100%);
+      color: #04101d;
+      border: 0;
+      border-radius: 10px;
+      padding: 16px 24px;
+      font-weight: 900;
+      font-size: 14px;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(25, 189, 242, 0.25);
+      transition: 0.2s;
+    }
+
+    .coverBtn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(25, 189, 242, 0.38);
+    }
+
+    .coverStatus {
+      margin-top: 22px;
+      color: var(--muted);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dotLive {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      display: inline-block;
+    }
+
+    /* ================= HUB MÓDULOS (MISMO COLOR) ================= */
+    #hub {
+      display: none;
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, #10243e 0%, var(--bg) 60%);
+      color: var(--text);
+      padding: 32px;
+    }
+
+    .hubTop {
+      max-width: 1060px;
+      margin: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .hubBrand { font-size: 22px; font-weight: 900; letter-spacing: 0.5px; }
+    .hubBrand span { color: var(--cyan); }
+    .hubBrand small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: 2px; }
+
+    .hubOnline {
+      font-size: 12px;
+      color: var(--green);
+      font-weight: 800;
+      background: rgba(34, 197, 94, 0.1);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      padding: 6px 12px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hubIntro { text-align: center; margin: 7vh auto 36px; }
+    .hubIntro h2 { font-size: 34px; margin: 0 0 8px; font-weight: 800; }
+    .hubIntro p { color: var(--muted); font-size: 15px; margin: 0; }
+
+    .hubGrid {
+      max-width: 980px;
+      margin: auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .hubBtn {
+      border-radius: 18px;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--line);
+      padding: 24px 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-align: left;
+      transition: 0.2s;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+
+    .hubBtn:hover {
+      transform: translateY(-4px);
+      background: var(--panel-hover);
+      border-color: var(--cyan);
+      box-shadow: 0 14px 30px rgba(25, 189, 242, 0.15);
+    }
+
+    .hubIcon {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      background: rgba(25, 189, 242, 0.12);
+      border: 1px solid rgba(25, 189, 242, 0.28);
+      color: var(--cyan);
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+
+    .hubBtn b { display: block; font-size: 14px; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .hubBtn small { display: block; font-size: 12px; color: var(--muted); line-height: 1.3; }
+
+    .hubBack {
+      display: block;
+      margin: 40px auto 0;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--muted);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .hubBack:hover { color: var(--text); border-color: var(--cyan); }
+
+    /* ================= CONSOLA PRINCIPAL TRACKER ================= */
+    #trackerApp { display: none; }
+    .app { display: grid; grid-template-columns: 360px 1fr; height: 100vh; }
+
+    .side {
+      padding: 18px;
+      background: var(--bg-soft);
+      border-right: 1px solid var(--line);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sideHeader {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .brand { font-size: 21px; font-weight: 900; }
+    .brand span { color: var(--cyan); }
+    .moduleBadge {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      background: rgba(25, 189, 242, 0.15);
+      color: var(--cyan);
+      border: 1px solid rgba(25, 189, 242, 0.35);
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .sub { color: var(--muted); font-size: 12px; margin: 2px 0 14px; }
+
+    .search { display: flex; gap: 8px; }
+    .search input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 11px 12px;
+      color: var(--text);
+      outline: none;
+    }
+    .search input:focus { border-color: var(--cyan); }
+
+    .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 14px;
+      background: var(--cyan);
+      color: #04101d;
+      font-weight: 900;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn.secondary {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+    .btn.secondary:hover { border-color: var(--cyan); }
+
+    .file { margin-top: 10px; width: 100%; font-size: 12px; }
+    .status {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 10px;
+      padding: 8px 10px;
+      background: var(--bg);
+      border-radius: 8px;
+      border: 1px solid var(--line);
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+
+    .trip { cursor: pointer; transition: 0.15s; }
+    .trip:hover, .trip.active {
+      border-color: var(--cyan);
+      background: var(--panel-hover);
+    }
+    .trip h3 { margin: 0 0 4px; font-size: 15px; }
+    .trip small { color: var(--muted); font-size: 12px; }
+
+    .score { font-size: 28px; font-weight: 900; color: var(--green); margin: 4px 0; }
+    .score.warn { color: var(--amber); }
+    .score.bad { color: var(--red); }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .metric {
+      background: var(--bg);
+      border: 1px solid rgba(37, 58, 87, 0.6);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+    .metric b { display: block; font-size: 15px; color: var(--text); }
+    .metric span { color: var(--muted); font-size: 11px; }
+
+    /* Lista de eventos en sidebar */
+    .eventList { display: grid; gap: 6px; margin-top: 10px; }
+    .eventRow {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .eventRow:hover { border-color: var(--cyan); }
+    .eventTag {
+      font-weight: 800;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      color: #fff;
+    }
+
+    .main { display: grid; grid-template-rows: 1fr auto; min-width: 0; }
+    .mapWrap { position: relative; background: #050b14; }
+    #map { height: 100%; min-height: 420px; }
+
+    .topbar {
+      position: absolute;
+      z-index: 500;
+      top: 14px;
+      left: 54px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .pill {
+      background: rgba(11, 23, 40, 0.92);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(6px);
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 13px;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .layerToggle {
+      background: var(--panel);
+      color: var(--cyan);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .layerToggle:hover { border-color: var(--cyan); }
+
+    .detail {
+      background: var(--bg-soft);
+      border-top: 1px solid var(--line);
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: 1.6fr repeat(5, 1fr);
+      gap: 10px;
+      align-items: center;
+    }
+    .detail h2 { margin: 0 0 3px; font-size: 17px; }
+    .empty { color: var(--muted); padding: 16px 2px; font-size: 13px; }
+
+    .event-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 900;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+    }
+
+    .trackerHome {
+      position: fixed;
+      right: 16px;
+      bottom: 92px;
+      z-index: 2500;
+      border: 1px solid var(--cyan);
+      border-radius: 12px;
+      background: rgba(11, 23, 40, 0.94);
+      color: var(--cyan);
+      padding: 10px 15px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    .trackerHome:hover { background: var(--cyan); color: #04101d; }
+
+    /* Estilos popup Leaflet oscuro */
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+
+    @media (max-width: 1000px) {
+      #cover { grid-template-columns: 1fr; overflow-y: auto; }
+      .coverPhoto { min-height: 46vh; }
+      .coverPhoto:after { background: linear-gradient(180deg, transparent 50%, var(--bg-soft) 100%); }
+      .coverPanel { padding: 28px 24px; border-left: 0; border-top: 1px solid var(--line); }
+      .hubGrid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 850px) {
+      .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      .side { max-height: 45vh; }
+      .main { min-height: 55vh; }
+      .detail { grid-template-columns: 1fr 1fr; }
+      .detail > div:first-child { grid-column: 1 / -1; }
+      .trackerHome { bottom: auto; top: 14px; right: 14px; }
+    }
+
+    @media (max-width: 560px) {
+      .hubGrid { grid-template-columns: 1fr; }
+      .topbar { left: 14px; flex-direction: column; align-items: flex-start; }
+    }
   </style>
 </head>
 <body>
+
+<!-- 1. PORTADA DE INGRESO -->
 <section id="cover">
- <div class="coverPhoto">
-   <div class="coverLogo">TERRITORIA <span>TRACKER</span></div>
-   <div class="call c1">RECORRIDOS</div><div class="call c2">PERFORMANCE</div><div class="call c3">SEGURIDAD</div><div class="call c4">LOCALIZACIÓN</div>
- </div>
- <aside class="coverPanel"><div class="small">TERRITORIA TRACKER</div><h1>Cada viaje<br><b>cuenta.</b></h1><p>Recorridos, conducción y seguridad en un solo lugar.</p><button class="coverBtn" id="goHub">INGRESAR A TRACKER</button><div class="coverStatus">● <b>Sistema conectado</b> · Mendoza</div></aside>
-</section>
-<section id="hub">
- <div class="hubTop"><div class="hubBrand">TERRITORIA <span>TRACKER</span></div><div class="hubOnline">● SISTEMA CONECTADO</div></div>
- <div class="hubIntro"><h2>¿Qué querés consultar?</h2><p>Elegí un módulo para entrar a Territoria Tracker.</p></div>
- <div class="hubGrid">
-   <button class="hubBtn h1" data-module="drivers"><span class="hubIcon">🚘</span><b>CONDUCTORES</b></button>
-   <button class="hubBtn h2" data-module="trips"><span class="hubIcon">🛣️</span><b>VIAJES</b></button>
-   <button class="hubBtn h3" data-module="performance"><span class="hubIcon">⭐</span><b>PERFORMANCE</b></button>
-   <button class="hubBtn h4" data-module="events"><span class="hubIcon">⚠️</span><b>EVENTOS</b></button>
-   <button class="hubBtn h5" data-module="tracking"><span class="hubIcon">📍</span><b>SEGUIMIENTO</b></button>
-   <button class="hubBtn h6" data-module="stats"><span class="hubIcon">📊</span><b>ESTADÍSTICAS</b></button>
- </div>
- <button class="hubBack" id="backCover">← Volver a presentación</button>
-</section>
-<div id="trackerApp">
-<div class="app">
-  <aside class="side">
-    <div class="brand">TERRITORIA <span>TRACKER</span></div>
-    <div class="sub">Performance por ID de conductor</div>
-    <div class="search"><input id="driverId" placeholder="ID del conductor"><button class="btn" id="buscar">BUSCAR</button></div>
-    <button class="btn secondary file" id="importar">IMPORTAR VIAJE JSON</button>
-    <input id="fileInput" type="file" accept="application/json" hidden>
-    <div id="status" class="status">API conectada. Introduce el ID del conductor.</div>
-    <div id="profile"></div><div id="trips"></div>
+  <div class="coverPhoto"></div>
+  <aside class="coverPanel">
+    <div class="coverTag"><span class="dotLive"></span> TERRITORIA · GESTIÓN DE VIAJE</div>
+    <h1>Cada viaje<br><b>cuenta.</b></h1>
+    <p>Telemetría de recorridos, evaluación de conducción y seguridad vial integrada en tiempo real.</p>
+    <div class="pillarList">
+      <div class="call">RECORRIDOS <span>TRAZABILIDAD GPS</span></div>
+      <div class="call">PERFORMANCE <span>SCORING VIAL</span></div>
+      <div class="call">SEGURIDAD <span>ALERTAS DE RUTA</span></div>
+      <div class="call">LOCALIZACIÓN <span>MONITOREO EN VIVO</span></div>
+    </div>
+    <button class="coverBtn" id="goHub">INGRESAR A TRACKER</button>
+    <div class="coverStatus"><span class="dotLive"></span> <b>Sistema conectado</b> · Mendoza, Argentina</div>
   </aside>
-  <main class="main">
-    <section class="mapWrap"><div id="map"></div><div class="topbar"><div class="pill" id="mapTitle">Sin viaje seleccionado</div><div class="pill">🟢 Inicio · 🔴 Fin · eventos</div></div></section>
-    <section class="detail" id="detail"><div><h2>Selecciona un viaje</h2><span class="sub">Se dibujará el recorrido completo y todo lo ocurrido.</span></div></section>
-  </main>
+</section>
+
+<!-- 2. HUB DE MÓDULOS -->
+<section id="hub">
+  <div class="hubTop">
+    <div class="hubBrand">TERRITORIA <span>TRACKER</span><small>GESTIÓN DE VIAJE</small></div>
+    <div class="hubOnline"><span class="dotLive"></span> TELEMETRÍA ACTIVA</div>
+  </div>
+  <div class="hubIntro">
+    <h2>¿Qué módulo querés operar?</h2>
+    <p>Seleccioná una vista operativa para ingresar a la consola de Territoria Tracker.</p>
+  </div>
+  <div class="hubGrid">
+    <button class="hubBtn" data-module="CONDUCTORES">
+      <span class="hubIcon">🚘</span>
+      <div><b>CONDUCTORES</b><small>Perfil, historial y puntuación por ID</small></div>
+    </button>
+    <button class="hubBtn" data-module="VIAJES">
+      <span class="hubIcon">🛣️</span>
+      <div><b>VIAJES</b><small>Trazas completas, distancias y tiempos</small></div>
+    </button>
+    <button class="hubBtn" data-module="PERFORMANCE">
+      <span class="hubIcon">⭐</span>
+      <div><b>PERFORMANCE</b><small>Índice de conducción eficiente y segura</small></div>
+    </button>
+    <button class="hubBtn" data-module="EVENTOS">
+      <span class="hubIcon">⚠️</span>
+      <div><b>EVENTOS</b><small>Frenadas, excesos de velocidad y giros</small></div>
+    </button>
+    <button class="hubBtn" data-module="SEGUIMIENTO">
+      <span class="hubIcon">📍</span>
+      <div><b>SEGUIMIENTO</b><small>Posición en mapa y control de ruta</small></div>
+    </button>
+    <button class="hubBtn" data-module="ESTADÍSTICAS">
+      <span class="hubIcon">📊</span>
+      <div><b>ESTADÍSTICAS</b><small>Métricas acumuladas y comparativas</small></div>
+    </button>
+  </div>
+  <button class="hubBack" id="backCover">← Volver a portada</button>
+</section>
+
+<!-- 3. CONSOLA OPERATIVA -->
+<div id="trackerApp">
+  <div class="app">
+    <aside class="side">
+      <div class="sideHeader">
+        <div class="brand">TERRITORIA <span>TRACKER</span></div>
+        <span class="moduleBadge" id="activeModuleTag">GENERAL</span>
+      </div>
+      <div class="sub">Gestión de viaje y telemetría por conductor</div>
+
+      <div class="search">
+        <input id="driverId" placeholder="ID del conductor (ej. DRV-01)">
+        <button class="btn" id="buscar">BUSCAR</button>
+      </div>
+      <button class="btn secondary file" id="importar">IMPORTAR VIAJE JSON</button>
+      <input id="fileInput" type="file" accept="application/json" hidden>
+
+      <div id="status" class="status">API conectada. Ingresá un ID o importá un JSON.</div>
+      <div id="profile"></div>
+      <div id="trips"></div>
+      <div id="tripEventsBox"></div>
+    </aside>
+
+    <main class="main">
+      <section class="mapWrap">
+        <div id="map"></div>
+        <div class="topbar">
+          <div class="pill" id="mapTitle">Sin viaje seleccionado</div>
+          <div class="pill">
+            <span>🟢 Inicio · 🔴 Fin</span>
+            <button class="layerToggle" id="toggleLayer">MAPA SATÉLITE</button>
+          </div>
+        </div>
+      </section>
+      <section class="detail" id="detail">
+        <div>
+          <h2>Seleccioná un viaje</h2>
+          <span class="sub">Se dibujará el recorrido completo y los eventos registrados en ruta.</span>
+        </div>
+      </section>
+    </main>
+  </div>
+  <button id="trackerHome" class="trackerHome">⌂ Módulos</button>
 </div>
-<button id="trackerHome" class="trackerHome">⌂ Menú</button>
-</div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const API_BASE='https://territoria-tracker-api.elexpreso17.workers.dev';
-const map=L.map('map',{center:[-32.9255,-68.8442],zoom:12});
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
-let routeLayer=null,eventLayer=L.layerGroup().addTo(map),startEnd=L.layerGroup().addTo(map),trips=[];
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-const n=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
-const fmtMin=sec=>`${Math.round(n(sec)/60)} min`;
-function eventColor(t){return /FRENADA|ESCOLAR|EXCESO/i.test(t)?'#ef4444':/ACELER/i.test(t)?'#f59e0b':/GIRO/i.test(t)?'#8b5cf6':'#0284c7'}
-function scoreTrip(t){const km=Math.max(n(t.distanceKm),.1),p=(n(t.brakings)*4+n(t.accelerations)*3+n(t.turns)*2+n(t.schoolSpeeding)*10+n(t.speeding)*6)/km;return Math.max(0,Math.round(100-p*8))}
-function renderProfile(id){const total=trips.reduce((a,t)=>a+n(t.distanceKm),0),avg=trips.length?Math.round(trips.reduce((a,t)=>a+scoreTrip(t),0)/trips.length):0;$('profile').innerHTML=`<div class="card"><small>CONDUCTOR</small><h2>${esc(id||'Sin ID')}</h2><div class="score">${avg}/100</div><div class="grid"><div class="metric"><b>${trips.length}</b><span>viajes</span></div><div class="metric"><b>${total.toFixed(1)} km</b><span>recorridos</span></div></div></div>`}
-function renderTrips(){if(!trips.length){$('trips').innerHTML='<div class="empty">No hay viajes para mostrar.</div>';return}$('trips').innerHTML=trips.map((t,i)=>`<div class="card trip" data-i="${i}"><h3>${esc(t.tripLabel||t.tripId||`VIAJE ${String(i+1).padStart(2,'0')}`)}</h3><small>${esc(t.startedAt||'')} · ${n(t.distanceKm).toFixed(1)} km · ${fmtMin(t.durationSec)}</small><div class="grid"><div class="metric"><b>${scoreTrip(t)}/100</b><span>performance</span></div><div class="metric"><b>${(t.events||[]).length}</b><span>eventos</span></div></div></div>`).join('');document.querySelectorAll('.trip').forEach(el=>el.onclick=()=>selectTrip(Number(el.dataset.i)))}
-function selectTrip(i){document.querySelectorAll('.trip').forEach((e,j)=>e.classList.toggle('active',i===j));const t=trips[i],pts=(t.points||[]).map(p=>[n(p.lat),n(p.lon)]).filter(p=>p[0]&&p[1]);if(routeLayer)map.removeLayer(routeLayer);eventLayer.clearLayers();startEnd.clearLayers();if(pts.length>1){routeLayer=L.polyline(pts,{color:'#22c55e',weight:7,opacity:.9}).addTo(map);map.fitBounds(routeLayer.getBounds(),{padding:[35,35]});L.circleMarker(pts[0],{radius:8,color:'#fff',weight:2,fillColor:'#22c55e',fillOpacity:1}).bindPopup('Inicio').addTo(startEnd);L.circleMarker(pts.at(-1),{radius:8,color:'#fff',weight:2,fillColor:'#ef4444',fillOpacity:1}).bindPopup('Fin').addTo(startEnd)}(t.events||[]).forEach(e=>{if(!n(e.lat)||!n(e.lon))return;const c=eventColor(e.type);L.marker([e.lat,e.lon],{icon:L.divIcon({className:'',html:`<div class="event-icon" style="background:${c}">${esc(e.icon||'!')}</div>`,iconSize:[28,28],iconAnchor:[14,14]})}).bindPopup(`<b>${esc(e.type)}</b><br>${esc(e.detail||'')}<br>${n(e.speedKmh).toFixed(0)} km/h<br>${esc(e.time||'')}`).addTo(eventLayer)});$('mapTitle').textContent=`${t.tripLabel||t.tripId||'Viaje'} · ${scoreTrip(t)}/100`;$('detail').innerHTML=`<div><h2>${esc(t.tripLabel||t.tripId||'Viaje')}</h2><span class="sub">${esc(t.origin||'Inicio')} → ${esc(t.destination||'Fin')}</span></div>${[['Distancia',n(t.distanceKm).toFixed(1)+' km'],['Duración',fmtMin(t.durationSec)],['Media',n(t.avgSpeedKmh).toFixed(0)+' km/h'],['Máxima',n(t.maxSpeedKmh).toFixed(0)+' km/h'],['Eventos',(t.events||[]).length]].map(x=>`<div class="metric"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}`}
-function loadData(data){const driver=data.driver||{};trips=Array.isArray(data.trips)?data.trips:(data.trip?[data.trip]:[]);renderProfile(driver.driverId||data.driverId||$('driverId').value);renderTrips();if(trips.length)selectTrip(0);$('status').textContent=`${trips.length} viaje(s) cargado(s).`}
-async function buscar(){const id=$('driverId').value.trim();if(!id){$('status').textContent='Escribe un ID de conductor.';return}$('status').textContent='Buscando...';try{const r=await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(id)}/trips`);const data=await r.json();if(!r.ok)throw new Error(data.error||`HTTP ${r.status}`);loadData(data)}catch(e){$('status').textContent=`Error: ${e.message}`}}
-$('buscar').onclick=buscar;$('driverId').addEventListener('keydown',e=>{if(e.key==='Enter')buscar()});$('importar').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{try{loadData(JSON.parse(await e.target.files[0].text()))}catch{$('status').textContent='JSON inválido'}};
+const API_BASE = 'https://territoria-tracker-api.elexpreso17.workers.dev';
 
-const cover=document.getElementById('cover'),hub=document.getElementById('hub'),trackerApp=document.getElementById('trackerApp');
-function showHub(){cover.style.display='none';trackerApp.style.display='none';hub.style.display='block';window.scrollTo(0,0)}
-function showTracker(){cover.style.display='none';hub.style.display='none';trackerApp.style.display='block';setTimeout(()=>map.invalidateSize(),120)}
-document.getElementById('goHub').onclick=showHub;
-document.getElementById('backCover').onclick=()=>{hub.style.display='none';cover.style.display='grid'};
-document.getElementById('trackerHome').onclick=showHub;
-document.querySelectorAll('[data-module]').forEach(b=>b.onclick=showTracker);
+// Capas de mapa oscuro y satelital
+const darkTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  maxZoom: 19,
+  attribution: '© OpenStreetMap · © CARTO'
+});
+const satTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom: 19,
+  attribution: '© Esri'
+});
+
+let isSat = false;
+const map = L.map('map', { center: [-32.9255, -68.8442], zoom: 12, layers: [darkTiles] });
+
+let routeLayer = null, eventLayer = L.layerGroup().addTo(map), startEnd = L.layerGroup().addTo(map), trips = [];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const n = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
+const fmtMin = sec => `${Math.round(n(sec) / 60)} min`;
+
+$('toggleLayer').onclick = () => {
+  isSat = !isSat;
+  if (isSat) {
+    map.removeLayer(darkTiles);
+    satTiles.addTo(map);
+    $('toggleLayer').textContent = 'MAPA OSCURO';
+  } else {
+    map.removeLayer(satTiles);
+    darkTiles.addTo(map);
+    $('toggleLayer').textContent = 'MAPA SATÉLITE';
+  }
+};
+
+function eventColor(t) {
+  return /FRENADA|ESCOLAR|EXCESO/i.test(t) ? '#ef4444' : /ACELER/i.test(t) ? '#f59e0b' : /GIRO/i.test(t) ? '#8b5cf6' : '#19bdf2';
+}
+
+function scoreTrip(t) {
+  const km = Math.max(n(t.distanceKm), 0.1);
+  const p = (n(t.brakings) * 4 + n(t.accelerations) * 3 + n(t.turns) * 2 + n(t.schoolSpeeding) * 10 + n(t.speeding) * 6) / km;
+  return Math.max(0, Math.round(100 - p * 8));
+}
+
+function scoreClass(s) {
+  return s >= 80 ? '' : s >= 60 ? 'warn' : 'bad';
+}
+
+function renderProfile(id) {
+  const total = trips.reduce((a, t) => a + n(t.distanceKm), 0);
+  const avg = trips.length ? Math.round(trips.reduce((a, t) => a + scoreTrip(t), 0) / trips.length) : 0;
+  $('profile').innerHTML = `
+    <div class="card">
+      <small style="color:var(--cyan);font-weight:800;letter-spacing:1px">CONDUCTOR</small>
+      <h2 style="margin:4px 0">${esc(id || 'Sin ID')}</h2>
+      <div class="score ${scoreClass(avg)}">${avg}/100</div>
+      <div class="grid">
+        <div class="metric"><b>${trips.length}</b><span>viajes registrados</span></div>
+        <div class="metric"><b>${total.toFixed(1)} km</b><span>distancia total</span></div>
+      </div>
+    </div>`;
+}
+
+function renderTrips() {
+  if (!trips.length) {
+    $('trips').innerHTML = '<div class="empty">No hay viajes para mostrar.</div>';
+    return;
+  }
+  $('trips').innerHTML = trips.map((t, i) => {
+    const sc = scoreTrip(t);
+    return `
+      <div class="card trip" data-i="${i}">
+        <h3>${esc(t.tripLabel || t.tripId || `VIAJE ${String(i + 1).padStart(2, '0')}`)}</h3>
+        <small>${esc(t.startedAt || '')} · ${n(t.distanceKm).toFixed(1)} km · ${fmtMin(t.durationSec)}</small>
+        <div class="grid">
+          <div class="metric"><b style="color:${sc >= 80 ? 'var(--green)' : sc >= 60 ? 'var(--amber)' : 'var(--red)'}">${sc}/100</b><span>performance</span></div>
+          <div class="metric"><b>${(t.events || []).length}</b><span>eventos</span></div>
+        </div>
+      </div>`;
+  }).join('');
+  document.querySelectorAll('.trip').forEach(el => el.onclick = () => selectTrip(Number(el.dataset.i)));
+}
+
+function selectTrip(i) {
+  document.querySelectorAll('.trip').forEach((e, j) => e.classList.toggle('active', i === j));
+  const t = trips[i];
+  const pts = (t.points || []).map(p => [n(p.lat), n(p.lon)]).filter(p => p[0] && p[1]);
+
+  if (routeLayer) map.removeLayer(routeLayer);
+  eventLayer.clearLayers();
+  startEnd.clearLayers();
+
+  if (pts.length > 1) {
+    routeLayer = L.polyline(pts, { color: '#22c55e', weight: 6, opacity: 0.92 }).addTo(map);
+    map.fitBounds(routeLayer.getBounds(), { padding: [40, 40] });
+    L.circleMarker(pts[0], { radius: 8, color: '#fff', weight: 2, fillColor: '#22c55e', fillOpacity: 1 }).bindPopup('<b>Inicio de viaje</b>').addTo(startEnd);
+    L.circleMarker(pts.at(-1), { radius: 8, color: '#fff', weight: 2, fillColor: '#ef4444', fillOpacity: 1 }).bindPopup('<b>Fin de viaje</b>').addTo(startEnd);
+  }
+
+  const evs = t.events || [];
+  evs.forEach(e => {
+    if (!n(e.lat) || !n(e.lon)) return;
+    const c = eventColor(e.type);
+    L.marker([e.lat, e.lon], {
+      icon: L.divIcon({
+        className: '',
+        html: `<div class="event-icon" style="background:${c}">${esc(e.icon || '!')}</div>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14]
+      })
+    }).bindPopup(`<b>${esc(e.type)}</b><br>${esc(e.detail || '')}<br>${n(e.speedKmh).toFixed(0)} km/h · ${esc(e.time || '')}`).addTo(eventLayer);
+  });
+
+  // Renderizar listado de eventos del viaje en el sidebar
+  if (evs.length) {
+    $('tripEventsBox').innerHTML = `
+      <div class="card">
+        <small style="color:var(--cyan);font-weight:800;letter-spacing:1px">EVENTOS DEL RECORRIDO (${evs.length})</small>
+        <div class="eventList">
+          ${evs.map(e => `
+            <div class="eventRow" onclick="map.setView([${n(e.lat)}, ${n(e.lon)}], 16)">
+              <div>
+                <span class="eventTag" style="background:${eventColor(e.type)}">${esc(e.type)}</span>
+                <div style="color:var(--muted);margin-top:3px">${esc(e.detail || 'Registro en ruta')}</div>
+              </div>
+              <div style="text-align:right">
+                <b>${n(e.speedKmh).toFixed(0)} km/h</b>
+                <div style="color:var(--muted);font-size:11px">${esc(e.time || '')}</div>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+  } else {
+    $('tripEventsBox').innerHTML = '';
+  }
+
+  $('mapTitle').textContent = `${t.tripLabel || t.tripId || 'Viaje'} · Score ${scoreTrip(t)}/100`;
+  $('detail').innerHTML = `
+    <div>
+      <h2>${esc(t.tripLabel || t.tripId || 'Viaje')}</h2>
+      <span class="sub">${esc(t.origin || 'Inicio')} → ${esc(t.destination || 'Fin')}</span>
+    </div>
+    ${[
+      ['Distancia', n(t.distanceKm).toFixed(1) + ' km'],
+      ['Duración', fmtMin(t.durationSec)],
+      ['Vel. Media', n(t.avgSpeedKmh).toFixed(0) + ' km/h'],
+      ['Vel. Máxima', n(t.maxSpeedKmh).toFixed(0) + ' km/h'],
+      ['Eventos', evs.length]
+    ].map(x => `<div class="metric"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}`;
+}
+
+function loadData(data) {
+  const driver = data.driver || {};
+  trips = Array.isArray(data.trips) ? data.trips : (data.trip ? [data.trip] : []);
+  renderProfile(driver.driverId || data.driverId || $('driverId').value);
+  renderTrips();
+  if (trips.length) selectTrip(0);
+  $('status').textContent = `${trips.length} viaje(s) cargado(s) correctamente.`;
+}
+
+async function buscar() {
+  const id = $('driverId').value.trim();
+  if (!id) {
+    $('status').textContent = 'Escribí un ID de conductor.';
+    return;
+  }
+  $('status').textContent = 'Consultando telemetría...';
+  try {
+    const r = await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(id)}/trips`);
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+    loadData(data);
+  } catch (e) {
+    $('status').textContent = `Error: ${e.message}`;
+  }
+}
+
+$('buscar').onclick = buscar;
+$('driverId').addEventListener('keydown', e => { if (e.key === 'Enter') buscar(); });
+$('importar').onclick = () => $('fileInput').click();
+$('fileInput').onchange = async e => {
+  try {
+    loadData(JSON.parse(await e.target.files[0].text()));
+  } catch {
+    $('status').textContent = 'Archivo JSON inválido.';
+  }
+};
+
+// Navegación entre vistas
+const cover = $('cover'), hub = $('hub'), trackerApp = $('trackerApp');
+
+function showHub() {
+  cover.style.display = 'none';
+  trackerApp.style.display = 'none';
+  hub.style.display = 'block';
+  window.scrollTo(0, 0);
+}
+
+function showTracker(modName = 'GENERAL') {
+  cover.style.display = 'none';
+  hub.style.display = 'none';
+  trackerApp.style.display = 'block';
+  $('activeModuleTag').textContent = modName;
+  setTimeout(() => map.invalidateSize(), 120);
+}
+
+$('goHub').onclick = showHub;
+$('backCover').onclick = () => { hub.style.display = 'none'; cover.style.display = 'grid'; };
+$('trackerHome').onclick = showHub;
+document.querySelectorAll('[data-module]').forEach(b => {
+  b.onclick = () => showTracker(b.dataset.module);
+});
 </script>
 </body>
 </html>
-
