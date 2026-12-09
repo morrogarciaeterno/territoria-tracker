@@ -879,7 +879,7 @@
         <div>
           <span class="tagPill">BASE DE DATOS · CONDUCTORES (D1)</span>
           <h3 style="margin:5px 0 2px;font-size:15px">Gestión de Conductores</h3>
-          <div style="color:var(--muted);font-size:11px">Sincronizado con Cloudflare D1 (`territoria-tracker-db`). Administrá ID, nombre y PIN de inicio.</div>
+          <div style="color:var(--muted);font-size:11px">Sincronizado con Cloudflare D1 (`territoria-tracker-db`). Buscá un conductor y entrá a ver su ficha y viajes.</div>
         </div>
         <div class="crudToolbar">
           <button type="button" class="btn secondary" id="btnSyncDrivers">↻ Sincronizar</button>
@@ -926,7 +926,7 @@
     </section>
 
     <div class="searchPanel">
-      <input id="driverId" placeholder="ID del conductor para consultar viajes (ej. 27740505)...">
+      <input id="driverId" placeholder="Buscar conductor por ID (ej. 27740505) o nombre...">
       <button class="btn" id="buscar">BUSCAR VIAJES</button>
       <button class="btn green" id="btnStartTripSearch">▶ INICIAR VIAJE</button>
       <button class="btn secondary" id="importar">IMPORTAR JSON</button>
@@ -934,7 +934,7 @@
     </div>
 
     <div class="statusBar">
-      <span id="status">Listo. Cargá tu usuario y vehículo para sincronizarlos en Cloudflare D1.</span>
+      <span id="status">Buscá y seleccioná un conductor para ver su ficha y viajes.</span>
       <span id="apiEndpointLabel">API: territoria-tracker-api · D1</span>
     </div>
 
@@ -1889,9 +1889,7 @@ function renderDriverTripsSection() {
     <h2 style="margin:8px 0 2px;font-size:16px">${esc(dRec ? dRec.name : currentDriverId)}</h2>
     <div style="color:var(--muted);font-size:11px">ID: <b>${esc(currentDriverId)}</b>${uRec ? ` · <b>${esc(uRec.unitId)} · ${esc(uRec.plate)} (${esc(uRec.model)})</b>` : ''}</div>
     <div class="scoreBig ${scoreClass(avgScore)}">${avgScore}<span style="font-size:14px;color:var(--muted)">/100 · ${scoreLevel(avgScore)}</span></div>
-    <div style="margin-top:8px">
-      <button type="button" class="btn green" style="width:100%" onclick="openPinModal('${esc(currentDriverId)}')">▶ INICIAR VIAJE CON PIN</button>
-    </div>
+    <div style="margin-top:10px;font-size:11px;font-weight:800;color:var(--accent-bright)">PERFORMANCE DE MANEJO</div>
     <div class="kpiGrid">
       <div class="kpi"><span>Viajes</span><b>${trips.length}</b></div>
       <div class="kpi"><span>Distancia total</span><b>${totalKm.toFixed(1)} km</b></div>
@@ -2182,9 +2180,16 @@ function loadData(data) {
 }
 
 async function queryTripsFor(forcedId = '') {
-  const id = (forcedId || $('driverId').value).trim().toUpperCase();
-  if (!id) { $('status').textContent = 'Escribí un ID de conductor para consultar viajes.'; return; }
+  const rawQuery = (forcedId || $('driverId').value).trim();
+  if (!rawQuery) { $('status').textContent = 'Escribí un ID o nombre de conductor para consultar viajes.'; return; }
   await syncAllFromD1();
+  const qUpper = rawQuery.toUpperCase();
+  const qLower = rawQuery.toLowerCase();
+  const matchedDriver = Object.values(getDriversDb()).find(d =>
+    String(d.driverId || '').toUpperCase() === qUpper ||
+    String(d.name || '').toLowerCase().includes(qLower)
+  );
+  const id = (matchedDriver ? matchedDriver.driverId : qUpper).toUpperCase();
   $('driverId').value = id;
   currentDriverId = id;
   $('status').textContent = `Consultando viajes de ${id} en D1...`;
@@ -2223,10 +2228,17 @@ function hideAll() {
 function showHub() { hideAll(); $('hub').style.display = 'block'; window.scrollTo(0, 0); }
 async function showDriversView(tag = 'NODO · CONDUCTORES') {
   hideAll();
+  trips = [];
+  currentDriverId = '';
+  selectedTripIndex = 0;
+  $('driverContent').style.display = 'none';
+  $('profileCard').innerHTML = '';
+  $('tripsList').innerHTML = '';
+  $('selectedTripDetail').innerHTML = '';
+  $('status').textContent = 'Buscá y seleccioná un conductor para ver su ficha y viajes.';
   $('driversView').style.display = 'block';
   $('driversSubTag').textContent = tag;
   renderDriversTable();
-  renderDriverTripsSection();
   window.scrollTo(0, 0);
   await syncAllFromD1();
 }
