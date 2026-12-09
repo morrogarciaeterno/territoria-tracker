@@ -1870,6 +1870,33 @@ async function getExactAddress(lat, lon) {
   } catch { return `Lat ${latitude.toFixed(5)}, Lon ${longitude.toFixed(5)}`; }
 }
 
+async function deleteTrip(i) {
+  const t = trips[i];
+  if (!t) return;
+  const label = t.tripLabel || t.tripId || `VIAJE ${String(i + 1).padStart(2, '0')}`;
+  if (!confirm(`¿Eliminar ${label}? Esta acción borra el viaje del historial.`)) return;
+
+  const tripId = t.tripId || t.id || '';
+  if (tripId) {
+    try {
+      const r = await fetch(`${API_BASE}/api/trips/${encodeURIComponent(tripId)}`, { method: 'DELETE' });
+      if (!r.ok && r.status !== 404) {
+        const errData = await r.json().catch(() => ({}));
+        $('status').textContent = `Error al eliminar en D1 (${errData.error || 'HTTP ' + r.status}). Se quitó de la vista actual.`;
+      }
+    } catch {
+      $('status').textContent = `Sin conexión con D1 para borrar ${label}. Se quitó de la vista actual.`;
+    }
+  }
+
+  trips.splice(i, 1);
+  if (selectedTripIndex >= trips.length) {
+    selectedTripIndex = Math.max(0, trips.length - 1);
+  }
+  renderDriverTripsSection();
+  $('status').textContent = `${label} eliminado · ${trips.length} viaje(s) restante(s) para ${currentDriverId}.`;
+}
+
 function renderDriverTripsSection() {
   if (!trips.length && !currentDriverId) { $('driverContent').style.display = 'none'; return; }
   $('driverContent').style.display = 'grid';
@@ -1928,6 +1955,7 @@ function renderDriverTripsSection() {
         <div class="tripActions">
           <button class="btn secondary" onclick="inspectTrip(${i})">Ver detalle</button>
           <button class="btn" onclick="openTripOnMap(${i})">Ver en mapa</button>
+          <button class="btn red" onclick="deleteTrip(${i})">Eliminar</button>
         </div>
       </div>`;
   }).join('');
