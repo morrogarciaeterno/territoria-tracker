@@ -1077,6 +1077,7 @@
 const API_BASE = 'https://territoria-tracker-api.elexpreso17.workers.dev';
 const DRIVERS_DB_KEY = 'territoria_tracker_drivers_v2';
 const FLEET_DB_KEY = 'territoria_tracker_fleet_v2';
+const LIVE_ENDED_PREFIX = 'territoria_live_ended_';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 const n = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
@@ -1102,7 +1103,30 @@ let liveCarMarker = null;
 let liveRouteLine = null;
 let lastLivePt = null;
 let wasLiveMoving = false;
-let liveEndedManually = false;
+
+function getEndedLiveMeta(vehicleId = 'FLOTA-01') {
+  try {
+    const raw = localStorage.getItem(LIVE_ENDED_PREFIX + String(vehicleId || 'FLOTA-01').toUpperCase());
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch { return null; }
+}
+
+function setEndedLiveMeta(vehicleId = 'FLOTA-01', meta = {}) {
+  try {
+    localStorage.setItem(LIVE_ENDED_PREFIX + String(vehicleId || 'FLOTA-01').toUpperCase(), JSON.stringify({
+      endedAtMs: Date.now(),
+      endedAtTime: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      ...meta
+    }));
+  } catch {}
+}
+
+function clearEndedLiveMeta(vehicleId = 'FLOTA-01') {
+  try {
+    localStorage.removeItem(LIVE_ENDED_PREFIX + String(vehicleId || 'FLOTA-01').toUpperCase());
+  } catch {}
+}
 
 let animReq = null, isPlaying = false, animPts = [], animRawPts = [], animEvents = [], animFloatPos = 0, animSpeed = 0.5, carMarker = null, lastFrameTs = null;
 let holdTimer = null, isHoldingAtEvent = false, triggeredEventKeys = new Set(), eventMarkersByKey = new Map();
@@ -1225,42 +1249,73 @@ function clearLiveMapObjects() {
   wasLiveMoving = false;
 }
 
-function renderFinishedTripView(vehText = 'FLOTA-01', drvText = 'Conductor', lastTime = '') {
+function renderFinishedTripView(vehText = 'FLOTA-01', drvText = 'Conductor', lastTime = '', extra = {}) {
   clearLiveMapObjects();
-  $('mapTitle').textContent = `VIAJE FINALIZADO · ${vehText}${drvText ? ' · ' + drvText : ''}${lastTime ? ' (' + lastTime + ')' : ''}`;
+  const timeTxt = lastTime || extra.endedAtTime || '';
+  const distTxt = Number.isFinite(Number(extra.distanceKm)) ? Number(extra.distanceKm).toFixed(1) + ' km' : '—';
+  const durTxt = Number.isFinite(Number(extra.durationSec)) ? fmtMin(extra.durationSec) : '—';
+  const ptsTxt = Number.isFinite(Number(extra.pointsCount)) ? String(extra.pointsCount) : '0';
+
+  $('mapTitle').textContent = `VIAJE FINALIZADO · ${vehText}${drvText ? ' · ' + drvText : ''}${timeTxt ? ' (' + timeTxt + ')' : ''}`;
   $('detail').innerHTML = `
     <div>
       <h2 style="margin:0 0 2px;font-size:13px">VIAJE FINALIZADO · <span style="color:var(--accent-bright)">${esc(vehText)}</span></h2>
-      <span style="color:var(--muted);font-size:11px">👤 ${esc(drvText)}${lastTime ? ' · Cierre: ' + esc(lastTime) : ' · Seguimiento detenido'}</span>
+      <span style="color:var(--muted);font-size:11px">👤 ${esc(drvText)}${timeTxt ? ' · Finalizado: ' + esc(timeTxt) : ' · Seguimiento detenido'}</span>
     </div>
-    <div class="kpi" style="margin:0;padding:6px 8px"><span>Estado</span><b>FINALIZADO</b></div>`;
+    ${[['Velocidad', '0 km/h'], ['Distancia', distTxt], ['Duración', durTxt], ['Puntos vivos', ptsTxt], ['Estado', 'FINALIZADO']]
+      .map(x => `<div class="kpi" style="margin:0;padding:6px 8px"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}`;
 }
 
 async function pollLiveVehicle(vehicleId = 'FLOTA-01') {
-  if (liveEndedManually) return;
+  const unitKey = String(vehicleId || 'FLOTA-01').toUpperCase();
+  const endedMeta = getEndedLiveMeta(unitKey);
   ensureMap();
   const drvTextFallback = resolveDriverLabel(currentDriverId);
-  const vehTextFallback = resolveVehicleLabel({ vehicleId });
+  const vehTextFallback = resolveVehicleLabel({ vehicleId: unitKey });
 
   try {
-    const r = await fetch(`${API_BASE}/api/trips/live?vehicleId=${encodeURIComponent(vehicleId)}`);
+    const r = await fetch(`${API_BASE}/api/trips/live?vehicleId=${encodeURIComponent(unitKey)}`);
     if (!r.ok) return;
     const d = await r.json();
 
     const stUpper = String(d?.status || d?.state || '').toUpperCase();
     const isFinished = !d || d.active === false || d.ended === true || stUpper === 'FINALIZADO' || stUpper === 'FINISHED' || stUpper === 'ENDED' || stUpper === 'CLOSED';
     if (isFinished) {
-      renderFinishedTripView(vehTextFallback, drvTextFallback, d?.time || '');
+      const drvLbl = resolveDriverLabel(d?.driverId || endedMeta?.driverId || currentDriverId);
+      renderFinishedTripView(vehTextFallback, drvLbl, d?.time || endedMeta?.endedAtTime || '', {
+        distanceKm: d?.distanceKm,
+        durationSec: d?.durationSec,
+        pointsCount: liveTrackPts.length
+      });
       return;
     }
 
     if (!Number.isFinite(Number(d.lat)) || !Number.isFinite(Number(d.lon))) {
+      if (endedMeta) {
+        renderFinishedTripView(vehTextFallback, resolveDriverLabel(endedMeta.driverId || currentDriverId), endedMeta.endedAtTime || '');
+        return;
+      }
       $('mapTitle').textContent = `EN VIVO · Esperando señal GPS de ${vehTextFallback}`;
       $('detail').innerHTML = `
         <div>
           <h2 style="margin:0 0 2px;font-size:13px">SEGUIMIENTO EN VIVO · <span style="color:var(--accent-bright)">${esc(vehTextFallback)}</span></h2>
           <span style="color:var(--muted);font-size:11px">👤 ${esc(drvTextFallback)} · Esperando transmisión GPS en vivo.</span>
         </div>`;
+      return;
+    }
+
+    const pingTs = Date.parse(d.updatedAt || d.startedAt || d.timestamp || '');
+    const isStaleEndedPing = Boolean(
+      endedMeta &&
+      Number.isFinite(endedMeta.endedAtMs) &&
+      (!Number.isFinite(pingTs) || pingTs <= endedMeta.endedAtMs)
+    );
+    if (isStaleEndedPing) {
+      renderFinishedTripView(vehTextFallback, resolveDriverLabel(d.driverId || endedMeta.driverId || currentDriverId), endedMeta.endedAtTime || d.time || '', {
+        distanceKm: d.distanceKm,
+        durationSec: d.durationSec,
+        pointsCount: 0
+      });
       return;
     }
 
@@ -1313,15 +1368,22 @@ async function pollLiveVehicle(vehicleId = 'FLOTA-01') {
 }
 
 function startLivePolling(vehicleId = 'FLOTA-01') {
-  liveEndedManually = false;
+  const unitKey = String(vehicleId || 'FLOTA-01').toUpperCase();
   stopLivePolling();
   liveTrackPts = [];
   lastLivePt = null;
   wasLiveMoving = false;
   if (liveRouteLine) { map.removeLayer(liveRouteLine); liveRouteLine = null; }
   if (liveCarMarker) { map.removeLayer(liveCarMarker); liveCarMarker = null; }
-  pollLiveVehicle(vehicleId);
-  livePollTimer = setInterval(() => pollLiveVehicle(vehicleId), 4000);
+
+  const endedMeta = getEndedLiveMeta(unitKey);
+  if (endedMeta) {
+    renderFinishedTripView(resolveVehicleLabel({ vehicleId: unitKey }), resolveDriverLabel(endedMeta.driverId || currentDriverId), endedMeta.endedAtTime || '');
+    return;
+  }
+
+  pollLiveVehicle(unitKey);
+  livePollTimer = setInterval(() => pollLiveVehicle(unitKey), 4000);
 }
 
 /* ================= RANKING MENSUAL Y ESTADÍSTICAS ================= */
@@ -1677,28 +1739,33 @@ $('fleetCrudForm').onsubmit = async (e) => {
 
 $('btnEndTripSession').onclick = async () => {
   const s = window.TerritoriaTripSession;
-  liveEndedManually = true;
+  const unitKey = String(s?.unitId || 'FLOTA-01').toUpperCase();
+  const vehLbl = s ? resolveVehicleLabel(s) : resolveVehicleLabel({ vehicleId: unitKey });
+  const drvLbl = s ? resolveDriverLabel(s.driverId) : resolveDriverLabel(currentDriverId);
+  const endedAtTime = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+  setEndedLiveMeta(unitKey, { driverId: s?.driverId || currentDriverId || '', endedAtTime });
   clearLiveMapObjects();
   window.TerritoriaTripSession = null;
   $('activeSessionBanner').style.display = 'none';
+
   if (s?.tripId || s?.unitId) {
     try {
       await fetch(`${API_BASE}/api/trips/live/stop`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tripId: s.tripId || '', unitId: s.unitId || '', driverId: s.driverId || '', status: 'FINALIZADO', endedAt: new Date().toISOString() })
+        body: JSON.stringify({ tripId: s.tripId || '', unitId: unitKey, driverId: s.driverId || '', status: 'FINALIZADO', endedAt: new Date().toISOString() })
       });
     } catch {}
   }
-  const vehLbl = s ? resolveVehicleLabel(s) : 'FLOTA-01';
-  const drvLbl = s ? resolveDriverLabel(s.driverId) : resolveDriverLabel(currentDriverId);
+
   if ($('mapView').style.display === 'grid') {
-    renderFinishedTripView(vehLbl, drvLbl, new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    renderFinishedTripView(vehLbl, drvLbl, endedAtTime);
   }
   $('status').textContent = `Viaje finalizado · ${vehLbl} · ${drvLbl}.`;
 };
 $('btnGoLiveMap').onclick = () => {
-  liveEndedManually = false;
+  clearEndedLiveMeta(window.TerritoriaTripSession?.unitId || 'FLOTA-01');
   showMapView('SEGUIMIENTO');
 };
 
@@ -2164,10 +2231,6 @@ async function showMapView(tag = 'SEGUIMIENTO EN MAPA') {
   ensureMap();
   await syncAllFromD1();
   if (tag === 'SEGUIMIENTO') {
-    if (liveEndedManually) {
-      renderFinishedTripView(resolveVehicleLabel({ vehicleId: window.TerritoriaTripSession?.unitId || 'FLOTA-01' }), resolveDriverLabel(currentDriverId));
-      return;
-    }
     startLivePolling(window.TerritoriaTripSession?.unitId || 'FLOTA-01');
     return;
   }
