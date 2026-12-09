@@ -425,6 +425,13 @@
       padding: 10px 12px;
       margin-top: 8px;
       font-size: 12px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .eventRow:hover {
+      border-color: var(--cyan);
+      background: var(--panel-hover);
+      transform: translateX(3px);
     }
     .eventTag {
       font-weight: 800;
@@ -720,7 +727,7 @@
       <button class="playBtn" id="btnPlayPause">▶ Reproducir</button>
       <button class="playBtn sec" id="btnRestart" title="Reiniciar">↺</button>
       <input type="range" class="playSlider" id="playSlider" min="0" max="100" value="0">
-      <button class="playBtn sec" id="btnSpeed">2x</button>
+      <button class="playBtn sec" id="btnSpeed">0.5x</button>
       <div class="playTelemetry" id="playTelemetry">0% · -- km/h</div>
     </div>
   </div>
@@ -744,17 +751,19 @@ const fmtMin = sec => `${Math.round(n(sec) / 60)} min`;
 let trips = [];
 let currentDriverId = '';
 let selectedTripIndex = 0;
+let pendingFocusEvent = null;
 let map = null, routeLayer = null, baseRouteLayer = null, eventLayer = null, startEnd = null, streetTiles = null, satTiles = null, isSat = false;
 
-/* Variables de animación Playback */
-let animTimer = null;
+/* Variables de animación Playback lenta e interpolada */
+let animReq = null;
 let isPlaying = false;
 let animPts = [];
 let animRawPts = [];
 let animEvents = [];
-let animIdx = 0;
-let animSpeed = 2;
+let animFloatPos = 0;
+let animSpeed = 0.5;
 let carMarker = null;
+let lastFrameTs = null;
 
 function ensureMap() {
   if (map) {
@@ -888,51 +897,95 @@ function inspectTrip(i) {
       </div>
 
       ${evs.length ? `
-        <div style="margin-top:12px;font-size:12px;font-weight:800;color:var(--cyan)">EVENTOS REGISTRADOS (${evs.length})</div>
-        ${evs.map(e => `
-          <div class="eventRow">
+        <div style="margin-top:12px;font-size:12px;font-weight:800;color:var(--cyan)">EVENTOS REGISTRADOS (${evs.length}) · TOCÁ UNO PARA UBICARLO EN EL MAPA</div>
+        ${evs.map((e, evIdx) => `
+          <div class="eventRow" onclick="focusEventOnMap(${selectedTripIndex}, ${evIdx})" title="Ver este evento en el mapa">
             <div>
               <span class="eventTag" style="background:${eventColor(e.type)}">${esc(e.type)}</span>
               <div style="color:var(--muted);margin-top:4px">${esc(e.detail || 'Registro en ruta')}</div>
             </div>
             <div style="text-align:right">
               <b>${n(e.speedKmh).toFixed(0)} km/h</b>
-              <div style="color:var(--muted);font-size:11px">${esc(e.time || '')}</div>
+              <div style="color:var(--muted);font-size:11px">${esc(e.time || '')} · 📍 Ver</div>
             </div>
           </div>`).join('')}
       ` : `<div style="color:var(--muted);font-size:12px;margin-top:12px">Sin eventos críticos registrados en este viaje.</div>`}
     </div>`;
 }
 
+function focusEventOnMap(tripIdx, eventIdx) {
+  const t = trips[tripIdx];
+  const ev = t && t.events ? t.events[eventIdx] : null;
+  if (!ev || !n(ev.lat) || !n(ev.lon)) {
+    openTripOnMap(tripIdx);
+    return;
+  }
+
+  selectedTripIndex = tripIdx;
+  pendingFocusEvent = ev;
+  showMapView(`EVENTO · ${ev.type}`);
+  drawTripOnMap(tripIdx, false);
+
+  setTimeout(() => {
+    if (!map || !pendingFocusEvent) return;
+    const latLng = [n(pendingFocusEvent.lat), n(pendingFocusEvent.lon)];
+    map.setView(latLng, 17, { animate: true });
+
+    eventLayer.eachLayer(layer => {
+      const ll = layer.getLatLng && layer.getLatLng();
+      if (ll && Math.abs(ll.lat - latLng[0]) < 0.00001 && Math.abs(ll.lng - latLng[1]) < 0.00001) {
+        layer.openPopup();
+      }
+    });
+    pendingFocusEvent = null;
+  }, 180);
+}
+
 /* ================= PLAYBACK ANIMACIÓN EN MAPA ================= */
 function stopAnimation() {
   isPlaying = false;
-  if (animTimer) {
-    clearInterval(animTimer);
-    animTimer = null;
+  lastFrameTs = null;
+  if (animReq) {
+    cancelAnimationFrame(animReq);
+    animReq = null;
   }
   const btn = $('btnPlayPause');
   if (btn) btn.textContent = '▶ Reproducir';
 }
 
-function updateCarFrame(idx) {
+function renderAtFloatPos(pos) {
   if (!animPts.length || !carMarker || !routeLayer) return;
-  animIdx = Math.max(0, Math.min(idx, animPts.length - 1));
 
-  const currentPt = animPts[animIdx];
-  const rawPt = animRawPts[animIdx] || {};
-  carMarker.setLatLng(currentPt);
-  routeLayer.setLatLngs(animPts.slice(0, animIdx + 1));
+  const maxIdx = animPts.length - 1;
+  pos = Math.max(0, Math.min(pos, maxIdx));
+  animFloatPos = pos;
 
-  $('playSlider').value = animIdx;
-  const pct = Math.round((animIdx / Math.max(1, animPts.length - 1)) * 100);
+  const i0 = Math.floor(pos);
+  const i1 = Math.min(i0 + 1, maxIdx);
+  const frac = pos - i0;
+
+  const p0 = animPts[i0];
+  const p1 = animPts[i1];
+  const interpLat = p0[0] + (p1[0] - p0[0]) * frac;
+  const interpLng = p0[1] + (p1[1] - p0[1]) * frac;
+  const currentLatLng = [interpLat, interpLng];
+
+  carMarker.setLatLng(currentLatLng);
+
+  const drawnCoords = animPts.slice(0, i0 + 1);
+  if (i1 > i0) drawnCoords.push(currentLatLng);
+  routeLayer.setLatLngs(drawnCoords);
+
+  $('playSlider').value = i0;
+  const pct = Math.round((pos / Math.max(1, maxIdx)) * 100);
+  const rawPt = animRawPts[i0] || {};
   const spd = Number.isFinite(Number(rawPt.speedKmh)) ? `${Math.round(Number(rawPt.speedKmh))} km/h` : '';
   const tm = rawPt.time ? ` · ${rawPt.time}` : '';
   $('playTelemetry').textContent = `${pct}% ${spd ? '· ' + spd : ''}${tm}`;
 
   const nearEv = animEvents.find(e => {
     if (!n(e.lat) || !n(e.lon)) return false;
-    return map.distance(currentPt, [n(e.lat), n(e.lon)]) < 45;
+    return map.distance(currentLatLng, [n(e.lat), n(e.lon)]) < 45;
   });
 
   const toast = $('eventToast');
@@ -945,46 +998,57 @@ function updateCarFrame(idx) {
   }
 }
 
+function stepLoop(ts) {
+  if (!isPlaying) return;
+  if (!lastFrameTs) lastFrameTs = ts;
+  const dtSec = (ts - lastFrameTs) / 1000;
+  lastFrameTs = ts;
+
+  const pointsPerSec = 1.4 * animSpeed;
+  const nextPos = animFloatPos + dtSec * pointsPerSec;
+
+  if (nextPos >= animPts.length - 1) {
+    renderAtFloatPos(animPts.length - 1);
+    stopAnimation();
+    return;
+  }
+
+  renderAtFloatPos(nextPos);
+  animReq = requestAnimationFrame(stepLoop);
+}
+
 function togglePlay() {
   if (!animPts.length) return;
   if (isPlaying) {
     stopAnimation();
     return;
   }
-  if (animIdx >= animPts.length - 1) animIdx = 0;
+  if (animFloatPos >= animPts.length - 1) {
+    renderAtFloatPos(0);
+  }
   isPlaying = true;
+  lastFrameTs = null;
   $('btnPlayPause').textContent = '⏸ Pausar';
-
-  const intervalMs = Math.max(25, Math.round(180 / animSpeed));
-  animTimer = setInterval(() => {
-    if (animIdx >= animPts.length - 1) {
-      stopAnimation();
-      return;
-    }
-    updateCarFrame(animIdx + 1);
-  }, intervalMs);
+  animReq = requestAnimationFrame(stepLoop);
 }
 
 $('btnPlayPause').onclick = togglePlay;
 $('btnRestart').onclick = () => {
   stopAnimation();
-  updateCarFrame(0);
+  renderAtFloatPos(0);
 };
 $('playSlider').oninput = e => {
   stopAnimation();
-  updateCarFrame(Number(e.target.value));
+  renderAtFloatPos(Number(e.target.value));
 };
+$('btnSpeed').textContent = `${animSpeed}x`;
 $('btnSpeed').onclick = () => {
-  const speeds = [1, 2, 5, 10];
+  const speeds = [0.5, 1, 2, 5];
   animSpeed = speeds[(speeds.indexOf(animSpeed) + 1) % speeds.length];
   $('btnSpeed').textContent = `${animSpeed}x`;
-  if (isPlaying) {
-    stopAnimation();
-    togglePlay();
-  }
 };
 
-function drawTripOnMap(i) {
+function drawTripOnMap(i, fitBounds = true) {
   ensureMap();
   stopAnimation();
   const t = trips[i];
@@ -1003,7 +1067,9 @@ function drawTripOnMap(i) {
   if (animPts.length > 1) {
     baseRouteLayer = L.polyline(animPts, { color: '#64748b', weight: 5, opacity: 0.45, dashArray: '6,6' }).addTo(map);
     routeLayer = L.polyline(animPts, { color: '#16a34a', weight: 6, opacity: 0.95 }).addTo(map);
-    map.fitBounds(baseRouteLayer.getBounds(), { padding: [50, 50] });
+    if (fitBounds) {
+      map.fitBounds(baseRouteLayer.getBounds(), { padding: [50, 50] });
+    }
 
     L.circleMarker(animPts[0], { radius: 8, color: '#fff', weight: 2, fillColor: '#22c55e', fillOpacity: 1 })
       .bindPopup('<b>Inicio de viaje</b>').addTo(startEnd);
@@ -1023,6 +1089,7 @@ function drawTripOnMap(i) {
     $('playbackBar').style.display = 'flex';
     $('playSlider').max = animPts.length - 1;
     $('playSlider').value = animPts.length - 1;
+    animFloatPos = animPts.length - 1;
     $('playTelemetry').textContent = `100% · Listo`;
     $('eventToast').style.display = 'none';
   } else {
@@ -1060,7 +1127,7 @@ function drawTripOnMap(i) {
 function openTripOnMap(i) {
   selectedTripIndex = i;
   showMapView('RECORRIDO EN MAPA');
-  drawTripOnMap(i);
+  drawTripOnMap(i, true);
 }
 
 /* ================= CARGA DE DATOS Y API ================= */
@@ -1129,7 +1196,7 @@ function showMapView(tag = 'SEGUIMIENTO EN MAPA') {
   $('mapView').style.display = 'grid';
   $('mapModuleTag').textContent = tag;
   ensureMap();
-  if (trips.length) drawTripOnMap(selectedTripIndex);
+  if (trips.length && !pendingFocusEvent) drawTripOnMap(selectedTripIndex, true);
 }
 
 $('goHub').onclick = showHub;
