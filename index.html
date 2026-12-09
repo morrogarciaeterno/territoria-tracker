@@ -7,17 +7,17 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     :root {
-      --bg: #132238;
-      --bg-soft: #182a45;
-      --panel: #203657;
-      --panel-hover: #284269;
-      --line: #34527d;
-      --text: #f1f5f9;
-      --muted: #b8c7dc;
-      --cyan: #22c1f0;
-      --cyan-dark: #0284c7;
+      --bg: #181514;
+      --bg-soft: #211c1a;
+      --panel: #2b2421;
+      --panel-hover: #352c28;
+      --line: #443934;
+      --text: #f5f2ef;
+      --muted: #c7beb6;
+      --accent: #f59e0b;
+      --accent-bright: #fbbf24;
+      --accent-dark: #b45309;
       --green: #22c55e;
-      --amber: #f59e0b;
       --red: #ef4444;
     }
 
@@ -26,15 +26,15 @@
       margin: 0;
       background: var(--bg);
       color: var(--text);
-      font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font: 12.5px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
 
     .dotLive {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: var(--green);
-      box-shadow: 0 0 8px var(--green);
+      box-shadow: 0 0 6px var(--green);
       display: inline-block;
     }
 
@@ -44,26 +44,26 @@
       inset: 0;
       z-index: 9000;
       display: grid;
-      grid-template-columns: 66% 34%;
+      grid-template-columns: 65% 35%;
       background: var(--bg-soft);
       color: var(--text);
     }
 
     .coverPhoto {
       position: relative;
-      background: #1d3557 url('tracker-car-logo.png') center/cover no-repeat;
+      background: #241e1c url('tracker-car-logo.png') center/cover no-repeat;
     }
 
     .coverPhoto:after {
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(90deg, rgba(19, 34, 56, 0.04) 0%, rgba(19, 34, 56, 0.16) 75%, var(--bg-soft) 100%);
+      background: linear-gradient(90deg, rgba(24, 21, 20, 0.05) 0%, rgba(24, 21, 20, 0.22) 75%, var(--bg-soft) 100%);
     }
 
     .coverPanel {
-      background: linear-gradient(170deg, #1d3352 0%, #14243b 100%);
-      padding: 44px 36px;
+      background: linear-gradient(170deg, #27211f 0%, #181413 100%);
+      padding: 32px 28px;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -73,73 +73,73 @@
     .coverTag {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       font-weight: 800;
-      letter-spacing: 2px;
-      color: var(--cyan);
-      font-size: 11px;
+      letter-spacing: 1.5px;
+      color: var(--accent-bright);
+      font-size: 10px;
       text-transform: uppercase;
     }
 
     .coverPanel h1 {
-      font-size: clamp(36px, 3.3vw, 52px);
-      line-height: 1.05;
-      margin: 16px 0;
+      font-size: clamp(28px, 2.5vw, 38px);
+      line-height: 1.08;
+      margin: 12px 0;
       color: var(--text);
       font-weight: 400;
     }
 
-    .coverPanel h1 b { font-weight: 900; color: var(--cyan); }
-    .coverPanel p { font-size: 15px; line-height: 1.55; color: var(--muted); margin: 0 0 22px; }
+    .coverPanel h1 b { font-weight: 900; color: var(--accent-bright); }
+    .coverPanel p { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 0 0 18px; }
 
-    .pillarList { display: grid; gap: 10px; margin-bottom: 24px; }
+    .pillarList { display: grid; gap: 8px; margin-bottom: 20px; }
     .call {
-      padding: 12px 18px;
-      background: rgba(32, 54, 87, 0.85);
+      padding: 9px 14px;
+      background: rgba(43, 36, 33, 0.9);
       border: 1px solid var(--line);
-      border-left: 4px solid var(--cyan);
+      border-left: 3px solid var(--accent);
       color: var(--text);
-      font-size: 14px;
+      font-size: 12px;
       font-weight: 800;
-      letter-spacing: 0.8px;
+      letter-spacing: 0.6px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-radius: 0 10px 10px 0;
+      border-radius: 0 8px 8px 0;
     }
-    .call span { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .call span { font-size: 10px; font-weight: 600; color: var(--muted); }
 
     .coverBtn {
-      background: linear-gradient(135deg, var(--cyan) 0%, var(--cyan-dark) 100%);
-      color: #061526;
+      background: linear-gradient(135deg, var(--accent-bright) 0%, var(--accent) 100%);
+      color: #1c1206;
       border: 0;
-      border-radius: 10px;
-      padding: 15px 22px;
+      border-radius: 9px;
+      padding: 12px 18px;
       font-weight: 900;
-      font-size: 14px;
-      letter-spacing: 0.6px;
+      font-size: 12.5px;
+      letter-spacing: 0.5px;
       cursor: pointer;
-      box-shadow: 0 8px 22px rgba(34, 193, 240, 0.25);
-      transition: 0.2s;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.22);
+      transition: 0.18s;
     }
-    .coverBtn:hover { transform: translateY(-2px); filter: brightness(1.05); }
+    .coverBtn:hover { transform: translateY(-1px); filter: brightness(1.04); }
 
     .coverStatus {
-      margin-top: 20px;
+      margin-top: 16px;
       color: var(--muted);
-      font-size: 12px;
+      font-size: 11px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
     }
 
     /* ================= HUB DE MÓDULOS ================= */
     #hub {
       display: none;
       min-height: 100vh;
-      background: radial-gradient(circle at top right, #233c61 0%, var(--bg) 65%);
+      background: radial-gradient(circle at top right, #2c2420 0%, var(--bg) 68%);
       color: var(--text);
-      padding: 32px;
+      padding: 24px 26px;
     }
 
     .hubTop {
@@ -148,364 +148,359 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-bottom: 18px;
+      padding-bottom: 14px;
       border-bottom: 1px solid var(--line);
     }
 
-    .hubBrand { font-size: 22px; font-weight: 900; }
-    .hubBrand span { color: var(--cyan); }
-    .hubBrand small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: 2px; }
+    .hubBrand { font-size: 18px; font-weight: 900; }
+    .hubBrand span { color: var(--accent-bright); }
+    .hubBrand small { display: block; font-size: 10px; color: var(--muted); font-weight: 700; letter-spacing: 1.6px; }
 
     .hubOnline {
-      font-size: 12px;
+      font-size: 11px;
       color: #86efac;
       font-weight: 800;
       background: rgba(34, 197, 94, 0.14);
       border: 1px solid rgba(34, 197, 94, 0.35);
-      padding: 6px 12px;
+      padding: 5px 11px;
       border-radius: 999px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
     }
 
-    .hubIntro { text-align: center; margin: 5vh auto 30px; }
-    .hubIntro h2 { font-size: 34px; margin: 0 0 8px; font-weight: 800; }
-    .hubIntro p { color: var(--muted); font-size: 15px; margin: 0; }
+    .hubIntro { text-align: center; margin: 4vh auto 24px; }
+    .hubIntro h2 { font-size: 24px; margin: 0 0 6px; font-weight: 800; }
+    .hubIntro p { color: var(--muted); font-size: 13px; margin: 0; }
 
     .hubGrid {
       max-width: 1120px;
       margin: auto;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 16px;
+      gap: 12px;
     }
 
     .hubBtn {
-      border-radius: 18px;
+      border-radius: 14px;
       background: var(--panel);
       color: var(--text);
       border: 1px solid var(--line);
-      padding: 20px 18px;
+      padding: 15px 14px;
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
       text-align: left;
-      transition: 0.2s;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+      transition: 0.18s;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
     }
-    .hubBtn:hover { transform: translateY(-3px); background: var(--panel-hover); border-color: var(--cyan); }
+    .hubBtn:hover { transform: translateY(-2px); background: var(--panel-hover); border-color: var(--accent); }
 
     .hubIcon {
-      width: 50px;
-      height: 50px;
-      border-radius: 14px;
-      background: rgba(34, 193, 240, 0.15);
-      border: 1px solid rgba(34, 193, 240, 0.35);
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
       display: grid;
       place-items: center;
-      font-size: 22px;
+      font-size: 18px;
       flex-shrink: 0;
     }
 
-    .hubBtn b { display: block; font-size: 14px; margin-bottom: 3px; }
-    .hubBtn small { display: block; font-size: 12px; color: var(--muted); line-height: 1.3; }
+    .hubBtn b { display: block; font-size: 12.5px; margin-bottom: 2px; }
+    .hubBtn small { display: block; font-size: 11px; color: var(--muted); line-height: 1.25; }
 
     .hubBack {
       display: block;
-      margin: 34px auto 0;
+      margin: 26px auto 0;
       border: 1px solid var(--line);
       background: var(--panel);
       color: var(--muted);
-      padding: 10px 18px;
-      border-radius: 10px;
+      padding: 8px 15px;
+      border-radius: 9px;
       font-weight: 700;
+      font-size: 12px;
       cursor: pointer;
     }
-    .hubBack:hover { color: var(--text); border-color: var(--cyan); }
+    .hubBack:hover { color: var(--text); border-color: var(--accent); }
 
     /* ================= VISTAS OPERATIVAS (CONDUCTORES Y FLOTA) ================= */
     .moduleView {
       display: none;
       min-height: 100vh;
       background: var(--bg);
-      padding: 24px 28px 48px;
+      padding: 18px 22px 40px;
     }
 
     .topBarView {
       max-width: 1260px;
-      margin: 0 auto 22px;
+      margin: 0 auto 16px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 14px;
-      padding-bottom: 16px;
+      gap: 10px;
+      padding-bottom: 12px;
       border-bottom: 1px solid var(--line);
     }
 
-    .brandInline { font-size: 20px; font-weight: 900; display: flex; align-items: center; gap: 10px; }
-    .brandInline span { color: var(--cyan); }
+    .brandInline { font-size: 16px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+    .brandInline span { color: var(--accent-bright); }
     .tagPill {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 800;
-      letter-spacing: 1.2px;
-      color: var(--cyan);
-      background: rgba(34, 193, 240, 0.14);
-      border: 1px solid rgba(34, 193, 240, 0.35);
-      padding: 4px 10px;
+      letter-spacing: 0.9px;
+      color: var(--accent-bright);
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 3px 8px;
       border-radius: 6px;
     }
 
-    .topActions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .topActions { display: flex; flex-wrap: wrap; gap: 8px; }
 
     .btn {
       border: 0;
-      border-radius: 10px;
-      padding: 11px 16px;
-      background: var(--cyan);
-      color: #061526;
+      border-radius: 8px;
+      padding: 8px 13px;
+      background: var(--accent);
+      color: #1c1206;
       font-weight: 900;
       cursor: pointer;
-      font-size: 13px;
+      font-size: 12px;
       transition: 0.15s;
     }
     .btn:hover { filter: brightness(1.06); }
     .btn.green { background: var(--green); color: #052e16; }
-    .btn.amber { background: var(--amber); color: #271500; }
+    .btn.amber { background: var(--accent-bright); color: #271500; }
     .btn.red { background: var(--red); color: #fff; }
-    .btn.sm { padding: 6px 10px; font-size: 11px; border-radius: 7px; }
+    .btn.sm { padding: 5px 8px; font-size: 10.5px; border-radius: 6px; }
     .btn.secondary {
       background: var(--panel);
       color: var(--text);
       border: 1px solid var(--line);
     }
-    .btn.secondary:hover { border-color: var(--cyan); }
+    .btn.secondary:hover { border-color: var(--accent); }
     .btn.ghost {
       background: transparent;
       color: var(--muted);
       border: 1px solid var(--line);
     }
-    .btn.ghost:hover { color: var(--text); border-color: var(--cyan); }
+    .btn.ghost:hover { color: var(--text); border-color: var(--accent); }
 
     .containerBox { max-width: 1260px; margin: 0 auto; }
 
-    /* Panel ABM / Base de Datos */
     .abmPanel {
       background: var(--bg-soft);
       border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 20px;
-      margin-bottom: 20px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+      border-radius: 13px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
     }
     .abmTop {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      padding-bottom: 14px;
+      gap: 10px;
+      padding-bottom: 12px;
       border-bottom: 1px solid var(--line);
-      margin-bottom: 16px;
+      margin-bottom: 12px;
     }
-    .crudToolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .crudToolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
     .crudFormBox {
       display: none;
       background: var(--bg);
-      border: 1px solid var(--cyan);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 16px;
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
     }
     .crudFormGrid {
       display: grid;
       grid-template-columns: repeat(5, 1fr) auto;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
     }
     .crudFormGrid input, .crudFormGrid select {
       width: 100%;
       background: var(--bg-soft);
       border: 1px solid var(--line);
-      border-radius: 9px;
-      padding: 11px 12px;
+      border-radius: 8px;
+      padding: 8px 10px;
       color: var(--text);
-      font-size: 13px;
+      font-size: 12px;
       outline: none;
     }
-    .crudFormGrid input:focus, .crudFormGrid select:focus { border-color: var(--cyan); }
+    .crudFormGrid input:focus, .crudFormGrid select:focus { border-color: var(--accent); }
 
     .dbTableWrap {
       overflow-x: auto;
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-radius: 10px;
       background: var(--bg);
     }
     .dbTable {
       width: 100%;
       border-collapse: collapse;
-      font-size: 13px;
+      font-size: 12px;
       text-align: left;
     }
     .dbTable th {
       background: var(--panel);
-      color: var(--cyan);
-      font-size: 11px;
+      color: var(--accent-bright);
+      font-size: 10px;
       text-transform: uppercase;
-      letter-spacing: 1px;
-      padding: 11px 14px;
+      letter-spacing: 0.8px;
+      padding: 9px 12px;
       border-bottom: 1px solid var(--line);
     }
     .dbTable td {
-      padding: 11px 14px;
-      border-bottom: 1px solid rgba(52, 82, 125, 0.45);
+      padding: 9px 12px;
+      border-bottom: 1px solid rgba(68, 57, 52, 0.55);
       vertical-align: middle;
     }
     .dbTable tr:last-child td { border-bottom: none; }
-    .dbTable tr:hover td { background: rgba(32, 54, 87, 0.55); }
-    .dbTable tr.selectedRow td { background: rgba(34, 193, 240, 0.14); }
+    .dbTable tr:hover td { background: rgba(43, 36, 33, 0.65); }
+    .dbTable tr.selectedRow td { background: rgba(245, 158, 11, 0.14); }
 
     .badgeState {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 800;
-      padding: 3px 8px;
+      padding: 2px 7px;
       border-radius: 999px;
     }
     .badgeState.ok { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.4); }
     .badgeState.warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
     .badgeState.off { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
 
-    /* Buscador de viajes por conductor */
     .searchPanel {
       background: var(--bg-soft);
       border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 20px;
+      border-radius: 13px;
+      padding: 14px 16px;
       display: grid;
       grid-template-columns: 1fr auto auto auto;
-      gap: 12px;
+      gap: 10px;
       align-items: center;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
     }
     .searchPanel input {
       width: 100%;
       background: var(--bg);
       border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 13px 14px;
+      border-radius: 8px;
+      padding: 9px 12px;
       color: var(--text);
-      font-size: 14px;
+      font-size: 12.5px;
       outline: none;
     }
-    .searchPanel input:focus { border-color: var(--cyan); }
+    .searchPanel input:focus { border-color: var(--accent); }
 
     .statusBar {
-      margin-top: 12px;
-      font-size: 12px;
+      margin-top: 8px;
+      font-size: 11px;
       color: var(--muted);
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      align-items: center;
       gap: 8px;
       padding: 0 4px;
     }
 
     .activeSessionBanner {
       display: none;
-      margin-top: 14px;
+      margin-top: 10px;
       background: rgba(34, 197, 94, 0.12);
       border: 1px solid rgba(34, 197, 94, 0.45);
-      border-radius: 12px;
-      padding: 12px 16px;
+      border-radius: 10px;
+      padding: 10px 14px;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
     }
 
     .driverGrid {
-      margin-top: 22px;
+      margin-top: 16px;
       display: grid;
-      grid-template-columns: 360px 1fr;
-      gap: 20px;
+      grid-template-columns: 320px 1fr;
+      gap: 16px;
       align-items: start;
     }
 
     .card {
       background: var(--panel);
       border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 18px;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14);
+      border-radius: 13px;
+      padding: 15px;
     }
 
-    .scoreBig { font-size: 38px; font-weight: 900; color: var(--green); line-height: 1.1; margin: 8px 0 4px; }
-    .scoreBig.warn { color: var(--amber); }
+    .scoreBig { font-size: 28px; font-weight: 900; color: var(--green); line-height: 1.1; margin: 6px 0 4px; }
+    .scoreBig.warn { color: var(--accent-bright); }
     .scoreBig.bad { color: var(--red); }
 
     .kpiGrid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin-top: 14px;
+      gap: 8px;
+      margin-top: 10px;
     }
     .kpi {
       background: var(--bg-soft);
-      border: 1px solid rgba(52, 82, 125, 0.65);
-      border-radius: 12px;
-      padding: 12px;
+      border: 1px solid rgba(68, 57, 52, 0.8);
+      border-radius: 9px;
+      padding: 8px 10px;
     }
-    .kpi span { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
-    .kpi b { font-size: 17px; color: var(--text); }
+    .kpi span { display: block; font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+    .kpi b { font-size: 13px; color: var(--text); }
 
     .tripsHeader {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
-    .tripsHeader h3 { margin: 0; font-size: 17px; }
+    .tripsHeader h3 { margin: 0; font-size: 14px; }
 
     .tripItem {
       background: var(--bg-soft);
       border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 14px 16px;
-      margin-bottom: 10px;
+      border-radius: 11px;
+      padding: 11px 13px;
+      margin-bottom: 8px;
       display: grid;
       grid-template-columns: 1fr auto;
-      gap: 14px;
+      gap: 10px;
       align-items: center;
-      transition: 0.15s;
     }
-    .tripItem:hover { border-color: var(--cyan); background: var(--panel-hover); }
-    .tripItem h4 { margin: 0 0 4px; font-size: 15px; }
-    .tripMeta { font-size: 12px; color: var(--muted); }
+    .tripItem:hover { border-color: var(--accent); background: var(--panel-hover); }
+    .tripItem h4 { margin: 0 0 3px; font-size: 13px; }
+    .tripMeta { font-size: 11px; color: var(--muted); }
     .tripStatsInline {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 8px;
-      font-size: 12px;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 11px;
     }
     .tripStatsInline span {
       background: var(--panel);
       border: 1px solid var(--line);
-      padding: 4px 9px;
-      border-radius: 7px;
+      padding: 2px 7px;
+      border-radius: 6px;
     }
-    .tripActions { display: flex; flex-direction: column; gap: 8px; min-width: 132px; }
+    .tripActions { display: flex; flex-direction: column; gap: 6px; min-width: 112px; }
 
     .detailBox {
-      margin-top: 16px;
+      margin-top: 12px;
       background: var(--bg-soft);
-      border: 1px solid var(--cyan);
-      border-radius: 14px;
-      padding: 16px;
+      border: 1px solid var(--accent);
+      border-radius: 11px;
+      padding: 12px;
     }
 
     .eventRow {
@@ -514,23 +509,18 @@
       align-items: center;
       background: var(--panel);
       border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-top: 8px;
-      font-size: 12px;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-top: 6px;
+      font-size: 11px;
       cursor: pointer;
-      transition: 0.15s;
     }
-    .eventRow:hover {
-      border-color: var(--cyan);
-      background: var(--panel-hover);
-      transform: translateX(3px);
-    }
+    .eventRow:hover { border-color: var(--accent); background: var(--panel-hover); }
     .eventTag {
       font-weight: 800;
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 6px;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 5px;
       color: #fff;
       display: inline-block;
     }
@@ -541,65 +531,63 @@
       position: fixed;
       inset: 0;
       z-index: 9500;
-      background: rgba(10, 18, 30, 0.86);
-      backdrop-filter: blur(6px);
+      background: rgba(12, 10, 9, 0.86);
+      backdrop-filter: blur(5px);
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
     }
     .pinCard {
       width: 100%;
-      max-width: 360px;
+      max-width: 330px;
       background: var(--bg-soft);
-      border: 1px solid var(--cyan);
-      border-radius: 20px;
-      padding: 22px;
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      padding: 18px;
       text-align: center;
-      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
     }
     .pinSelect, .pinOriginInput {
       width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
       border: 1px solid var(--line);
       background: var(--bg);
       color: var(--text);
-      font-size: 13px;
-      margin-top: 8px;
+      font-size: 12px;
+      margin-top: 7px;
       outline: none;
     }
-    .pinSelect:focus, .pinOriginInput:focus { border-color: var(--cyan); }
+    .pinSelect:focus, .pinOriginInput:focus { border-color: var(--accent); }
     .pinDisplay {
       width: 100%;
       text-align: center;
-      font-size: 26px;
-      letter-spacing: 12px;
-      padding: 11px;
-      border-radius: 12px;
+      font-size: 20px;
+      letter-spacing: 10px;
+      padding: 9px;
+      border-radius: 9px;
       border: 1px solid var(--line);
       background: var(--bg);
-      color: var(--cyan);
-      margin: 10px 0;
+      color: var(--accent-bright);
+      margin: 8px 0;
       outline: none;
     }
     .pinKeypad {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 14px;
+      gap: 6px;
+      margin-bottom: 10px;
     }
     .pinKeyBtn {
-      padding: 14px;
-      border-radius: 12px;
+      padding: 10px;
+      border-radius: 9px;
       border: 1px solid var(--line);
       background: var(--panel);
       color: var(--text);
-      font-size: 18px;
+      font-size: 15px;
       font-weight: 800;
       cursor: pointer;
-      transition: 0.12s;
     }
-    .pinKeyBtn:active { transform: scale(0.96); background: var(--cyan); color: #061526; }
+    .pinKeyBtn:active { background: var(--accent); color: #1c1206; }
 
     /* ================= VISTA MAPA Y PLAYBACK ================= */
     #mapView {
@@ -612,11 +600,11 @@
     .mapTopBar {
       background: var(--bg-soft);
       border-bottom: 1px solid var(--line);
-      padding: 12px 20px;
+      padding: 9px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
 
     .mapCanvasWrap { position: relative; min-height: 0; }
@@ -625,122 +613,123 @@
     .mapFloatingPill {
       position: absolute;
       z-index: 500;
-      top: 14px;
-      left: 54px;
-      background: rgba(24, 42, 69, 0.94);
+      top: 12px;
+      left: 50px;
+      background: rgba(33, 28, 26, 0.94);
       border: 1px solid var(--line);
-      padding: 9px 14px;
-      border-radius: 12px;
-      font-weight: 800;
-      font-size: 13px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 11px;
+      max-width: calc(100% - 68px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .eventCardBox {
       position: absolute;
       z-index: 550;
-      top: 62px;
-      left: 54px;
-      width: min(360px, calc(100% - 76px));
-      background: rgba(24, 42, 69, 0.96);
-      border: 1px solid var(--cyan);
-      border-radius: 12px;
-      padding: 12px 14px;
+      top: 46px;
+      left: 50px;
+      width: min(320px, calc(100% - 68px));
+      background: rgba(33, 28, 26, 0.96);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 12px;
       display: none;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
-      backdrop-filter: blur(8px);
     }
     .eventCardHeader {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .playbackBar {
       position: absolute;
       z-index: 500;
-      bottom: 16px;
+      bottom: 12px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(24, 42, 69, 0.95);
+      background: rgba(33, 28, 26, 0.95);
       border: 1px solid var(--line);
-      backdrop-filter: blur(8px);
-      padding: 10px 16px;
-      border-radius: 14px;
+      padding: 7px 12px;
+      border-radius: 11px;
       display: flex;
       align-items: center;
-      gap: 12px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-      width: min(680px, calc(100% - 28px));
+      gap: 8px;
+      width: min(600px, calc(100% - 24px));
     }
 
     .playBtn {
-      background: var(--cyan);
-      color: #061526;
+      background: var(--accent);
+      color: #1c1206;
       border: 0;
-      border-radius: 8px;
-      padding: 7px 14px;
+      border-radius: 7px;
+      padding: 5px 10px;
       font-weight: 900;
-      font-size: 12px;
+      font-size: 11px;
       cursor: pointer;
       white-space: nowrap;
     }
-    .playBtn:hover { filter: brightness(1.08); }
+    .playBtn:hover { filter: brightness(1.06); }
 
     .playBtn.sec {
       background: var(--panel);
       color: var(--text);
       border: 1px solid var(--line);
-      padding: 7px 10px;
+      padding: 5px 8px;
     }
 
-    .playSlider { flex: 1; accent-color: var(--cyan); cursor: pointer; }
+    .playSlider { flex: 1; accent-color: var(--accent); cursor: pointer; }
 
     .playTelemetry {
-      font-size: 12px;
+      font-size: 10.5px;
       font-weight: 800;
-      color: var(--cyan);
+      color: var(--accent-bright);
       white-space: nowrap;
-      min-width: 115px;
+      min-width: 96px;
       text-align: right;
     }
 
     .mapBottomBar {
       background: var(--bg-soft);
       border-top: 1px solid var(--line);
-      padding: 14px 20px;
+      padding: 9px 16px;
       display: grid;
-      grid-template-columns: 1.5fr repeat(5, 1fr);
-      gap: 10px;
+      grid-template-columns: 1.9fr repeat(5, 1fr);
+      gap: 8px;
       align-items: center;
     }
 
     .event-icon {
-      width: 28px;
-      height: 28px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       display: grid;
       place-items: center;
       color: #fff;
       font-weight: 900;
+      font-size: 11px;
       border: 2px solid #fff;
     }
 
     .car-marker {
-      width: 36px;
-      height: 36px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
-      background: #22c1f0;
-      border: 3px solid #fff;
+      background: var(--accent);
+      border: 2.5px solid #fff;
       display: grid;
       place-items: center;
-      font-size: 19px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      font-size: 16px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
     }
 
     @media (max-width: 1024px) {
       #cover { grid-template-columns: 1fr; overflow-y: auto; }
-      .coverPhoto { min-height: 45vh; }
+      .coverPhoto { min-height: 42vh; }
       .hubGrid { grid-template-columns: repeat(2, 1fr); }
       .driverGrid { grid-template-columns: 1fr; }
       .searchPanel, .crudFormGrid { grid-template-columns: 1fr; }
@@ -835,13 +824,12 @@
   </div>
 
   <div class="containerBox">
-    <!-- BASE DE DATOS / ABM CONDUCTORES -->
     <section class="abmPanel">
       <div class="abmTop">
         <div>
           <span class="tagPill">BASE DE DATOS · CONDUCTORES (D1)</span>
-          <h3 style="margin:6px 0 2px;font-size:18px">Gestión de Conductores</h3>
-          <div style="color:var(--muted);font-size:12px">Sincronizado con Cloudflare D1 (`territoria-tracker-db`). Administrá ID, nombre y PIN de inicio.</div>
+          <h3 style="margin:5px 0 2px;font-size:15px">Gestión de Conductores</h3>
+          <div style="color:var(--muted);font-size:11px">Sincronizado con Cloudflare D1 (`territoria-tracker-db`). Administrá ID, nombre y PIN de inicio.</div>
         </div>
         <div class="crudToolbar">
           <button type="button" class="btn secondary" id="btnSyncDrivers">↻ Sincronizar</button>
@@ -852,24 +840,24 @@
       </div>
 
       <form id="driverCrudForm" class="crudFormBox">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <strong id="driverFormTitle" style="color:var(--cyan);font-size:13px">ALTA DE CONDUCTOR</strong>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <strong id="driverFormTitle" style="color:var(--accent-bright);font-size:11.5px">ALTA DE CONDUCTOR</strong>
           <button type="button" class="btn ghost sm" id="btnCancelDriverForm">Cancelar</button>
         </div>
         <div class="crudFormGrid">
-          <input id="crudDriverId" required placeholder="ID (ej. 1953)">
+          <input id="crudDriverId" required placeholder="ID (ej. 27740505)">
           <input id="crudDriverName" required placeholder="Nombre y apellido">
           <input id="crudDriverPin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" required placeholder="PIN (4-6 dígitos)">
           <select id="crudDriverStatus">
             <option value="ACTIVO">ACTIVO</option>
             <option value="INACTIVO">INACTIVO (BAJA)</option>
           </select>
-          <div style="color:var(--muted);font-size:11px;padding:0 4px">La unidad se asigna desde el módulo <b>Flota</b>.</div>
+          <div style="color:var(--muted);font-size:10.5px;padding:0 4px">La unidad se asigna desde <b>Flota</b>.</div>
           <button type="submit" class="btn">GUARDAR EN D1</button>
         </div>
       </form>
 
-      <div id="driverCrudMsg" style="font-size:12px;color:var(--cyan);margin-bottom:10px"></div>
+      <div id="driverCrudMsg" style="font-size:11px;color:var(--accent-bright);margin-bottom:8px"></div>
 
       <div class="dbTableWrap">
         <table class="dbTable">
@@ -887,9 +875,8 @@
       </div>
     </section>
 
-    <!-- BUSCADOR DE VIAJES POR CONDUCTOR -->
     <div class="searchPanel">
-      <input id="driverId" placeholder="ID del conductor para consultar viajes (ej. 1953)...">
+      <input id="driverId" placeholder="ID del conductor para consultar viajes (ej. 27740505)...">
       <button class="btn" id="buscar">BUSCAR VIAJES</button>
       <button class="btn green" id="btnStartTripSearch">▶ INICIAR VIAJE</button>
       <button class="btn secondary" id="importar">IMPORTAR JSON</button>
@@ -901,12 +888,11 @@
       <span id="apiEndpointLabel">API: territoria-tracker-api · D1</span>
     </div>
 
-    <!-- BANNER DE SESIÓN ACTIVA INICIADA CON PIN -->
     <div id="activeSessionBanner" class="activeSessionBanner">
-      <div id="activeSessionText" style="font-size:13px"></div>
-      <div style="display:flex;gap:8px">
-        <button class="btn" id="btnGoLiveMap" style="padding:8px 14px;font-size:12px">📍 Ver en mapa</button>
-        <button class="btn secondary" id="btnEndTripSession" style="padding:8px 14px;font-size:12px">Finalizar viaje</button>
+      <div id="activeSessionText" style="font-size:12px"></div>
+      <div style="display:flex;gap:6px">
+        <button class="btn" id="btnGoLiveMap" style="padding:6px 11px;font-size:11px">📍 Ver en mapa</button>
+        <button class="btn secondary" id="btnEndTripSession" style="padding:6px 11px;font-size:11px">Finalizar viaje</button>
       </div>
     </div>
 
@@ -928,7 +914,7 @@
   </div>
 </section>
 
-<!-- MÓDULO FLOTA (ABM DE VEHÍCULOS) -->
+<!-- MÓDULO FLOTA -->
 <section id="fleetView" class="moduleView">
   <div class="topBarView">
     <div class="brandInline">
@@ -947,8 +933,8 @@
       <div class="abmTop">
         <div>
           <span class="tagPill">BASE DE DATOS · FLOTA VEHICULAR (D1)</span>
-          <h3 style="margin:6px 0 2px;font-size:18px">Gestión de Flota (Alta, Baja y Modificación)</h3>
-          <div style="color:var(--muted);font-size:12px">Sincronizado con Cloudflare D1 (`territoria-tracker-db`). Administrá unidades, patentes y conductor asignado.</div>
+          <h3 style="margin:5px 0 2px;font-size:15px">Gestión de Flota (Alta, Baja y Modificación)</h3>
+          <div style="color:var(--muted);font-size:11px">Sincronizado con Cloudflare D1 (`territoria-tracker-db`). Administrá unidades, patentes y conductor asignado.</div>
         </div>
         <div class="crudToolbar">
           <button type="button" class="btn secondary" id="btnSyncFleet">↻ Sincronizar</button>
@@ -959,13 +945,13 @@
       </div>
 
       <form id="fleetCrudForm" class="crudFormBox">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <strong id="fleetFormTitle" style="color:var(--cyan);font-size:13px">ALTA DE UNIDAD</strong>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <strong id="fleetFormTitle" style="color:var(--accent-bright);font-size:11.5px">ALTA DE UNIDAD</strong>
           <button type="button" class="btn ghost sm" id="btnCancelFleetForm">Cancelar</button>
         </div>
         <div class="crudFormGrid">
           <input id="crudUnitId" required placeholder="ID Unidad (ej. FLOTA-01)">
-          <input id="crudUnitPlate" required placeholder="Patente (ej. AB123CD)">
+          <input id="crudUnitPlate" required placeholder="Patente (ej. NGV-891)">
           <input id="crudUnitModel" required placeholder="Vehículo / Modelo (ej. Renault Mégane III)">
           <select id="crudUnitDriver"></select>
           <select id="crudUnitStatus">
@@ -977,7 +963,7 @@
         </div>
       </form>
 
-      <div id="fleetCrudMsg" style="font-size:12px;color:var(--cyan);margin-bottom:10px"></div>
+      <div id="fleetCrudMsg" style="font-size:11px;color:var(--accent-bright);margin-bottom:8px"></div>
 
       <div class="dbTableWrap">
         <table class="dbTable">
@@ -998,12 +984,12 @@
   </div>
 </section>
 
-<!-- MODAL TECLADO NUMÉRICO PIN PARA CELULAR -->
+<!-- MODAL TECLADO PIN -->
 <div id="pinModal" class="pinOverlay">
   <div class="pinCard">
     <span class="tagPill">INICIO DE VIAJE · VALIDACIÓN PIN</span>
-    <h3 id="pinModalTitle" style="margin:10px 0 4px;font-size:19px">Ingresá tu PIN</h3>
-    <div id="pinModalSub" style="font-size:12px;color:var(--muted)">Seleccioná conductor, unidad e ingresá tu PIN</div>
+    <h3 id="pinModalTitle" style="margin:8px 0 2px;font-size:15px">Ingresá tu PIN</h3>
+    <div id="pinModalSub" style="font-size:11px;color:var(--muted)">Seleccioná conductor, unidad e ingresá tu PIN</div>
 
     <select id="pinDriverSelect" class="pinSelect"></select>
     <select id="pinUnitSelect" class="pinSelect"></select>
@@ -1012,11 +998,11 @@
 
     <div id="pinKeypad" class="pinKeypad"></div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
       <button id="pinCancel" type="button" class="btn secondary">Cancelar</button>
       <button id="pinConfirm" type="button" class="btn green">Iniciar Viaje</button>
     </div>
-    <div id="pinError" style="margin-top:10px;font-size:12px;color:var(--red);min-height:16px;font-weight:700"></div>
+    <div id="pinError" style="margin-top:8px;font-size:11px;color:var(--red);min-height:15px;font-weight:700"></div>
   </div>
 </div>
 
@@ -1041,11 +1027,11 @@
     <div class="eventCardBox" id="eventCardBox">
       <div class="eventCardHeader">
         <span class="eventTag" id="evCardBadge">EVENTO</span>
-        <span id="evCardTime" style="color:var(--muted);font-size:11px"></span>
+        <span id="evCardTime" style="color:var(--muted);font-size:10px"></span>
       </div>
-      <div id="evCardTitle" style="font-weight:800;font-size:13px;margin-top:6px"></div>
-      <div id="evCardDesc" style="color:var(--muted);font-size:12px;margin-top:3px"></div>
-      <div id="evCardMeta" style="color:var(--cyan);font-weight:700;font-size:11px;margin-top:6px"></div>
+      <div id="evCardTitle" style="font-weight:800;font-size:12px;margin-top:5px"></div>
+      <div id="evCardDesc" style="color:var(--muted);font-size:11px;margin-top:2px"></div>
+      <div id="evCardMeta" style="color:var(--accent-bright);font-weight:700;font-size:10.5px;margin-top:5px"></div>
     </div>
 
     <div class="playbackBar" id="playbackBar" style="display:none">
@@ -1059,8 +1045,8 @@
 
   <div class="mapBottomBar" id="detail">
     <div>
-      <h2 style="margin:0 0 3px;font-size:16px">Sin viaje seleccionado</h2>
-      <span style="color:var(--muted);font-size:12px">Elegí un viaje desde Conductores para trazar el recorrido.</span>
+      <h2 style="margin:0 0 2px;font-size:13px">Sin viaje seleccionado</h2>
+      <span style="color:var(--muted);font-size:11px">Elegí un viaje desde Conductores para trazar el recorrido.</span>
     </div>
   </div>
 </section>
@@ -1089,12 +1075,10 @@ window.TerritoriaTripSession = null;
 
 let map = null, routeLayer = null, baseRouteLayer = null, eventLayer = null, startEnd = null, streetTiles = null, satTiles = null, isSat = false;
 
-/* Animación Playback */
 let animReq = null, isPlaying = false, animPts = [], animRawPts = [], animEvents = [], animFloatPos = 0, animSpeed = 0.5, carMarker = null, lastFrameTs = null;
 let holdTimer = null, isHoldingAtEvent = false, triggeredEventKeys = new Set(), eventMarkersByKey = new Map();
 const addressCache = new Map();
 
-/* ================= SINCRONIZACIÓN D1 + CACHÉ LOCAL ================= */
 function getDriversDb() {
   try {
     const p = JSON.parse(localStorage.getItem(DRIVERS_DB_KEY) || 'null');
@@ -1139,6 +1123,9 @@ async function syncAllFromD1() {
     }
     renderDriversTable();
     renderFleetTable();
+    if (trips.length && map && $('mapView').style.display === 'grid') {
+      drawTripOnMap(selectedTripIndex, false);
+    }
   } catch {}
 }
 
@@ -1147,13 +1134,32 @@ function getAssignedUnitForDriver(driverId) {
   return fleet.find(u => u.assignedDriverId === driverId && u.status === 'OPERATIVO') || fleet.find(u => u.status === 'OPERATIVO') || null;
 }
 
-/* ================= RENDER Y CRUD CONDUCTORES ================= */
+function resolveDriverLabel(driverId) {
+  const id = String(driverId || currentDriverId || '').trim().toUpperCase();
+  const rec = getDriversDb()[id];
+  if (rec?.name && id) return `${rec.name} (${id})`;
+  return rec?.name || id || 'Conductor';
+}
+
+function resolveVehicleLabel(trip) {
+  const rawId = String(trip?.vehicleId || trip?.unitId || trip?.plate || '').trim().toUpperCase();
+  const fleetList = Object.values(getFleetDb());
+  const match = fleetList.find(u =>
+    String(u.unitId || '').toUpperCase() === rawId ||
+    String(u.plate || '').toUpperCase() === rawId
+  );
+  if (match) {
+    return `${match.unitId} · ${match.plate}${match.model ? ' · ' + match.model : ''}`;
+  }
+  return rawId || 'Sin unidad asignada';
+}
+
 function renderDriversTable() {
   const list = Object.values(getDriversDb());
   const tbody = $('driversTableBody');
   if (!tbody) return;
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">No hay conductores en D1 aún. Usá "+ Alta Conductor" para crear tu usuario.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:14px">No hay conductores en D1 aún. Usá "+ Alta Conductor".</td></tr>';
     return;
   }
   tbody.innerHTML = list.map(d => {
@@ -1166,7 +1172,7 @@ function renderDriversTable() {
         <td style="color:var(--muted);letter-spacing:2px">${d.pin ? '••••' : '-'}</td>
         <td><span class="badgeState ${ok ? 'ok' : 'off'}">${esc(d.status)}</span></td>
         <td onclick="event.stopPropagation()">
-          <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <div style="display:flex;flex-wrap:wrap;gap:5px">
             <button type="button" class="btn secondary sm" onclick="queryTripsFor('${esc(d.driverId)}')">Viajes</button>
             <button type="button" class="btn green sm" onclick="openPinModal('${esc(d.driverId)}')">▶ PIN</button>
             <button type="button" class="btn amber sm" onclick="openDriverMod('${esc(d.driverId)}')">Modificar</button>
@@ -1177,11 +1183,7 @@ function renderDriversTable() {
   }).join('');
 }
 
-function selectDriverRow(id) {
-  selectedDriverRowId = id;
-  $('driverId').value = id;
-  renderDriversTable();
-}
+function selectDriverRow(id) { selectedDriverRowId = id; $('driverId').value = id; renderDriversTable(); }
 
 function openDriverAlta() {
   driverCrudMode = 'ALTA';
@@ -1220,28 +1222,19 @@ async function deleteDriverRow(id) {
   const db = getDriversDb();
   if (!db[target]) return;
   if (!confirm(`¿Dar de baja al conductor ${target} (${db[target].name}) en D1?`)) return;
-
   delete db[target];
   saveDriversDb(db);
   if (selectedDriverRowId === target) selectedDriverRowId = null;
   $('driverCrudForm').style.display = 'none';
   renderDriversTable();
-  $('driverCrudMsg').textContent = `Eliminando ${target} en D1...`;
-
   try {
     const r = await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(target)}`, { method: 'DELETE' });
-    $('driverCrudMsg').textContent = r.ok ? `Conductor ${target} dado de baja en Cloudflare D1.` : `Error D1 (HTTP ${r.status}).`;
+    $('driverCrudMsg').textContent = r.ok ? `Conductor ${target} dado de baja en D1.` : `Error D1 (HTTP ${r.status}).`;
     await syncAllFromD1();
-  } catch (e) {
-    $('driverCrudMsg').textContent = `Error de red al eliminar: ${e.message}`;
-  }
+  } catch (e) { $('driverCrudMsg').textContent = `Error: ${e.message}`; }
 }
 
-$('btnSyncDrivers').onclick = async () => {
-  $('driverCrudMsg').textContent = 'Sincronizando conductores desde D1...';
-  await syncAllFromD1();
-  $('driverCrudMsg').textContent = 'Lista sincronizada con Cloudflare D1.';
-};
+$('btnSyncDrivers').onclick = async () => { await syncAllFromD1(); $('driverCrudMsg').textContent = 'Sincronizado con D1.'; };
 $('btnDriverAlta').onclick = openDriverAlta;
 $('btnDriverMod').onclick = () => openDriverMod(selectedDriverRowId);
 $('btnDriverBaja').onclick = () => deleteDriverRow(selectedDriverRowId);
@@ -1253,38 +1246,27 @@ $('driverCrudForm').onsubmit = async (e) => {
   const name = $('crudDriverName').value.trim();
   const pin = $('crudDriverPin').value.trim();
   const status = $('crudDriverStatus').value;
-  if (!/^\d{4,6}$/.test(pin)) {
-    $('driverCrudMsg').textContent = 'El PIN debe tener entre 4 y 6 dígitos numéricos.';
-    return;
-  }
-
+  if (!/^\d{4,6}$/.test(pin)) { $('driverCrudMsg').textContent = 'El PIN debe tener entre 4 y 6 dígitos.'; return; }
   const isMod = driverCrudMode === 'MOD' && editingOriginalDriverId;
   const origId = editingOriginalDriverId;
-  const payload = { driverId, name, pin, status };
-
-  $('driverCrudMsg').textContent = `Guardando ${driverId} en Cloudflare D1...`;
   try {
     const url = isMod ? `${API_BASE}/api/drivers/${encodeURIComponent(origId)}` : `${API_BASE}/api/drivers`;
     const r = await fetch(url, {
       method: isMod ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify({ driverId, name, pin, status })
     });
     const resData = await r.json();
     if (!r.ok) throw new Error(resData.error || `HTTP ${r.status}`);
-
     selectedDriverRowId = driverId;
     editingOriginalDriverId = null;
     $('driverId').value = driverId;
     $('driverCrudForm').style.display = 'none';
     await syncAllFromD1();
-    $('driverCrudMsg').textContent = `Guardado confirmado en Cloudflare D1: ${driverId} (${name}).`;
-  } catch (err) {
-    $('driverCrudMsg').textContent = `Error al guardar en D1: ${err.message}`;
-  }
+    $('driverCrudMsg').textContent = `Guardado en D1: ${driverId} (${name}).`;
+  } catch (err) { $('driverCrudMsg').textContent = `Error al guardar: ${err.message}`; }
 };
 
-/* ================= RENDER Y CRUD FLOTA ================= */
 function populateDriverSelectInFleet(selectedVal = '') {
   const drivers = Object.values(getDriversDb());
   $('crudUnitDriver').innerHTML =
@@ -1298,7 +1280,7 @@ function renderFleetTable() {
   const tbody = $('fleetTableBody');
   if (!tbody) return;
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px">No hay unidades en D1 aún. Usá "+ Alta Unidad" para cargar tu Renault Mégane III.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:14px">No hay unidades en D1 aún. Usá "+ Alta Unidad".</td></tr>';
     return;
   }
   tbody.innerHTML = list.map(u => {
@@ -1313,7 +1295,7 @@ function renderFleetTable() {
         <td>${esc(drvName)}</td>
         <td><span class="badgeState ${stClass}">${esc(u.status)}</span></td>
         <td onclick="event.stopPropagation()">
-          <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <div style="display:flex;flex-wrap:wrap;gap:5px">
             <button type="button" class="btn green sm" onclick="openPinModal('${esc(u.assignedDriverId || '')}', '${esc(u.unitId)}')">▶ Viaje</button>
             <button type="button" class="btn amber sm" onclick="openFleetMod('${esc(u.unitId)}')">Modificar</button>
             <button type="button" class="btn red sm" onclick="deleteFleetRow('${esc(u.unitId)}')">Baja</button>
@@ -1323,10 +1305,7 @@ function renderFleetTable() {
   }).join('');
 }
 
-function selectFleetRow(id) {
-  selectedFleetRowId = id;
-  renderFleetTable();
-}
+function selectFleetRow(id) { selectedFleetRowId = id; renderFleetTable(); }
 
 function openFleetAlta() {
   fleetCrudMode = 'ALTA';
@@ -1344,7 +1323,7 @@ function openFleetAlta() {
 
 function openFleetMod(id) {
   const target = id || selectedFleetRowId;
-  if (!target) { $('fleetCrudMsg').textContent = 'Seleccioná una unidad de la tabla para modificar.'; return; }
+  if (!target) { $('fleetCrudMsg').textContent = 'Seleccioná una unidad para modificar.'; return; }
   const u = getFleetDb()[target];
   if (!u) return;
   selectedFleetRowId = target;
@@ -1366,29 +1345,20 @@ async function deleteFleetRow(id) {
   if (!target) { $('fleetCrudMsg').textContent = 'Seleccioná una unidad para dar de baja.'; return; }
   const db = getFleetDb();
   if (!db[target]) return;
-  if (!confirm(`¿Dar de baja la unidad ${target} (${db[target].plate} · ${db[target].model}) en D1?`)) return;
-
+  if (!confirm(`¿Dar de baja la unidad ${target} en D1?`)) return;
   delete db[target];
   saveFleetDb(db);
   if (selectedFleetRowId === target) selectedFleetRowId = null;
   $('fleetCrudForm').style.display = 'none';
   renderFleetTable();
-  $('fleetCrudMsg').textContent = `Eliminando unidad ${target} en D1...`;
-
   try {
     const r = await fetch(`${API_BASE}/api/fleet/${encodeURIComponent(target)}`, { method: 'DELETE' });
-    $('fleetCrudMsg').textContent = r.ok ? `Unidad ${target} dada de baja en Cloudflare D1.` : `Error D1 (HTTP ${r.status}).`;
+    $('fleetCrudMsg').textContent = r.ok ? `Unidad ${target} dada de baja en D1.` : `Error D1 (HTTP ${r.status}).`;
     await syncAllFromD1();
-  } catch (e) {
-    $('fleetCrudMsg').textContent = `Error de red al eliminar: ${e.message}`;
-  }
+  } catch (e) { $('fleetCrudMsg').textContent = `Error: ${e.message}`; }
 }
 
-$('btnSyncFleet').onclick = async () => {
-  $('fleetCrudMsg').textContent = 'Sincronizando flota desde D1...';
-  await syncAllFromD1();
-  $('fleetCrudMsg').textContent = 'Flota sincronizada con Cloudflare D1.';
-};
+$('btnSyncFleet').onclick = async () => { await syncAllFromD1(); $('fleetCrudMsg').textContent = 'Flota sincronizada con D1.'; };
 $('btnFleetAlta').onclick = openFleetAlta;
 $('btnFleetMod').onclick = () => openFleetMod(selectedFleetRowId);
 $('btnFleetBaja').onclick = () => deleteFleetRow(selectedFleetRowId);
@@ -1401,33 +1371,25 @@ $('fleetCrudForm').onsubmit = async (e) => {
   const model = $('crudUnitModel').value.trim();
   const assignedDriverId = $('crudUnitDriver').value;
   const status = $('crudUnitStatus').value;
-
   const isMod = fleetCrudMode === 'MOD' && editingOriginalUnitId;
   const origUnit = editingOriginalUnitId;
-  const payload = { unitId, plate, model, assignedDriverId, status };
-
-  $('fleetCrudMsg').textContent = `Guardando unidad ${unitId} en Cloudflare D1...`;
   try {
     const url = isMod ? `${API_BASE}/api/fleet/${encodeURIComponent(origUnit)}` : `${API_BASE}/api/fleet`;
     const r = await fetch(url, {
       method: isMod ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify({ unitId, plate, model, assignedDriverId, status })
     });
     const resData = await r.json();
     if (!r.ok) throw new Error(resData.error || `HTTP ${r.status}`);
-
     selectedFleetRowId = unitId;
     editingOriginalUnitId = null;
     $('fleetCrudForm').style.display = 'none';
     await syncAllFromD1();
-    $('fleetCrudMsg').textContent = `Unidad guardada en Cloudflare D1: ${unitId} (${plate} · ${model}).`;
-  } catch (err) {
-    $('fleetCrudMsg').textContent = `Error al guardar en D1: ${err.message}`;
-  }
+    $('fleetCrudMsg').textContent = `Unidad guardada en D1: ${unitId} (${plate} · ${model}).`;
+  } catch (err) { $('fleetCrudMsg').textContent = `Error al guardar: ${err.message}`; }
 };
 
-/* ================= MODAL PIN AL INICIAR VIAJE ================= */
 const keypad = $('pinKeypad');
 const pinDisplay = $('pinInputDisplay');
 ['1','2','3','4','5','6','7','8','9','⌫','0','CLR'].forEach(key => {
@@ -1448,17 +1410,14 @@ async function openPinModal(forcedDriverId = '', forcedUnitId = '') {
   await syncAllFromD1();
   const drivers = Object.values(getDriversDb());
   const fleet = Object.values(getFleetDb()).filter(u => u.status === 'OPERATIVO');
-
   const initialDriver = (forcedDriverId || $('driverId').value || currentDriverId || drivers[0]?.driverId || '').toUpperCase();
   $('pinDriverSelect').innerHTML = drivers.length
     ? drivers.map(d => `<option value="${esc(d.driverId)}" ${d.driverId === initialDriver ? 'selected' : ''}>${esc(d.driverId)} · ${esc(d.name)}</option>`).join('')
     : `<option value="">Sin conductores en D1</option>`;
-
   const matchedUnit = forcedUnitId || getAssignedUnitForDriver(initialDriver)?.unitId || fleet[0]?.unitId || '';
   $('pinUnitSelect').innerHTML = fleet.length
     ? fleet.map(u => `<option value="${esc(u.unitId)}" ${u.unitId === matchedUnit ? 'selected' : ''}>${esc(u.unitId)} · ${esc(u.plate)} (${esc(u.model)})</option>`).join('')
     : `<option value="">Sin unidades operativas en D1</option>`;
-
   pinDisplay.value = '';
   $('pinOriginInput').value = '';
   $('pinError').textContent = '';
@@ -1484,68 +1443,37 @@ $('pinConfirm').onclick = async () => {
   const origin = $('pinOriginInput').value.trim() || 'Punto de partida';
   const pin = pinDisplay.value.trim();
   const errEl = $('pinError');
-
-  if (!driverId) { errEl.textContent = 'Seleccioná o registrá un conductor.'; return; }
+  if (!driverId) { errEl.textContent = 'Seleccioná un conductor.'; return; }
   if (!pin) { errEl.textContent = 'Ingresá tu PIN.'; return; }
-
   const unitRec = getFleetDb()[unitId] || null;
-  errEl.textContent = 'Validando PIN en Cloudflare D1...';
-
+  errEl.textContent = 'Validando PIN en D1...';
   try {
     const res = await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(driverId)}/trips/start`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        pin,
-        unitId: unitRec?.unitId || unitId || '',
-        plate: unitRec?.plate || '',
-        origin,
-        startedAt: new Date().toISOString()
-      })
+      body: JSON.stringify({ pin, unitId: unitRec?.unitId || unitId || '', plate: unitRec?.plate || '', origin, startedAt: new Date().toISOString() })
     });
     const data = await res.json();
-    if (!res.ok) {
-      errEl.textContent = data.error || `Error HTTP ${res.status}`;
-      return;
-    }
-
+    if (!res.ok) { errEl.textContent = data.error || `Error HTTP ${res.status}`; return; }
     $('pinModal').style.display = 'none';
     showDriversView('NODO · CONDUCTORES');
     $('driverId').value = driverId;
-
     const nowStr = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
     window.TerritoriaTripSession = {
-      tripId: data.tripId,
-      driverId: data.driverId,
-      driverName: data.driverName || driverId,
-      unitId: data.unitId || '',
-      plate: data.plate || '',
-      model: unitRec?.model || '',
-      origin,
-      startedAt: nowStr,
-      status: 'EN_CURSO'
+      tripId: data.tripId, driverId: data.driverId, driverName: data.driverName || driverId,
+      unitId: data.unitId || '', plate: data.plate || '', model: unitRec?.model || '', origin, startedAt: nowStr, status: 'EN_CURSO'
     };
-
     const s = window.TerritoriaTripSession;
     $('activeSessionBanner').style.display = 'flex';
     $('activeSessionText').innerHTML =
-      `<span class="dotLive"></span> <b style="color:#86efac">VIAJE EN CURSO (D1)</b> · <b>${esc(s.tripId)}</b> · Conductor: <b>${esc(s.driverName)} (${esc(s.driverId)})</b>` +
-      `${s.plate ? ` · Unidad: <b>${esc(s.plate)} (${esc(s.model)})</b>` : ''} · Inicio: ${nowStr} (${esc(origin)})`;
-    $('status').textContent = `PIN validado en Cloudflare D1 para ${driverId}. Sesión activa: ${s.tripId}.`;
-  } catch (e) {
-    errEl.textContent = `Error de conexión: ${e.message}`;
-  }
+      `<span class="dotLive"></span> <b style="color:#86efac">VIAJE EN CURSO</b> · <b>${esc(s.tripId)}</b> · <b>${esc(s.driverName)} (${esc(s.driverId)})</b>` +
+      `${s.plate ? ` · <b>${esc(s.plate)} (${esc(s.model)})</b>` : ''} · ${nowStr}`;
+  } catch (e) { errEl.textContent = `Error de conexión: ${e.message}`; }
 };
 
-$('btnEndTripSession').onclick = () => {
-  window.TerritoriaTripSession = null;
-  $('activeSessionBanner').style.display = 'none';
-  $('status').textContent = 'Sesión de viaje finalizada.';
-};
-
+$('btnEndTripSession').onclick = () => { window.TerritoriaTripSession = null; $('activeSessionBanner').style.display = 'none'; };
 $('btnGoLiveMap').onclick = () => showMapView('VIAJE EN CURSO');
 
-/* ================= MAPA, VIAJES Y TELEMETRÍA ================= */
 function ensureMap() {
   if (map) { setTimeout(() => map.invalidateSize(), 120); return; }
   streetTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' });
@@ -1562,9 +1490,7 @@ $('toggleLayer').onclick = () => {
   else { map.removeLayer(satTiles); streetTiles.addTo(map); $('toggleLayer').textContent = 'MAPA SATÉLITE'; }
 };
 
-function eventColor(t) {
-  return /FRENADA|ESCOLAR|EXCESO/i.test(t) ? '#ef4444' : /ACELER/i.test(t) ? '#f59e0b' : /GIRO/i.test(t) ? '#8b5cf6' : '#0284c7';
-}
+function eventColor(t) { return /FRENADA|ESCOLAR|EXCESO/i.test(t) ? '#ef4444' : /ACELER/i.test(t) ? '#f59e0b' : /GIRO/i.test(t) ? '#8b5cf6' : '#0284c7'; }
 function scoreTrip(t) {
   const km = Math.max(n(t.distanceKm), 0.1);
   const p = (n(t.brakings) * 4 + n(t.accelerations) * 3 + n(t.turns) * 2 + n(t.schoolSpeeding) * 10 + n(t.speeding) * 6) / km;
@@ -1591,9 +1517,7 @@ async function getExactAddress(lat, lon) {
     const formatted = [road ? `${road}${houseNumber}` : '', suburb, city, state].filter(Boolean).join(', ') || (data.display_name || key);
     addressCache.set(key, formatted);
     return formatted;
-  } catch {
-    return `Lat ${latitude.toFixed(5)}, Lon ${longitude.toFixed(5)}`;
-  }
+  } catch { return `Lat ${latitude.toFixed(5)}, Lon ${longitude.toFixed(5)}`; }
 }
 
 function renderDriverTripsSection() {
@@ -1610,10 +1534,10 @@ function renderDriverTripsSection() {
 
   $('profileCard').innerHTML = `
     <span class="tagPill">FICHA DE CONDUCTOR</span>
-    <h2 style="margin:10px 0 2px;font-size:22px">${esc(dRec ? dRec.name : currentDriverId)}</h2>
-    <div style="color:var(--muted);font-size:12px">ID: <b>${esc(currentDriverId)}</b>${uRec ? ` · Unidad: <b>${esc(uRec.plate)} (${esc(uRec.model)})</b>` : ''}</div>
-    <div class="scoreBig ${scoreClass(avgScore)}">${avgScore}<span style="font-size:18px;color:var(--muted)">/100</span></div>
-    <div style="margin-top:10px">
+    <h2 style="margin:8px 0 2px;font-size:16px">${esc(dRec ? dRec.name : currentDriverId)}</h2>
+    <div style="color:var(--muted);font-size:11px">ID: <b>${esc(currentDriverId)}</b>${uRec ? ` · <b>${esc(uRec.unitId)} · ${esc(uRec.plate)} (${esc(uRec.model)})</b>` : ''}</div>
+    <div class="scoreBig ${scoreClass(avgScore)}">${avgScore}<span style="font-size:14px;color:var(--muted)">/100</span></div>
+    <div style="margin-top:8px">
       <button type="button" class="btn green" style="width:100%" onclick="openPinModal('${esc(currentDriverId)}')">▶ INICIAR VIAJE CON PIN</button>
     </div>
     <div class="kpiGrid">
@@ -1626,7 +1550,7 @@ function renderDriverTripsSection() {
 
   $('tripsCountBadge').textContent = `${trips.length} ${trips.length === 1 ? 'VIAJE' : 'VIAJES'}`;
   if (!trips.length) {
-    $('tripsList').innerHTML = '<div style="color:var(--muted);padding:12px 0">Este conductor aún no tiene viajes cerrados en D1.</div>';
+    $('tripsList').innerHTML = '<div style="color:var(--muted);padding:10px 0;font-size:12px">Este conductor aún no tiene viajes cerrados en D1.</div>';
     $('selectedTripDetail').innerHTML = '';
     return;
   }
@@ -1634,11 +1558,12 @@ function renderDriverTripsSection() {
   $('tripsList').innerHTML = trips.map((t, i) => {
     const sc = scoreTrip(t);
     const evCount = (t.events || []).length;
+    const vehLabel = resolveVehicleLabel(t);
     return `
       <div class="tripItem">
         <div>
-          <h4>${esc(t.tripLabel || t.tripId || `VIAJE ${String(i + 1).padStart(2, '0')}`)}</h4>
-          <div class="tripMeta">${esc(t.origin || 'Inicio')} → ${esc(t.destination || 'Fin')} · ${esc(t.startedAt || '')}</div>
+          <h4>${esc(t.tripLabel || t.tripId || `VIAJE ${String(i + 1).padStart(2, '0')}`)} · <span style="color:var(--accent-bright)">${esc(vehLabel)}</span></h4>
+          <div class="tripMeta">👤 ${esc(resolveDriverLabel(t.driverId))} · ${esc(t.origin || 'Inicio')} → ${esc(t.destination || 'Fin')} · ${esc(t.startedAt || '')}</div>
           <div class="tripStatsInline">
             <span>📏 ${n(t.distanceKm).toFixed(1)} km</span>
             <span>⏱️ ${fmtMin(t.durationSec)}</span>
@@ -1665,28 +1590,28 @@ function inspectTrip(i) {
   const evs = t.events || [];
   $('selectedTripDetail').innerHTML = `
     <div class="detailBox">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
         <div>
           <span class="tagPill">DETALLE DEL VIAJE</span>
-          <h4 style="margin:6px 0 2px;font-size:16px">${esc(t.tripLabel || t.tripId || 'Viaje')}</h4>
-          <div style="color:var(--muted);font-size:12px">${esc(t.origin || 'Inicio')} → ${esc(t.destination || 'Fin')}</div>
+          <h4 style="margin:5px 0 2px;font-size:13.5px">${esc(t.tripLabel || t.tripId || 'Viaje')} · ${esc(resolveVehicleLabel(t))}</h4>
+          <div style="color:var(--muted);font-size:11px">👤 ${esc(resolveDriverLabel(t.driverId))} · ${esc(t.origin || 'Inicio')} → ${esc(t.destination || 'Fin')}</div>
         </div>
         <button class="btn" onclick="openTripOnMap(${selectedTripIndex})">Abrir recorrido en mapa →</button>
       </div>
       ${evs.length ? `
-        <div style="margin-top:12px;font-size:12px;font-weight:800;color:var(--cyan)">EVENTOS REGISTRADOS (${evs.length}) · TOCÁ UNO PARA UBICARLO</div>
+        <div style="margin-top:10px;font-size:11px;font-weight:800;color:var(--accent-bright)">EVENTOS REGISTRADOS (${evs.length}) · TOCÁ UNO PARA UBICARLO</div>
         ${evs.map((e, evIdx) => `
           <div class="eventRow" onclick="focusEventOnMap(${selectedTripIndex}, ${evIdx})">
             <div>
               <span class="eventTag" style="background:${eventColor(e.type)}">${esc(e.type)}</span>
-              <div style="color:var(--muted);margin-top:4px">${esc(e.detail || 'Registro en ruta')}</div>
+              <div style="color:var(--muted);margin-top:3px">${esc(e.detail || 'Registro en ruta')}</div>
             </div>
             <div style="text-align:right">
               <b>${n(e.speedKmh).toFixed(0)} km/h</b>
-              <div style="color:var(--muted);font-size:11px">${esc(e.time || '')} · 📍 Ver</div>
+              <div style="color:var(--muted);font-size:10px">${esc(e.time || '')} · 📍 Ver</div>
             </div>
           </div>`).join('')}
-      ` : `<div style="color:var(--muted);font-size:12px;margin-top:12px">Sin eventos registrados en este viaje.</div>`}
+      ` : `<div style="color:var(--muted);font-size:11px;margin-top:10px">Sin eventos registrados en este viaje.</div>`}
     </div>`;
 }
 
@@ -1715,7 +1640,6 @@ function focusEventOnMap(tripIdx, eventIdx) {
   }, 180);
 }
 
-/* Playback */
 function getEventKey(ev, idx = 0) { return `${idx}_${ev.type || 'EV'}_${n(ev.lat).toFixed(5)}_${n(ev.lon).toFixed(5)}_${ev.time || ''}`; }
 function clearEventHold() { isHoldingAtEvent = false; if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } }
 function hideEventDescription() { const box = $('eventCardBox'); if (box) box.style.display = 'none'; }
@@ -1842,16 +1766,22 @@ function drawTripOnMap(i, fitBounds = true) {
   hideEventDescription();
   carMarker = null;
 
+  const driverText = resolveDriverLabel(t.driverId);
+  const vehicleText = resolveVehicleLabel(t);
+  const tripTitle = t.tripLabel || t.tripId || 'Viaje';
+
   if (animPts.length > 1) {
-    baseRouteLayer = L.polyline(animPts, { color: '#64748b', weight: 5, opacity: 0.45, dashArray: '6,6' }).addTo(map);
-    routeLayer = L.polyline(animPts, { color: '#16a34a', weight: 6, opacity: 0.95 }).addTo(map);
+    baseRouteLayer = L.polyline(animPts, { color: '#78716c', weight: 4.5, opacity: 0.45, dashArray: '6,6' }).addTo(map);
+    routeLayer = L.polyline(animPts, { color: '#16a34a', weight: 5.5, opacity: 0.95 }).addTo(map);
     if (fitBounds) map.fitBounds(baseRouteLayer.getBounds(), { padding: [50, 50] });
-    L.circleMarker(animPts[0], { radius: 8, color: '#fff', weight: 2, fillColor: '#22c55e', fillOpacity: 1 }).bindPopup('<b>Inicio de viaje</b>').addTo(startEnd);
-    L.circleMarker(animPts.at(-1), { radius: 8, color: '#fff', weight: 2, fillColor: '#ef4444', fillOpacity: 1 }).bindPopup('<b>Fin de viaje</b>').addTo(startEnd);
+    L.circleMarker(animPts[0], { radius: 7, color: '#fff', weight: 2, fillColor: '#22c55e', fillOpacity: 1 }).bindPopup('<b>Inicio de viaje</b>').addTo(startEnd);
+    L.circleMarker(animPts.at(-1), { radius: 7, color: '#fff', weight: 2, fillColor: '#ef4444', fillOpacity: 1 }).bindPopup('<b>Fin de viaje</b>').addTo(startEnd);
     carMarker = L.marker(animPts.at(-1), {
       zIndexOffset: 1000,
-      icon: L.divIcon({ className: '', html: `<div class="car-marker">🚘</div>`, iconSize: [36, 36], iconAnchor: [18, 18] })
-    }).bindPopup(`<b>Vehículo · ${esc(t.tripLabel || t.tripId || 'En ruta')}</b>`).addTo(startEnd);
+      icon: L.divIcon({ className: '', html: `<div class="car-marker">🚘</div>`, iconSize: [32, 32], iconAnchor: [16, 16] })
+    }).bindPopup(
+      `<b>${esc(tripTitle)}</b><br>👤 ${esc(driverText)}<br>🚙 ${esc(vehicleText)}`
+    ).addTo(startEnd);
     $('playbackBar').style.display = 'flex';
     $('playSlider').max = animPts.length - 1;
     $('playSlider').value = animPts.length - 1;
@@ -1866,7 +1796,7 @@ function drawTripOnMap(i, fitBounds = true) {
     const c = eventColor(e.type);
     const key = getEventKey(e, idx);
     const marker = L.marker([e.lat, e.lon], {
-      icon: L.divIcon({ className: '', html: `<div class="event-icon" style="background:${c}">${esc(e.icon || '!')}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] })
+      icon: L.divIcon({ className: '', html: `<div class="event-icon" style="background:${c}">${esc(e.icon || '!')}</div>`, iconSize: [24, 24], iconAnchor: [12, 12] })
     }).bindPopup(`<b>${esc(e.type)}</b><br>${esc(e.detail || '')}<br>${n(e.speedKmh).toFixed(0)} km/h · ${esc(e.time || '')}`);
     marker.on('click', async () => {
       const address = await getExactAddress(e.lat, e.lon);
@@ -1876,14 +1806,14 @@ function drawTripOnMap(i, fitBounds = true) {
     eventMarkersByKey.set(key, marker);
   });
 
-  $('mapTitle').textContent = `${t.tripLabel || t.tripId || 'Viaje'} · Score ${scoreTrip(t)}/100 · 🟢 Inicio · 🚘 Vehículo · 🔴 Fin`;
+  $('mapTitle').textContent = `${tripTitle} · ${driverText} · ${vehicleText} · Score ${scoreTrip(t)}/100`;
   $('detail').innerHTML = `
     <div>
-      <h2 style="margin:0 0 2px;font-size:16px">${esc(t.tripLabel || t.tripId || 'Viaje')}</h2>
-      <span style="color:var(--muted);font-size:12px">${esc(t.origin || 'Inicio')} → ${esc(t.destination || 'Fin')}</span>
+      <h2 style="margin:0 0 2px;font-size:13px">${esc(tripTitle)} · <span style="color:var(--accent-bright)">${esc(vehicleText)}</span></h2>
+      <span style="color:var(--muted);font-size:11px">👤 ${esc(driverText)} · ${esc(t.origin || 'Inicio')} → ${esc(t.destination || 'Fin')}</span>
     </div>
     ${[['Distancia', n(t.distanceKm).toFixed(1) + ' km'], ['Duración', fmtMin(t.durationSec)], ['Vel. Media', n(t.avgSpeedKmh).toFixed(0) + ' km/h'], ['Vel. Máxima', n(t.maxSpeedKmh).toFixed(0) + ' km/h'], ['Eventos', animEvents.length]]
-      .map(x => `<div class="kpi" style="margin:0;padding:8px 10px"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}`;
+      .map(x => `<div class="kpi" style="margin:0;padding:6px 8px"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}`;
 }
 
 function openTripOnMap(i) { selectedTripIndex = i; showMapView('RECORRIDO EN MAPA'); drawTripOnMap(i, true); }
@@ -1900,6 +1830,7 @@ function loadData(data) {
 async function queryTripsFor(forcedId = '') {
   const id = (forcedId || $('driverId').value).trim().toUpperCase();
   if (!id) { $('status').textContent = 'Escribí un ID de conductor para consultar viajes.'; return; }
+  await syncAllFromD1();
   $('driverId').value = id;
   currentDriverId = id;
   $('status').textContent = `Consultando viajes de ${id} en D1...`;
@@ -1924,7 +1855,6 @@ $('fileInput').onchange = async e => {
   catch { $('status').textContent = 'Archivo JSON inválido.'; }
 };
 
-/* Navegación */
 function hideAll() {
   stopAnimation();
   $('cover').style.display = 'none';
@@ -1950,11 +1880,12 @@ async function showFleetView() {
   window.scrollTo(0, 0);
   await syncAllFromD1();
 }
-function showMapView(tag = 'SEGUIMIENTO EN MAPA') {
+async function showMapView(tag = 'SEGUIMIENTO EN MAPA') {
   hideAll();
   $('mapView').style.display = 'grid';
   $('mapModuleTag').textContent = tag;
   ensureMap();
+  await syncAllFromD1();
   if (trips.length && !pendingFocusEvent) drawTripOnMap(selectedTripIndex, true);
 }
 
@@ -1981,7 +1912,6 @@ document.querySelectorAll('[data-go-map]').forEach(btn => {
   btn.onclick = () => showMapView(btn.dataset.goMap);
 });
 
-// Sincronizar con D1 al iniciar
 syncAllFromD1();
 </script>
 </body>
