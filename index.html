@@ -143,7 +143,7 @@
     }
 
     .hubTop {
-      max-width: 1060px;
+      max-width: 1120px;
       margin: auto;
       display: flex;
       justify-content: space-between;
@@ -169,16 +169,16 @@
       gap: 8px;
     }
 
-    .hubIntro { text-align: center; margin: 6vh auto 34px; }
+    .hubIntro { text-align: center; margin: 5vh auto 30px; }
     .hubIntro h2 { font-size: 34px; margin: 0 0 8px; font-weight: 800; }
     .hubIntro p { color: var(--muted); font-size: 15px; margin: 0; }
 
     .hubGrid {
-      max-width: 980px;
+      max-width: 1120px;
       margin: auto;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 18px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
     }
 
     .hubBtn {
@@ -186,11 +186,11 @@
       background: var(--panel);
       color: var(--text);
       border: 1px solid var(--line);
-      padding: 22px 20px;
+      padding: 20px 18px;
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
       text-align: left;
       transition: 0.2s;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
@@ -198,23 +198,23 @@
     .hubBtn:hover { transform: translateY(-3px); background: var(--panel-hover); border-color: var(--cyan); }
 
     .hubIcon {
-      width: 52px;
-      height: 52px;
+      width: 50px;
+      height: 50px;
       border-radius: 14px;
       background: rgba(34, 193, 240, 0.15);
       border: 1px solid rgba(34, 193, 240, 0.35);
       display: grid;
       place-items: center;
-      font-size: 24px;
+      font-size: 22px;
       flex-shrink: 0;
     }
 
-    .hubBtn b { display: block; font-size: 14px; margin-bottom: 4px; }
+    .hubBtn b { display: block; font-size: 14px; margin-bottom: 3px; }
     .hubBtn small { display: block; font-size: 12px; color: var(--muted); line-height: 1.3; }
 
     .hubBack {
       display: block;
-      margin: 36px auto 0;
+      margin: 34px auto 0;
       border: 1px solid var(--line);
       background: var(--panel);
       color: var(--muted);
@@ -225,8 +225,8 @@
     }
     .hubBack:hover { color: var(--text); border-color: var(--cyan); }
 
-    /* ================= VISTA CONDUCTORES (SIN MAPA POR DEFECTO) ================= */
-    #driversView {
+    /* ================= VISTAS OPERATIVAS (CONDUCTORES Y FLOTA) ================= */
+    .moduleView {
       display: none;
       min-height: 100vh;
       background: var(--bg);
@@ -234,7 +234,7 @@
     }
 
     .topBarView {
-      max-width: 1240px;
+      max-width: 1260px;
       margin: 0 auto 22px;
       display: flex;
       flex-wrap: wrap;
@@ -272,6 +272,10 @@
       transition: 0.15s;
     }
     .btn:hover { filter: brightness(1.06); }
+    .btn.green { background: var(--green); color: #052e16; }
+    .btn.amber { background: var(--amber); color: #271500; }
+    .btn.red { background: var(--red); color: #fff; }
+    .btn.sm { padding: 6px 10px; font-size: 11px; border-radius: 7px; }
     .btn.secondary {
       background: var(--panel);
       color: var(--text);
@@ -285,20 +289,107 @@
     }
     .btn.ghost:hover { color: var(--text); border-color: var(--cyan); }
 
-    .containerBox { max-width: 1240px; margin: 0 auto; }
+    .containerBox { max-width: 1260px; margin: 0 auto; }
 
+    /* Panel ABM / Base de Datos */
+    .abmPanel {
+      background: var(--bg-soft);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+    }
+    .abmTop {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 16px;
+    }
+    .crudToolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .crudFormBox {
+      display: none;
+      background: var(--bg);
+      border: 1px solid var(--cyan);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .crudFormGrid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+    }
+    .crudFormGrid input, .crudFormGrid select {
+      width: 100%;
+      background: var(--bg-soft);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 11px 12px;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    .crudFormGrid input:focus, .crudFormGrid select:focus { border-color: var(--cyan); }
+
+    .dbTableWrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--bg);
+    }
+    .dbTable {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+    .dbTable th {
+      background: var(--panel);
+      color: var(--cyan);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .dbTable td {
+      padding: 11px 14px;
+      border-bottom: 1px solid rgba(52, 82, 125, 0.45);
+      vertical-align: middle;
+    }
+    .dbTable tr:last-child td { border-bottom: none; }
+    .dbTable tr:hover td { background: rgba(32, 54, 87, 0.55); }
+    .dbTable tr.selectedRow td { background: rgba(34, 193, 240, 0.14); }
+
+    .badgeState {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .badgeState.ok { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .badgeState.warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badgeState.off { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+
+    /* Buscador de viajes por conductor */
     .searchPanel {
       background: var(--bg-soft);
       border: 1px solid var(--line);
       border-radius: 16px;
       padding: 20px;
       display: grid;
-      grid-template-columns: 1fr auto auto;
+      grid-template-columns: 1fr auto auto auto;
       gap: 12px;
       align-items: center;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
     }
-
     .searchPanel input {
       width: 100%;
       background: var(--bg);
@@ -316,21 +407,25 @@
       font-size: 12px;
       color: var(--muted);
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       padding: 0 4px;
     }
 
-    .emptySearchCard {
-      margin-top: 22px;
-      background: var(--bg-soft);
-      border: 1px dashed var(--line);
-      border-radius: 16px;
-      padding: 36px 24px;
-      text-align: center;
+    .activeSessionBanner {
+      display: none;
+      margin-top: 14px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      border-radius: 12px;
+      padding: 12px 16px;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
     }
-    .emptySearchCard h3 { margin: 0 0 8px; font-size: 18px; }
-    .emptySearchCard p { margin: 0 auto; max-width: 520px; color: var(--muted); font-size: 14px; }
 
     .driverGrid {
       margin-top: 22px;
@@ -358,7 +453,6 @@
       gap: 10px;
       margin-top: 14px;
     }
-
     .kpi {
       background: var(--bg-soft);
       border: 1px solid rgba(52, 82, 125, 0.65);
@@ -404,7 +498,6 @@
       padding: 4px 9px;
       border-radius: 7px;
     }
-
     .tripActions { display: flex; flex-direction: column; gap: 8px; min-width: 132px; }
 
     .detailBox {
@@ -441,6 +534,72 @@
       color: #fff;
       display: inline-block;
     }
+
+    /* ================= MODAL TECLADO PIN CELULAR ================= */
+    .pinOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9500;
+      background: rgba(10, 18, 30, 0.86);
+      backdrop-filter: blur(6px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .pinCard {
+      width: 100%;
+      max-width: 360px;
+      background: var(--bg-soft);
+      border: 1px solid var(--cyan);
+      border-radius: 20px;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+    }
+    .pinSelect, .pinOriginInput {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      margin-top: 8px;
+      outline: none;
+    }
+    .pinSelect:focus, .pinOriginInput:focus { border-color: var(--cyan); }
+    .pinDisplay {
+      width: 100%;
+      text-align: center;
+      font-size: 26px;
+      letter-spacing: 12px;
+      padding: 11px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--cyan);
+      margin: 10px 0;
+      outline: none;
+    }
+    .pinKeypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .pinKeyBtn {
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.12s;
+    }
+    .pinKeyBtn:active { transform: scale(0.96); background: var(--cyan); color: #061526; }
 
     /* ================= VISTA MAPA Y PLAYBACK ================= */
     #mapView {
@@ -535,11 +694,7 @@
       padding: 7px 10px;
     }
 
-    .playSlider {
-      flex: 1;
-      accent-color: var(--cyan);
-      cursor: pointer;
-    }
+    .playSlider { flex: 1; accent-color: var(--cyan); cursor: pointer; }
 
     .playTelemetry {
       font-size: 12px;
@@ -583,12 +738,12 @@
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
     }
 
-    @media (max-width: 1000px) {
+    @media (max-width: 1024px) {
       #cover { grid-template-columns: 1fr; overflow-y: auto; }
       .coverPhoto { min-height: 45vh; }
       .hubGrid { grid-template-columns: repeat(2, 1fr); }
       .driverGrid { grid-template-columns: 1fr; }
-      .searchPanel { grid-template-columns: 1fr; }
+      .searchPanel, .crudFormGrid { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 640px) {
@@ -629,12 +784,16 @@
   </div>
   <div class="hubIntro">
     <h2>¿Qué módulo querés operar?</h2>
-    <p>Seleccioná un módulo para comenzar. Si elegís <b>Conductores</b>, primero buscás el ID del conductor.</p>
+    <p>Seleccioná un módulo para comenzar. Registrá tu usuario en <b>Conductores</b> y tu vehículo en <b>Flota</b>.</p>
   </div>
   <div class="hubGrid">
     <button class="hubBtn" id="openDriversModule">
-      <span class="hubIcon">🚘</span>
-      <div><b>CONDUCTORES</b><small>Buscar conductor, perfil y viajes</small></div>
+      <span class="hubIcon">🧑‍✈️</span>
+      <div><b>CONDUCTORES</b><small>ABM de choferes, PIN y viajes</small></div>
+    </button>
+    <button class="hubBtn" id="openFleetModule">
+      <span class="hubIcon">🚙</span>
+      <div><b>FLOTA</b><small>ABM de vehículos, patentes y asignación</small></div>
     </button>
     <button class="hubBtn" data-go-map="VIAJES">
       <span class="hubIcon">🛣️</span>
@@ -660,35 +819,94 @@
   <button class="hubBack" id="backCover">← Volver a portada</button>
 </section>
 
-<!-- MÓDULO CONDUCTORES (SIN MAPA) -->
-<section id="driversView">
+<!-- MÓDULO CONDUCTORES -->
+<section id="driversView" class="moduleView">
   <div class="topBarView">
     <div class="brandInline">
       TERRITORIA <span>TRACKER</span>
       <span class="tagPill" id="driversSubTag">NODO · CONDUCTORES</span>
     </div>
     <div class="topActions">
+      <button class="btn green" id="btnStartTripTop">▶ Iniciar Viaje (PIN)</button>
+      <button class="btn secondary" id="btnGoFleetFromDrivers">🚙 Ir a Flota</button>
       <button class="btn secondary" id="btnOpenMapFromDrivers">🗺️ Ver viaje en mapa</button>
       <button class="btn ghost" id="btnBackHubFromDrivers">⌂ Módulos</button>
     </div>
   </div>
 
   <div class="containerBox">
+    <!-- BASE DE DATOS / ABM CONDUCTORES -->
+    <section class="abmPanel">
+      <div class="abmTop">
+        <div>
+          <span class="tagPill">BASE DE DATOS · CONDUCTORES</span>
+          <h3 style="margin:6px 0 2px;font-size:18px">Gestión de Conductores</h3>
+          <div style="color:var(--muted);font-size:12px">Administrá usuarios conductores y su PIN numérico de inicio de viaje (sin patente fija).</div>
+        </div>
+        <div class="crudToolbar">
+          <button type="button" class="btn green" id="btnDriverAlta">+ Alta Conductor</button>
+          <button type="button" class="btn amber" id="btnDriverMod">✏️ Modificar</button>
+          <button type="button" class="btn red" id="btnDriverBaja">🗑️ Baja</button>
+        </div>
+      </div>
+
+      <form id="driverCrudForm" class="crudFormBox">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <strong id="driverFormTitle" style="color:var(--cyan);font-size:13px">ALTA DE CONDUCTOR</strong>
+          <button type="button" class="btn ghost sm" id="btnCancelDriverForm">Cancelar</button>
+        </div>
+        <div class="crudFormGrid">
+          <input id="crudDriverId" required placeholder="ID (ej. NIC-01)">
+          <input id="crudDriverName" required placeholder="Nombre y apellido">
+          <input id="crudDriverPin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" required placeholder="PIN (4-6 dígitos)">
+          <select id="crudDriverStatus">
+            <option value="ACTIVO">ACTIVO</option>
+            <option value="INACTIVO">INACTIVO (BAJA)</option>
+          </select>
+          <div style="color:var(--muted);font-size:11px;padding:0 4px">La unidad se asigna desde el módulo <b>Flota</b>.</div>
+          <button type="submit" class="btn">GUARDAR</button>
+        </div>
+      </form>
+
+      <div id="driverCrudMsg" style="font-size:12px;color:var(--cyan);margin-bottom:10px"></div>
+
+      <div class="dbTableWrap">
+        <table class="dbTable">
+          <thead>
+            <tr>
+              <th>ID Conductor</th>
+              <th>Nombre y Apellido</th>
+              <th>PIN</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="driversTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- BUSCADOR DE VIAJES POR CONDUCTOR -->
     <div class="searchPanel">
-      <input id="driverId" placeholder="Ingresá el ID del conductor (ej. DRV-01) y presioná Buscar...">
-      <button class="btn" id="buscar">BUSCAR CONDUCTOR</button>
+      <input id="driverId" placeholder="ID del conductor para consultar viajes (ej. NIC-01)...">
+      <button class="btn" id="buscar">BUSCAR VIAJES</button>
+      <button class="btn green" id="btnStartTripSearch">▶ INICIAR VIAJE</button>
       <button class="btn secondary" id="importar">IMPORTAR JSON</button>
       <input id="fileInput" type="file" accept="application/json" hidden>
     </div>
 
     <div class="statusBar">
-      <span id="status">Listo para buscar. Ingresá un ID de conductor o importá un archivo JSON.</span>
+      <span id="status">Listo. Podés dar de alta tu usuario, cargar tu vehículo en Flota o probar el PIN al iniciar viaje.</span>
       <span id="apiEndpointLabel">API: territoria-tracker-api</span>
     </div>
 
-    <div id="emptyState" class="emptySearchCard">
-      <h3>Primero buscá un conductor</h3>
-      <p>Escribí el ID del conductor en el buscador superior para consultar su puntaje general, métricas acumuladas y listado de viajes sin cargar el mapa todavía.</p>
+    <!-- BANNER DE SESIÓN ACTIVA INICIADA CON PIN -->
+    <div id="activeSessionBanner" class="activeSessionBanner">
+      <div id="activeSessionText" style="font-size:13px"></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn" id="btnGoLiveMap" style="padding:8px 14px;font-size:12px">📍 Ver en mapa</button>
+        <button class="btn secondary" id="btnEndTripSession" style="padding:8px 14px;font-size:12px">Finalizar viaje</button>
+      </div>
     </div>
 
     <div id="driverContent" class="driverGrid" style="display:none">
@@ -708,6 +926,97 @@
     </div>
   </div>
 </section>
+
+<!-- MÓDULO FLOTA (ABM DE VEHÍCULOS) -->
+<section id="fleetView" class="moduleView">
+  <div class="topBarView">
+    <div class="brandInline">
+      TERRITORIA <span>TRACKER</span>
+      <span class="tagPill">NODO · FLOTA</span>
+    </div>
+    <div class="topActions">
+      <button class="btn green" id="btnStartTripFromFleet">▶ Iniciar Viaje (PIN)</button>
+      <button class="btn secondary" id="btnGoDriversFromFleet">🧑‍✈️ Ir a Conductores</button>
+      <button class="btn ghost" id="btnBackHubFromFleet">⌂ Módulos</button>
+    </div>
+  </div>
+
+  <div class="containerBox">
+    <section class="abmPanel">
+      <div class="abmTop">
+        <div>
+          <span class="tagPill">BASE DE DATOS · FLOTA VEHICULAR</span>
+          <h3 style="margin:6px 0 2px;font-size:18px">Gestión de Flota (Alta, Baja y Modificación)</h3>
+          <div style="color:var(--muted);font-size:12px">Administrá tus vehículos, patentes y conductor asignado. Incluye tu unidad de prueba precargada.</div>
+        </div>
+        <div class="crudToolbar">
+          <button type="button" class="btn green" id="btnFleetAlta">+ Alta Unidad</button>
+          <button type="button" class="btn amber" id="btnFleetMod">✏️ Modificar</button>
+          <button type="button" class="btn red" id="btnFleetBaja">🗑️ Baja</button>
+        </div>
+      </div>
+
+      <form id="fleetCrudForm" class="crudFormBox">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <strong id="fleetFormTitle" style="color:var(--cyan);font-size:13px">ALTA DE UNIDAD</strong>
+          <button type="button" class="btn ghost sm" id="btnCancelFleetForm">Cancelar</button>
+        </div>
+        <div class="crudFormGrid">
+          <input id="crudUnitId" required placeholder="ID Unidad (ej. FLOTA-01)">
+          <input id="crudUnitPlate" required placeholder="Patente (ej. AB123CD)">
+          <input id="crudUnitModel" required placeholder="Vehículo / Modelo (ej. Renault Mégane III)">
+          <select id="crudUnitDriver"></select>
+          <select id="crudUnitStatus">
+            <option value="OPERATIVO">OPERATIVO</option>
+            <option value="MANTENIMIENTO">MANTENIMIENTO</option>
+            <option value="BAJA">BAJA</option>
+          </select>
+          <button type="submit" class="btn">GUARDAR</button>
+        </div>
+      </form>
+
+      <div id="fleetCrudMsg" style="font-size:12px;color:var(--cyan);margin-bottom:10px"></div>
+
+      <div class="dbTableWrap">
+        <table class="dbTable">
+          <thead>
+            <tr>
+              <th>ID Unidad</th>
+              <th>Patente</th>
+              <th>Vehículo / Modelo</th>
+              <th>Conductor Asignado</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="fleetTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</section>
+
+<!-- MODAL TECLADO NUMÉRICO PIN PARA CELULAR -->
+<div id="pinModal" class="pinOverlay">
+  <div class="pinCard">
+    <span class="tagPill">INICIO DE VIAJE · VALIDACIÓN PIN</span>
+    <h3 id="pinModalTitle" style="margin:10px 0 4px;font-size:19px">Ingresá tu PIN</h3>
+    <div id="pinModalSub" style="font-size:12px;color:var(--muted)">Seleccioná conductor, unidad e ingresá tu PIN</div>
+
+    <select id="pinDriverSelect" class="pinSelect"></select>
+    <select id="pinUnitSelect" class="pinSelect"></select>
+    <input id="pinOriginInput" class="pinOriginInput" placeholder="Origen / Punto de partida (opcional)">
+    <input id="pinInputDisplay" class="pinDisplay" type="password" inputmode="numeric" maxlength="6" readonly placeholder="••••">
+
+    <div id="pinKeypad" class="pinKeypad"></div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button id="pinCancel" type="button" class="btn secondary">Cancelar</button>
+      <button id="pinConfirm" type="button" class="btn green">Iniciar Viaje</button>
+    </div>
+    <div id="pinError" style="margin-top:10px;font-size:12px;color:var(--red);min-height:16px;font-weight:700"></div>
+  </div>
+</div>
 
 <!-- VISTA MAPA Y PLAYBACK -->
 <section id="mapView">
@@ -757,6 +1066,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const API_BASE = 'https://territoria-tracker-api.elexpreso17.workers.dev';
+const DRIVERS_DB_KEY = 'territoria_tracker_drivers_v2';
+const FLEET_DB_KEY = 'territoria_tracker_fleet_v2';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 const n = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
@@ -766,39 +1077,426 @@ let trips = [];
 let currentDriverId = '';
 let selectedTripIndex = 0;
 let pendingFocusEvent = null;
+let selectedDriverRowId = null;
+let selectedFleetRowId = null;
+let driverCrudMode = 'ALTA';
+let fleetCrudMode = 'ALTA';
+window.TerritoriaTripSession = null;
+
 let map = null, routeLayer = null, baseRouteLayer = null, eventLayer = null, startEnd = null, streetTiles = null, satTiles = null, isSat = false;
 
-/* Variables de animación Playback lenta e interpolada */
-let animReq = null;
-let isPlaying = false;
-let animPts = [];
-let animRawPts = [];
-let animEvents = [];
-let animFloatPos = 0;
-let animSpeed = 0.5;
-let carMarker = null;
-let lastFrameTs = null;
-
-/* Pausa en eventos (6.4s) y geocodificación inversa */
-let holdTimer = null;
-let isHoldingAtEvent = false;
-let triggeredEventKeys = new Set();
-let eventMarkersByKey = new Map();
+/* Animación Playback */
+let animReq = null, isPlaying = false, animPts = [], animRawPts = [], animEvents = [], animFloatPos = 0, animSpeed = 0.5, carMarker = null, lastFrameTs = null;
+let holdTimer = null, isHoldingAtEvent = false, triggeredEventKeys = new Set(), eventMarkersByKey = new Map();
 const addressCache = new Map();
 
-function ensureMap() {
-  if (map) {
-    setTimeout(() => map.invalidateSize(), 120);
+/* ================= BASES DE DATOS LOCALES (CONDUCTORES Y FLOTA) ================= */
+function getDriversDb() {
+  try {
+    const p = JSON.parse(localStorage.getItem(DRIVERS_DB_KEY) || 'null');
+    if (p && typeof p === 'object') return p;
+  } catch {}
+  const seed = {
+    'NIC-01': { driverId: 'NIC-01', name: 'Nicolás (Prueba)', pin: '1234', status: 'ACTIVO' }
+  };
+  localStorage.setItem(DRIVERS_DB_KEY, JSON.stringify(seed));
+  return seed;
+}
+
+function saveDriversDb(db) {
+  localStorage.setItem(DRIVERS_DB_KEY, JSON.stringify(db));
+}
+
+function getFleetDb() {
+  try {
+    const p = JSON.parse(localStorage.getItem(FLEET_DB_KEY) || 'null');
+    if (p && typeof p === 'object') return p;
+  } catch {}
+  const seed = {
+    'FLOTA-01': {
+      unitId: 'FLOTA-01',
+      plate: 'PRUEBA-3L',
+      model: 'Renault Mégane III',
+      assignedDriverId: 'NIC-01',
+      status: 'OPERATIVO'
+    }
+  };
+  localStorage.setItem(FLEET_DB_KEY, JSON.stringify(seed));
+  return seed;
+}
+
+function saveFleetDb(db) {
+  localStorage.setItem(FLEET_DB_KEY, JSON.stringify(db));
+}
+
+function getAssignedUnitForDriver(driverId) {
+  const fleet = Object.values(getFleetDb());
+  return fleet.find(u => u.assignedDriverId === driverId && u.status === 'OPERATIVO') || fleet.find(u => u.status === 'OPERATIVO') || null;
+}
+
+/* ================= RENDER CONDUCTORES ================= */
+function renderDriversTable() {
+  const list = Object.values(getDriversDb());
+  const tbody = $('driversTableBody');
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">No hay conductores cargados. Usá "+ Alta Conductor".</td></tr>';
     return;
   }
-  streetTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '© OpenStreetMap'
-  });
-  satTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-    maxZoom: 19,
-    attribution: '© Esri'
-  });
+  tbody.innerHTML = list.map(d => {
+    const sel = selectedDriverRowId === d.driverId;
+    const ok = d.status !== 'INACTIVO';
+    return `
+      <tr class="${sel ? 'selectedRow' : ''}" onclick="selectDriverRow('${esc(d.driverId)}')" style="cursor:pointer">
+        <td><b>${esc(d.driverId)}</b></td>
+        <td>${esc(d.name)}</td>
+        <td style="color:var(--muted);letter-spacing:2px">${d.pin ? '••••' : '-'}</td>
+        <td><span class="badgeState ${ok ? 'ok' : 'off'}">${esc(d.status)}</span></td>
+        <td onclick="event.stopPropagation()">
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button type="button" class="btn secondary sm" onclick="queryTripsFor('${esc(d.driverId)}')">Viajes</button>
+            <button type="button" class="btn green sm" onclick="openPinModal('${esc(d.driverId)}')">▶ PIN</button>
+            <button type="button" class="btn amber sm" onclick="openDriverMod('${esc(d.driverId)}')">Modificar</button>
+            <button type="button" class="btn red sm" onclick="deleteDriverRow('${esc(d.driverId)}')">Baja</button>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function selectDriverRow(id) {
+  selectedDriverRowId = id;
+  $('driverId').value = id;
+  renderDriversTable();
+}
+
+function openDriverAlta() {
+  driverCrudMode = 'ALTA';
+  $('driverCrudForm').style.display = 'block';
+  $('driverFormTitle').textContent = 'ALTA DE USUARIO / CONDUCTOR';
+  $('crudDriverId').disabled = false;
+  $('crudDriverId').value = '';
+  $('crudDriverName').value = '';
+  $('crudDriverPin').value = '';
+  $('crudDriverStatus').value = 'ACTIVO';
+  $('crudDriverId').focus();
+}
+
+function openDriverMod(id) {
+  const target = id || selectedDriverRowId;
+  if (!target) { $('driverCrudMsg').textContent = 'Seleccioná un conductor de la tabla para modificar.'; return; }
+  const d = getDriversDb()[target];
+  if (!d) return;
+  selectedDriverRowId = target;
+  driverCrudMode = 'MOD';
+  $('driverCrudForm').style.display = 'block';
+  $('driverFormTitle').textContent = `MODIFICAR CONDUCTOR · ${target}`;
+  $('crudDriverId').value = d.driverId;
+  $('crudDriverId').disabled = true;
+  $('crudDriverName').value = d.name;
+  $('crudDriverPin').value = d.pin;
+  $('crudDriverStatus').value = d.status || 'ACTIVO';
+  renderDriversTable();
+}
+
+async function deleteDriverRow(id) {
+  const target = id || selectedDriverRowId;
+  if (!target) { $('driverCrudMsg').textContent = 'Seleccioná un conductor para dar de baja.'; return; }
+  const db = getDriversDb();
+  if (!db[target]) return;
+  if (!confirm(`¿Dar de baja al conductor ${target} (${db[target].name})?`)) return;
+  delete db[target];
+  saveDriversDb(db);
+  if (selectedDriverRowId === target) selectedDriverRowId = null;
+  $('driverCrudForm').style.display = 'none';
+  renderDriversTable();
+  $('driverCrudMsg').textContent = `Conductor ${target} dado de baja.`;
+  try { await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(target)}`, { method: 'DELETE' }); } catch {}
+}
+
+$('btnDriverAlta').onclick = openDriverAlta;
+$('btnDriverMod').onclick = () => openDriverMod(selectedDriverRowId);
+$('btnDriverBaja').onclick = () => deleteDriverRow(selectedDriverRowId);
+$('btnCancelDriverForm').onclick = () => { $('driverCrudForm').style.display = 'none'; };
+
+$('driverCrudForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const driverId = $('crudDriverId').value.trim().toUpperCase();
+  const name = $('crudDriverName').value.trim();
+  const pin = $('crudDriverPin').value.trim();
+  const status = $('crudDriverStatus').value;
+  if (!/^\d{4,6}$/.test(pin)) {
+    $('driverCrudMsg').textContent = 'El PIN debe tener entre 4 y 6 dígitos numéricos.';
+    return;
+  }
+  const db = getDriversDb();
+  db[driverId] = { driverId, name, pin, status };
+  saveDriversDb(db);
+  selectedDriverRowId = driverId;
+  $('driverId').value = driverId;
+  $('driverCrudForm').style.display = 'none';
+  renderDriversTable();
+  $('driverCrudMsg').textContent = `${driverCrudMode === 'ALTA' ? 'Alta guardada' : 'Modificación guardada'} para ${driverId} (${name}).`;
+
+  try {
+    await fetch(`${API_BASE}/api/drivers`, {
+      method: driverCrudMode === 'ALTA' ? 'POST' : 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(db[driverId])
+    });
+  } catch {}
+};
+
+/* ================= RENDER FLOTA ================= */
+function populateDriverSelectInFleet(selectedVal = '') {
+  const drivers = Object.values(getDriversDb());
+  $('crudUnitDriver').innerHTML =
+    `<option value="">Sin asignar</option>` +
+    drivers.map(d => `<option value="${esc(d.driverId)}" ${d.driverId === selectedVal ? 'selected' : ''}>${esc(d.driverId)} · ${esc(d.name)}</option>`).join('');
+}
+
+function renderFleetTable() {
+  const list = Object.values(getFleetDb());
+  const drivers = getDriversDb();
+  const tbody = $('fleetTableBody');
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px">No hay unidades en flota. Usá "+ Alta Unidad".</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(u => {
+    const sel = selectedFleetRowId === u.unitId;
+    const stClass = u.status === 'OPERATIVO' ? 'ok' : (u.status === 'MANTENIMIENTO' ? 'warn' : 'off');
+    const drvName = u.assignedDriverId ? `${u.assignedDriverId}${drivers[u.assignedDriverId] ? ' · ' + drivers[u.assignedDriverId].name : ''}` : 'Sin asignar';
+    return `
+      <tr class="${sel ? 'selectedRow' : ''}" onclick="selectFleetRow('${esc(u.unitId)}')" style="cursor:pointer">
+        <td><b>${esc(u.unitId)}</b></td>
+        <td><b>${esc(u.plate)}</b></td>
+        <td>${esc(u.model)}</td>
+        <td>${esc(drvName)}</td>
+        <td><span class="badgeState ${stClass}">${esc(u.status)}</span></td>
+        <td onclick="event.stopPropagation()">
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button type="button" class="btn green sm" onclick="openPinModal('${esc(u.assignedDriverId || '')}', '${esc(u.unitId)}')">▶ Viaje</button>
+            <button type="button" class="btn amber sm" onclick="openFleetMod('${esc(u.unitId)}')">Modificar</button>
+            <button type="button" class="btn red sm" onclick="deleteFleetRow('${esc(u.unitId)}')">Baja</button>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function selectFleetRow(id) {
+  selectedFleetRowId = id;
+  renderFleetTable();
+}
+
+function openFleetAlta() {
+  fleetCrudMode = 'ALTA';
+  $('fleetCrudForm').style.display = 'block';
+  $('fleetFormTitle').textContent = 'ALTA DE UNIDAD EN FLOTA';
+  $('crudUnitId').disabled = false;
+  $('crudUnitId').value = '';
+  $('crudUnitPlate').value = '';
+  $('crudUnitModel').value = '';
+  populateDriverSelectInFleet(selectedDriverRowId || 'NIC-01');
+  $('crudUnitStatus').value = 'OPERATIVO';
+  $('crudUnitId').focus();
+}
+
+function openFleetMod(id) {
+  const target = id || selectedFleetRowId;
+  if (!target) { $('fleetCrudMsg').textContent = 'Seleccioná una unidad de la tabla para modificar.'; return; }
+  const u = getFleetDb()[target];
+  if (!u) return;
+  selectedFleetRowId = target;
+  fleetCrudMode = 'MOD';
+  $('fleetCrudForm').style.display = 'block';
+  $('fleetFormTitle').textContent = `MODIFICAR UNIDAD · ${target}`;
+  $('crudUnitId').value = u.unitId;
+  $('crudUnitId').disabled = true;
+  $('crudUnitPlate').value = u.plate;
+  $('crudUnitModel').value = u.model;
+  populateDriverSelectInFleet(u.assignedDriverId || '');
+  $('crudUnitStatus').value = u.status || 'OPERATIVO';
+  renderFleetTable();
+}
+
+async function deleteFleetRow(id) {
+  const target = id || selectedFleetRowId;
+  if (!target) { $('fleetCrudMsg').textContent = 'Seleccioná una unidad para dar de baja.'; return; }
+  const db = getFleetDb();
+  if (!db[target]) return;
+  if (!confirm(`¿Dar de baja la unidad ${target} (${db[target].plate} · ${db[target].model})?`)) return;
+  delete db[target];
+  saveFleetDb(db);
+  if (selectedFleetRowId === target) selectedFleetRowId = null;
+  $('fleetCrudForm').style.display = 'none';
+  renderFleetTable();
+  $('fleetCrudMsg').textContent = `Unidad ${target} dada de baja de la flota.`;
+  try { await fetch(`${API_BASE}/api/fleet/${encodeURIComponent(target)}`, { method: 'DELETE' }); } catch {}
+}
+
+$('btnFleetAlta').onclick = openFleetAlta;
+$('btnFleetMod').onclick = () => openFleetMod(selectedFleetRowId);
+$('btnFleetBaja').onclick = () => deleteFleetRow(selectedFleetRowId);
+$('btnCancelFleetForm').onclick = () => { $('fleetCrudForm').style.display = 'none'; };
+
+$('fleetCrudForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const unitId = $('crudUnitId').value.trim().toUpperCase();
+  const plate = $('crudUnitPlate').value.trim().toUpperCase();
+  const model = $('crudUnitModel').value.trim();
+  const assignedDriverId = $('crudUnitDriver').value;
+  const status = $('crudUnitStatus').value;
+
+  const db = getFleetDb();
+  db[unitId] = { unitId, plate, model, assignedDriverId, status };
+  saveFleetDb(db);
+  selectedFleetRowId = unitId;
+  $('fleetCrudForm').style.display = 'none';
+  renderFleetTable();
+  $('fleetCrudMsg').textContent = `${fleetCrudMode === 'ALTA' ? 'Alta guardada' : 'Modificación guardada'} para unidad ${unitId} (${plate} · ${model}).`;
+
+  try {
+    await fetch(`${API_BASE}/api/fleet`, {
+      method: fleetCrudMode === 'ALTA' ? 'POST' : 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(db[unitId])
+    });
+  } catch {}
+};
+
+/* ================= MODAL PIN AL INICIAR VIAJE ================= */
+const keypad = $('pinKeypad');
+const pinDisplay = $('pinInputDisplay');
+['1','2','3','4','5','6','7','8','9','⌫','0','CLR'].forEach(key => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'pinKeyBtn';
+  b.textContent = key;
+  b.onclick = () => {
+    $('pinError').textContent = '';
+    if (key === 'CLR') pinDisplay.value = '';
+    else if (key === '⌫') pinDisplay.value = pinDisplay.value.slice(0, -1);
+    else if (pinDisplay.value.length < 6) pinDisplay.value += key;
+  };
+  keypad.appendChild(b);
+});
+
+function openPinModal(forcedDriverId = '', forcedUnitId = '') {
+  const drivers = Object.values(getDriversDb());
+  const fleet = Object.values(getFleetDb()).filter(u => u.status === 'OPERATIVO');
+
+  const initialDriver = (forcedDriverId || $('driverId').value || currentDriverId || drivers[0]?.driverId || '').toUpperCase();
+  $('pinDriverSelect').innerHTML = drivers.length
+    ? drivers.map(d => `<option value="${esc(d.driverId)}" ${d.driverId === initialDriver ? 'selected' : ''}>${esc(d.driverId)} · ${esc(d.name)}</option>`).join('')
+    : `<option value="">Sin conductores registrados</option>`;
+
+  const matchedUnit = forcedUnitId || getAssignedUnitForDriver(initialDriver)?.unitId || fleet[0]?.unitId || '';
+  $('pinUnitSelect').innerHTML = fleet.length
+    ? fleet.map(u => `<option value="${esc(u.unitId)}" ${u.unitId === matchedUnit ? 'selected' : ''}>${esc(u.unitId)} · ${esc(u.plate)} (${esc(u.model)})</option>`).join('')
+    : `<option value="">Sin unidades operativas</option>`;
+
+  pinDisplay.value = '';
+  $('pinOriginInput').value = '';
+  $('pinError').textContent = '';
+  $('pinModalTitle').textContent = initialDriver ? `PIN · ${initialDriver}` : 'Ingresá tu PIN';
+  $('pinModal').style.display = 'flex';
+}
+
+$('pinDriverSelect').onchange = () => {
+  const dId = $('pinDriverSelect').value;
+  $('pinModalTitle').textContent = dId ? `PIN · ${dId}` : 'Ingresá tu PIN';
+  const assigned = getAssignedUnitForDriver(dId);
+  if (assigned) $('pinUnitSelect').value = assigned.unitId;
+};
+
+$('btnStartTripTop').onclick = () => openPinModal();
+$('btnStartTripSearch').onclick = () => openPinModal();
+$('btnStartTripFromFleet').onclick = () => openPinModal(selectedDriverRowId, selectedFleetRowId);
+$('pinCancel').onclick = () => { $('pinModal').style.display = 'none'; };
+
+$('pinConfirm').onclick = async () => {
+  const driverId = ($('pinDriverSelect').value || '').toUpperCase();
+  const unitId = ($('pinUnitSelect').value || '').toUpperCase();
+  const origin = $('pinOriginInput').value.trim() || 'Punto de partida';
+  const pin = pinDisplay.value.trim();
+  const errEl = $('pinError');
+
+  if (!driverId) { errEl.textContent = 'Seleccioná o registrá un conductor.'; return; }
+  if (!pin) { errEl.textContent = 'Ingresá tu PIN.'; return; }
+
+  const driverRec = getDriversDb()[driverId];
+  const unitRec = getFleetDb()[unitId] || null;
+
+  if (!driverRec) {
+    errEl.textContent = 'Conductor no encontrado. Dalo de alta en Conductores.';
+    return;
+  }
+  if (driverRec.status === 'INACTIVO') {
+    errEl.textContent = 'El conductor está INACTIVO (dado de baja).';
+    return;
+  }
+
+  let validPin = false;
+  try {
+    const res = await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(driverId)}/trips/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        pin,
+        unitId: unitRec?.unitId || unitId || null,
+        plate: unitRec?.plate || null,
+        origin,
+        startedAt: new Date().toISOString()
+      })
+    });
+    if (res.ok) validPin = true;
+    else if (res.status === 401) { errEl.textContent = 'PIN incorrecto.'; return; }
+  } catch {}
+
+  if (!validPin) {
+    if (driverRec.pin === pin) validPin = true;
+    else { errEl.textContent = 'PIN incorrecto.'; return; }
+  }
+
+  $('pinModal').style.display = 'none';
+  showDriversView('NODO · CONDUCTORES');
+  $('driverId').value = driverId;
+
+  const nowStr = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  window.TerritoriaTripSession = {
+    tripId: `VIAJE-${Date.now().toString().slice(-4)}`,
+    driverId,
+    driverName: driverRec.name,
+    unitId: unitRec?.unitId || '',
+    plate: unitRec?.plate || '',
+    model: unitRec?.model || '',
+    origin,
+    startedAt: nowStr,
+    status: 'EN_CURSO'
+  };
+
+  const s = window.TerritoriaTripSession;
+  $('activeSessionBanner').style.display = 'flex';
+  $('activeSessionText').innerHTML =
+    `<span class="dotLive"></span> <b style="color:#86efac">VIAJE EN CURSO</b> · <b>${esc(s.tripId)}</b> · Conductor: <b>${esc(s.driverName)} (${esc(s.driverId)})</b>` +
+    `${s.plate ? ` · Unidad: <b>${esc(s.plate)} (${esc(s.model)})</b>` : ''} · Inicio: ${nowStr} (${esc(origin)})`;
+  $('status').textContent = `Viaje iniciado con PIN para ${driverId}${s.plate ? ' en unidad ' + s.plate : ''}. Listo para recibir GPS.`;
+};
+
+$('btnEndTripSession').onclick = () => {
+  window.TerritoriaTripSession = null;
+  $('activeSessionBanner').style.display = 'none';
+  $('status').textContent = 'Sesión de viaje finalizada.';
+};
+
+$('btnGoLiveMap').onclick = () => showMapView('VIAJE EN CURSO');
+
+/* ================= MAPA, VIAJES Y TELEMETRÍA ================= */
+function ensureMap() {
+  if (map) { setTimeout(() => map.invalidateSize(), 120); return; }
+  streetTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' });
+  satTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: '© Esri' });
   map = L.map('map', { center: [-32.9255, -68.8442], zoom: 12, layers: [streetTiles] });
   eventLayer = L.layerGroup().addTo(map);
   startEnd = L.layerGroup().addTo(map);
@@ -807,56 +1505,36 @@ function ensureMap() {
 $('toggleLayer').onclick = () => {
   ensureMap();
   isSat = !isSat;
-  if (isSat) {
-    map.removeLayer(streetTiles);
-    satTiles.addTo(map);
-    $('toggleLayer').textContent = 'MAPA CALLES';
-  } else {
-    map.removeLayer(satTiles);
-    streetTiles.addTo(map);
-    $('toggleLayer').textContent = 'MAPA SATÉLITE';
-  }
+  if (isSat) { map.removeLayer(streetTiles); satTiles.addTo(map); $('toggleLayer').textContent = 'MAPA CALLES'; }
+  else { map.removeLayer(satTiles); streetTiles.addTo(map); $('toggleLayer').textContent = 'MAPA SATÉLITE'; }
 };
 
 function eventColor(t) {
   return /FRENADA|ESCOLAR|EXCESO/i.test(t) ? '#ef4444' : /ACELER/i.test(t) ? '#f59e0b' : /GIRO/i.test(t) ? '#8b5cf6' : '#0284c7';
 }
-
 function scoreTrip(t) {
   const km = Math.max(n(t.distanceKm), 0.1);
   const p = (n(t.brakings) * 4 + n(t.accelerations) * 3 + n(t.turns) * 2 + n(t.schoolSpeeding) * 10 + n(t.speeding) * 6) / km;
   return Math.max(0, Math.round(100 - p * 8));
 }
-
-function scoreClass(s) {
-  return s >= 80 ? '' : s >= 60 ? 'warn' : 'bad';
-}
+function scoreClass(s) { return s >= 80 ? '' : s >= 60 ? 'warn' : 'bad'; }
 
 async function getExactAddress(lat, lon) {
-  const latitude = Number(lat);
-  const longitude = Number(lon);
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-    return 'Coordenadas no disponibles';
-  }
-
+  const latitude = Number(lat), longitude = Number(lon);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return 'Coordenadas no disponibles';
   const key = `${latitude.toFixed(6)},${longitude.toFixed(6)}`;
-  if (addressCache.has(key)) {
-    return addressCache.get(key);
-  }
-
+  if (addressCache.has(key)) return addressCache.get(key);
   try {
     const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(latitude)}&lon=${encodeURIComponent(longitude)}&addressdetails=1`;
     const res = await fetch(url, { headers: { 'Accept-Language': 'es' } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-
     const a = data.address || {};
     const road = a.road || a.pedestrian || a.path || a.cycleway || '';
     const houseNumber = a.house_number ? ` ${a.house_number}` : '';
     const suburb = a.suburb || a.neighbourhood || a.city_district || '';
     const city = a.city || a.town || a.village || a.municipality || '';
     const state = a.state || '';
-
     const formatted = [road ? `${road}${houseNumber}` : '', suburb, city, state].filter(Boolean).join(', ') || (data.display_name || key);
     addressCache.set(key, formatted);
     return formatted;
@@ -865,17 +1543,12 @@ async function getExactAddress(lat, lon) {
   }
 }
 
-/* ================= CONDUCTORES ================= */
-function renderDriverView() {
-  if (!trips.length && !currentDriverId) {
-    $('emptyState').style.display = 'block';
-    $('driverContent').style.display = 'none';
-    return;
-  }
-
-  $('emptyState').style.display = 'none';
+function renderDriverTripsSection() {
+  if (!trips.length && !currentDriverId) { $('driverContent').style.display = 'none'; return; }
   $('driverContent').style.display = 'grid';
 
+  const dRec = getDriversDb()[currentDriverId.toUpperCase()];
+  const uRec = getAssignedUnitForDriver(currentDriverId.toUpperCase());
   const totalKm = trips.reduce((a, t) => a + n(t.distanceKm), 0);
   const avgScore = trips.length ? Math.round(trips.reduce((a, t) => a + scoreTrip(t), 0) / trips.length) : 0;
   const totalEvents = trips.reduce((a, t) => a + (t.events || []).length, 0);
@@ -884,24 +1557,23 @@ function renderDriverView() {
 
   $('profileCard').innerHTML = `
     <span class="tagPill">FICHA DE CONDUCTOR</span>
-    <h2 style="margin:10px 0 2px;font-size:22px">${esc(currentDriverId || 'Sin ID')}</h2>
-    <div style="color:var(--muted);font-size:12px">Evaluación acumulada de conducción y telemetría</div>
+    <h2 style="margin:10px 0 2px;font-size:22px">${esc(dRec ? dRec.name : currentDriverId)}</h2>
+    <div style="color:var(--muted);font-size:12px">ID: <b>${esc(currentDriverId)}</b>${uRec ? ` · Unidad: <b>${esc(uRec.plate)} (${esc(uRec.model)})</b>` : ''}</div>
     <div class="scoreBig ${scoreClass(avgScore)}">${avgScore}<span style="font-size:18px;color:var(--muted)">/100</span></div>
-    <div style="color:var(--muted);font-size:12px">Índice de performance general</div>
-
+    <div style="margin-top:10px">
+      <button type="button" class="btn green" style="width:100%" onclick="openPinModal('${esc(currentDriverId)}')">▶ INICIAR VIAJE CON PIN</button>
+    </div>
     <div class="kpiGrid">
       <div class="kpi"><span>Viajes</span><b>${trips.length}</b></div>
       <div class="kpi"><span>Distancia total</span><b>${totalKm.toFixed(1)} km</b></div>
       <div class="kpi"><span>Frenadas bruscas</span><b>${totalBrakings}</b></div>
       <div class="kpi"><span>Excesos velocidad</span><b>${totalSpeeding}</b></div>
-      <div class="kpi" style="grid-column:1/-1"><span>Eventos registrados en viajes</span><b>${totalEvents}</b></div>
-    </div>
-  `;
+      <div class="kpi" style="grid-column:1/-1"><span>Eventos registrados</span><b>${totalEvents}</b></div>
+    </div>`;
 
   $('tripsCountBadge').textContent = `${trips.length} ${trips.length === 1 ? 'VIAJE' : 'VIAJES'}`;
-
   if (!trips.length) {
-    $('tripsList').innerHTML = '<div style="color:var(--muted);padding:12px 0">Este conductor no tiene viajes registrados.</div>';
+    $('tripsList').innerHTML = '<div style="color:var(--muted);padding:12px 0">Este conductor aún no tiene viajes cerrados en el historial.</div>';
     $('selectedTripDetail').innerHTML = '';
     return;
   }
@@ -913,7 +1585,7 @@ function renderDriverView() {
       <div class="tripItem">
         <div>
           <h4>${esc(t.tripLabel || t.tripId || `VIAJE ${String(i + 1).padStart(2, '0')}`)}</h4>
-          <div class="tripMeta">${esc(t.origin || 'Inicio')} → ${esc(t.destination || 'Fin')} · ${esc(t.startedAt || 'Sin fecha')}</div>
+          <div class="tripMeta">${esc(t.origin || 'Inicio')} → ${esc(t.destination || 'Fin')} · ${esc(t.startedAt || '')}</div>
           <div class="tripStatsInline">
             <span>📏 ${n(t.distanceKm).toFixed(1)} km</span>
             <span>⏱️ ${fmtMin(t.durationSec)}</span>
@@ -938,7 +1610,6 @@ function inspectTrip(i) {
   const t = trips[selectedTripIndex];
   if (!t) return;
   const evs = t.events || [];
-
   $('selectedTripDetail').innerHTML = `
     <div class="detailBox">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
@@ -949,11 +1620,10 @@ function inspectTrip(i) {
         </div>
         <button class="btn" onclick="openTripOnMap(${selectedTripIndex})">Abrir recorrido en mapa →</button>
       </div>
-
       ${evs.length ? `
-        <div style="margin-top:12px;font-size:12px;font-weight:800;color:var(--cyan)">EVENTOS REGISTRADOS (${evs.length}) · TOCÁ UNO PARA UBICARLO EN EL MAPA</div>
+        <div style="margin-top:12px;font-size:12px;font-weight:800;color:var(--cyan)">EVENTOS REGISTRADOS (${evs.length}) · TOCÁ UNO PARA UBICARLO</div>
         ${evs.map((e, evIdx) => `
-          <div class="eventRow" onclick="focusEventOnMap(${selectedTripIndex}, ${evIdx})" title="Ver este evento en el mapa">
+          <div class="eventRow" onclick="focusEventOnMap(${selectedTripIndex}, ${evIdx})">
             <div>
               <span class="eventTag" style="background:${eventColor(e.type)}">${esc(e.type)}</span>
               <div style="color:var(--muted);margin-top:4px">${esc(e.detail || 'Registro en ruta')}</div>
@@ -963,36 +1633,28 @@ function inspectTrip(i) {
               <div style="color:var(--muted);font-size:11px">${esc(e.time || '')} · 📍 Ver</div>
             </div>
           </div>`).join('')}
-      ` : `<div style="color:var(--muted);font-size:12px;margin-top:12px">Sin eventos críticos registrados en este viaje.</div>`}
+      ` : `<div style="color:var(--muted);font-size:12px;margin-top:12px">Sin eventos registrados en este viaje.</div>`}
     </div>`;
 }
 
 function focusEventOnMap(tripIdx, eventIdx) {
   const t = trips[tripIdx];
   const ev = t && t.events ? t.events[eventIdx] : null;
-  if (!ev || !n(ev.lat) || !n(ev.lon)) {
-    openTripOnMap(tripIdx);
-    return;
-  }
-
+  if (!ev || !n(ev.lat) || !n(ev.lon)) { openTripOnMap(tripIdx); return; }
   selectedTripIndex = tripIdx;
   pendingFocusEvent = ev;
   showMapView(`EVENTO · ${ev.type}`);
   drawTripOnMap(tripIdx, false);
-
   setTimeout(async () => {
     if (!map || !pendingFocusEvent) return;
     const latLng = [n(pendingFocusEvent.lat), n(pendingFocusEvent.lon)];
     map.setView(latLng, 17, { animate: true });
     showEventDescription(pendingFocusEvent);
-
     const address = await getExactAddress(pendingFocusEvent.lat, pendingFocusEvent.lon);
     eventLayer.eachLayer(layer => {
       const ll = layer.getLatLng && layer.getLatLng();
       if (ll && Math.abs(ll.lat - latLng[0]) < 0.00001 && Math.abs(ll.lng - latLng[1]) < 0.00001) {
-        layer.setPopupContent(
-          `<b>${esc(pendingFocusEvent.type)}</b><br>${esc(pendingFocusEvent.detail || '')}<br><b>📍 ${esc(address)}</b><br>${n(pendingFocusEvent.speedKmh).toFixed(0)} km/h · ${esc(pendingFocusEvent.time || '')}`
-        );
+        layer.setPopupContent(`<b>${esc(pendingFocusEvent.type)}</b><br>${esc(pendingFocusEvent.detail || '')}<br><b>📍 ${esc(address)}</b><br>${n(pendingFocusEvent.speedKmh).toFixed(0)} km/h · ${esc(pendingFocusEvent.time || '')}`);
         layer.openPopup();
       }
     });
@@ -1000,28 +1662,14 @@ function focusEventOnMap(tripIdx, eventIdx) {
   }, 180);
 }
 
-/* ================= PLAYBACK ANIMACIÓN EN MAPA ================= */
-function getEventKey(ev, idx = 0) {
-  return `${idx}_${ev.type || 'EV'}_${n(ev.lat).toFixed(5)}_${n(ev.lon).toFixed(5)}_${ev.time || ''}`;
-}
-
-function clearEventHold() {
-  isHoldingAtEvent = false;
-  if (holdTimer) {
-    clearTimeout(holdTimer);
-    holdTimer = null;
-  }
-}
-
-function hideEventDescription() {
-  const box = $('eventCardBox');
-  if (box) box.style.display = 'none';
-}
+/* Playback */
+function getEventKey(ev, idx = 0) { return `${idx}_${ev.type || 'EV'}_${n(ev.lat).toFixed(5)}_${n(ev.lon).toFixed(5)}_${ev.time || ''}`; }
+function clearEventHold() { isHoldingAtEvent = false; if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } }
+function hideEventDescription() { const box = $('eventCardBox'); if (box) box.style.display = 'none'; }
 
 async function showEventDescription(ev) {
   const box = $('eventCardBox');
   if (!box || !ev) return;
-
   box.style.display = 'block';
   box.style.borderColor = eventColor(ev.type);
   $('evCardBadge').textContent = ev.type || 'EVENTO';
@@ -1030,21 +1678,15 @@ async function showEventDescription(ev) {
   $('evCardTitle').textContent = ev.detail || 'Infracción o maniobra detectada en ruta';
   $('evCardDesc').textContent = 'Buscando dirección exacta...';
   $('evCardMeta').textContent = `Velocidad: ${n(ev.speedKmh).toFixed(0)} km/h · Pausa de lectura (6.4s)`;
-
   const address = await getExactAddress(ev.lat, ev.lon);
-  if (box.style.display !== 'none') {
-    $('evCardDesc').textContent = `📍 ${address}`;
-  }
+  if (box.style.display !== 'none') $('evCardDesc').textContent = `📍 ${address}`;
 }
 
 function stopAnimation() {
   isPlaying = false;
   lastFrameTs = null;
   clearEventHold();
-  if (animReq) {
-    cancelAnimationFrame(animReq);
-    animReq = null;
-  }
+  if (animReq) { cancelAnimationFrame(animReq); animReq = null; }
   const btn = $('btnPlayPause');
   if (btn) btn.textContent = '▶ Reproducir';
 }
@@ -1053,57 +1695,34 @@ function pauseAtEvent(ev, key) {
   triggeredEventKeys.add(key);
   isHoldingAtEvent = true;
   lastFrameTs = null;
-
   showEventDescription(ev);
-
   const marker = eventMarkersByKey.get(key);
   if (marker && marker.openPopup) {
     getExactAddress(ev.lat, ev.lon).then(address => {
-      marker.setPopupContent(
-        `<b>${esc(ev.type)}</b><br>${esc(ev.detail || '')}<br><b>📍 ${esc(address)}</b><br>${n(ev.speedKmh).toFixed(0)} km/h · ${esc(ev.time || '')}`
-      );
+      marker.setPopupContent(`<b>${esc(ev.type)}</b><br>${esc(ev.detail || '')}<br><b>📍 ${esc(address)}</b><br>${n(ev.speedKmh).toFixed(0)} km/h · ${esc(ev.time || '')}`);
       marker.openPopup();
     });
   }
-
-  // Pausa duplicada (6.4 segundos) para apreciar cada circulito de infracción
   holdTimer = setTimeout(() => {
     isHoldingAtEvent = false;
     hideEventDescription();
-    if (marker && marker.closePopup) {
-      marker.closePopup();
-    }
-    if (isPlaying) {
-      lastFrameTs = null;
-      animReq = requestAnimationFrame(stepLoop);
-    }
+    if (marker && marker.closePopup) marker.closePopup();
+    if (isPlaying) { lastFrameTs = null; animReq = requestAnimationFrame(stepLoop); }
   }, 6400);
 }
 
 function renderAtFloatPos(pos) {
   if (!animPts.length || !carMarker || !routeLayer) return;
-
   const maxIdx = animPts.length - 1;
   pos = Math.max(0, Math.min(pos, maxIdx));
   animFloatPos = pos;
-
-  const i0 = Math.floor(pos);
-  const i1 = Math.min(i0 + 1, maxIdx);
-  const frac = pos - i0;
-
-  const p0 = animPts[i0];
-  const p1 = animPts[i1];
-  const currentLatLng = [
-    p0[0] + (p1[0] - p0[0]) * frac,
-    p0[1] + (p1[1] - p0[1]) * frac
-  ];
-
+  const i0 = Math.floor(pos), i1 = Math.min(i0 + 1, maxIdx), frac = pos - i0;
+  const p0 = animPts[i0], p1 = animPts[i1];
+  const currentLatLng = [p0[0] + (p1[0] - p0[0]) * frac, p0[1] + (p1[1] - p0[1]) * frac];
   carMarker.setLatLng(currentLatLng);
-
   const drawnCoords = animPts.slice(0, i0 + 1);
   if (i1 > i0) drawnCoords.push(currentLatLng);
   routeLayer.setLatLngs(drawnCoords);
-
   $('playSlider').value = i0;
   const pct = Math.round((pos / Math.max(1, maxIdx)) * 100);
   const rawPt = animRawPts[i0] || {};
@@ -1118,11 +1737,7 @@ function renderAtFloatPos(pos) {
       if (triggeredEventKeys.has(key)) return false;
       return map.distance(currentLatLng, [n(e.lat), n(e.lon)]) < 55;
     });
-
-    if (evIdx !== -1) {
-      const ev = animEvents[evIdx];
-      pauseAtEvent(ev, getEventKey(ev, evIdx));
-    }
+    if (evIdx !== -1) pauseAtEvent(animEvents[evIdx], getEventKey(animEvents[evIdx], evIdx));
   }
 }
 
@@ -1131,33 +1746,16 @@ function stepLoop(ts) {
   if (!lastFrameTs) lastFrameTs = ts;
   const dtSec = (ts - lastFrameTs) / 1000;
   lastFrameTs = ts;
-
-  const pointsPerSec = 1.4 * animSpeed;
-  const nextPos = animFloatPos + dtSec * pointsPerSec;
-
-  if (nextPos >= animPts.length - 1) {
-    renderAtFloatPos(animPts.length - 1);
-    stopAnimation();
-    return;
-  }
-
+  const nextPos = animFloatPos + dtSec * (1.4 * animSpeed);
+  if (nextPos >= animPts.length - 1) { renderAtFloatPos(animPts.length - 1); stopAnimation(); return; }
   renderAtFloatPos(nextPos);
-  if (!isHoldingAtEvent && isPlaying) {
-    animReq = requestAnimationFrame(stepLoop);
-  }
+  if (!isHoldingAtEvent && isPlaying) animReq = requestAnimationFrame(stepLoop);
 }
 
 function togglePlay() {
   if (!animPts.length) return;
-  if (isPlaying) {
-    stopAnimation();
-    return;
-  }
-  if (animFloatPos >= animPts.length - 1) {
-    triggeredEventKeys.clear();
-    hideEventDescription();
-    renderAtFloatPos(0);
-  }
+  if (isPlaying) { stopAnimation(); return; }
+  if (animFloatPos >= animPts.length - 1) { triggeredEventKeys.clear(); hideEventDescription(); renderAtFloatPos(0); }
   isPlaying = true;
   lastFrameTs = null;
   $('btnPlayPause').textContent = '⏸ Pausar';
@@ -1165,16 +1763,8 @@ function togglePlay() {
 }
 
 $('btnPlayPause').onclick = togglePlay;
-$('btnRestart').onclick = () => {
-  stopAnimation();
-  triggeredEventKeys.clear();
-  hideEventDescription();
-  renderAtFloatPos(0);
-};
-$('playSlider').oninput = e => {
-  stopAnimation();
-  renderAtFloatPos(Number(e.target.value));
-};
+$('btnRestart').onclick = () => { stopAnimation(); triggeredEventKeys.clear(); hideEventDescription(); renderAtFloatPos(0); };
+$('playSlider').oninput = e => { stopAnimation(); renderAtFloatPos(Number(e.target.value)); };
 $('btnSpeed').textContent = `${animSpeed}x`;
 $('btnSpeed').onclick = () => {
   const speeds = [0.5, 1, 2, 5];
@@ -1187,11 +1777,9 @@ function drawTripOnMap(i, fitBounds = true) {
   stopAnimation();
   const t = trips[i];
   if (!t) return;
-
   animRawPts = (t.points || []).filter(p => n(p.lat) && n(p.lon));
   animPts = animRawPts.map(p => [n(p.lat), n(p.lon)]);
   animEvents = t.events || [];
-
   if (routeLayer) map.removeLayer(routeLayer);
   if (baseRouteLayer) map.removeLayer(baseRouteLayer);
   eventLayer.clearLayers();
@@ -1204,25 +1792,13 @@ function drawTripOnMap(i, fitBounds = true) {
   if (animPts.length > 1) {
     baseRouteLayer = L.polyline(animPts, { color: '#64748b', weight: 5, opacity: 0.45, dashArray: '6,6' }).addTo(map);
     routeLayer = L.polyline(animPts, { color: '#16a34a', weight: 6, opacity: 0.95 }).addTo(map);
-    if (fitBounds) {
-      map.fitBounds(baseRouteLayer.getBounds(), { padding: [50, 50] });
-    }
-
-    L.circleMarker(animPts[0], { radius: 8, color: '#fff', weight: 2, fillColor: '#22c55e', fillOpacity: 1 })
-      .bindPopup('<b>Inicio de viaje</b>').addTo(startEnd);
-    L.circleMarker(animPts.at(-1), { radius: 8, color: '#fff', weight: 2, fillColor: '#ef4444', fillOpacity: 1 })
-      .bindPopup('<b>Fin de viaje</b>').addTo(startEnd);
-
+    if (fitBounds) map.fitBounds(baseRouteLayer.getBounds(), { padding: [50, 50] });
+    L.circleMarker(animPts[0], { radius: 8, color: '#fff', weight: 2, fillColor: '#22c55e', fillOpacity: 1 }).bindPopup('<b>Inicio de viaje</b>').addTo(startEnd);
+    L.circleMarker(animPts.at(-1), { radius: 8, color: '#fff', weight: 2, fillColor: '#ef4444', fillOpacity: 1 }).bindPopup('<b>Fin de viaje</b>').addTo(startEnd);
     carMarker = L.marker(animPts.at(-1), {
       zIndexOffset: 1000,
-      icon: L.divIcon({
-        className: '',
-        html: `<div class="car-marker">🚘</div>`,
-        iconSize: [36, 36],
-        iconAnchor: [18, 18]
-      })
+      icon: L.divIcon({ className: '', html: `<div class="car-marker">🚘</div>`, iconSize: [36, 36], iconAnchor: [18, 18] })
     }).bindPopup(`<b>Vehículo · ${esc(t.tripLabel || t.tripId || 'En ruta')}</b>`).addTo(startEnd);
-
     $('playbackBar').style.display = 'flex';
     $('playSlider').max = animPts.length - 1;
     $('playSlider').value = animPts.length - 1;
@@ -1237,21 +1813,12 @@ function drawTripOnMap(i, fitBounds = true) {
     const c = eventColor(e.type);
     const key = getEventKey(e, idx);
     const marker = L.marker([e.lat, e.lon], {
-      icon: L.divIcon({
-        className: '',
-        html: `<div class="event-icon" style="background:${c}">${esc(e.icon || '!')}</div>`,
-        iconSize: [28, 28],
-        iconAnchor: [14, 14]
-      })
+      icon: L.divIcon({ className: '', html: `<div class="event-icon" style="background:${c}">${esc(e.icon || '!')}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] })
     }).bindPopup(`<b>${esc(e.type)}</b><br>${esc(e.detail || '')}<br>${n(e.speedKmh).toFixed(0)} km/h · ${esc(e.time || '')}`);
-
     marker.on('click', async () => {
       const address = await getExactAddress(e.lat, e.lon);
-      marker.setPopupContent(
-        `<b>${esc(e.type)}</b><br>${esc(e.detail || '')}<br><b>📍 ${esc(address)}</b><br>${n(e.speedKmh).toFixed(0)} km/h · ${esc(e.time || '')}`
-      );
+      marker.setPopupContent(`<b>${esc(e.type)}</b><br>${esc(e.detail || '')}<br><b>📍 ${esc(address)}</b><br>${n(e.speedKmh).toFixed(0)} km/h · ${esc(e.time || '')}`);
     });
-
     marker.addTo(eventLayer);
     eventMarkersByKey.set(key, marker);
   });
@@ -1262,82 +1829,72 @@ function drawTripOnMap(i, fitBounds = true) {
       <h2 style="margin:0 0 2px;font-size:16px">${esc(t.tripLabel || t.tripId || 'Viaje')}</h2>
       <span style="color:var(--muted);font-size:12px">${esc(t.origin || 'Inicio')} → ${esc(t.destination || 'Fin')}</span>
     </div>
-    ${[
-      ['Distancia', n(t.distanceKm).toFixed(1) + ' km'],
-      ['Duración', fmtMin(t.durationSec)],
-      ['Vel. Media', n(t.avgSpeedKmh).toFixed(0) + ' km/h'],
-      ['Vel. Máxima', n(t.maxSpeedKmh).toFixed(0) + ' km/h'],
-      ['Eventos', animEvents.length]
-    ].map(x => `<div class="kpi" style="margin:0;padding:8px 10px"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}`;
+    ${[['Distancia', n(t.distanceKm).toFixed(1) + ' km'], ['Duración', fmtMin(t.durationSec)], ['Vel. Media', n(t.avgSpeedKmh).toFixed(0) + ' km/h'], ['Vel. Máxima', n(t.maxSpeedKmh).toFixed(0) + ' km/h'], ['Eventos', animEvents.length]]
+      .map(x => `<div class="kpi" style="margin:0;padding:8px 10px"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}`;
 }
 
-function openTripOnMap(i) {
-  selectedTripIndex = i;
-  showMapView('RECORRIDO EN MAPA');
-  drawTripOnMap(i, true);
-}
+function openTripOnMap(i) { selectedTripIndex = i; showMapView('RECORRIDO EN MAPA'); drawTripOnMap(i, true); }
 
-/* ================= CARGA DE DATOS Y API ================= */
 function loadData(data) {
   const driver = data.driver || {};
-  currentDriverId = driver.driverId || data.driverId || $('driverId').value.trim() || 'Conductor';
+  currentDriverId = (driver.driverId || data.driverId || $('driverId').value.trim() || 'Conductor').toUpperCase();
   trips = Array.isArray(data.trips) ? data.trips : (data.trip ? [data.trip] : []);
   selectedTripIndex = 0;
-  renderDriverView();
+  renderDriverTripsSection();
   $('status').textContent = `${trips.length} viaje(s) cargado(s) para ${currentDriverId}.`;
 }
 
-async function buscar() {
-  const id = $('driverId').value.trim();
-  if (!id) {
-    $('status').textContent = 'Escribí un ID de conductor antes de buscar.';
-    return;
-  }
-  $('status').textContent = `Buscando conductor ${id}...`;
+async function queryTripsFor(forcedId = '') {
+  const id = (forcedId || $('driverId').value).trim().toUpperCase();
+  if (!id) { $('status').textContent = 'Escribí un ID de conductor para consultar viajes.'; return; }
+  $('driverId').value = id;
+  currentDriverId = id;
+  $('status').textContent = `Consultando viajes de ${id}...`;
   try {
     const r = await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(id)}/trips`);
     const data = await r.json();
     if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
     loadData(data);
   } catch (e) {
-    $('status').textContent = `Error al consultar API: ${e.message}`;
+    trips = [];
+    renderDriverTripsSection();
+    $('status').textContent = `Sin viajes remotos para ${id} (${e.message}). Podés iniciar viaje con PIN o importar JSON.`;
   }
 }
 
+function buscar() { queryTripsFor(); }
 $('buscar').onclick = buscar;
 $('driverId').addEventListener('keydown', e => { if (e.key === 'Enter') buscar(); });
 $('importar').onclick = () => $('fileInput').click();
 $('fileInput').onchange = async e => {
-  try {
-    loadData(JSON.parse(await e.target.files[0].text()));
-  } catch {
-    $('status').textContent = 'Archivo JSON inválido.';
-  }
+  try { loadData(JSON.parse(await e.target.files[0].text())); }
+  catch { $('status').textContent = 'Archivo JSON inválido.'; }
 };
 
-/* ================= NAVEGACIÓN ENTRE VISTAS ================= */
+/* Navegación */
 function hideAll() {
   stopAnimation();
   $('cover').style.display = 'none';
   $('hub').style.display = 'none';
   $('driversView').style.display = 'none';
+  $('fleetView').style.display = 'none';
   $('mapView').style.display = 'none';
 }
-
-function showHub() {
-  hideAll();
-  $('hub').style.display = 'block';
-  window.scrollTo(0, 0);
-}
-
+function showHub() { hideAll(); $('hub').style.display = 'block'; window.scrollTo(0, 0); }
 function showDriversView(tag = 'NODO · CONDUCTORES') {
   hideAll();
   $('driversView').style.display = 'block';
   $('driversSubTag').textContent = tag;
-  renderDriverView();
+  renderDriversTable();
+  renderDriverTripsSection();
   window.scrollTo(0, 0);
 }
-
+function showFleetView() {
+  hideAll();
+  $('fleetView').style.display = 'block';
+  renderFleetTable();
+  window.scrollTo(0, 0);
+}
 function showMapView(tag = 'SEGUIMIENTO EN MAPA') {
   hideAll();
   $('mapView').style.display = 'grid';
@@ -1349,25 +1906,29 @@ function showMapView(tag = 'SEGUIMIENTO EN MAPA') {
 $('goHub').onclick = showHub;
 $('backCover').onclick = () => { hideAll(); $('cover').style.display = 'grid'; };
 $('btnBackHubFromDrivers').onclick = showHub;
+$('btnBackHubFromFleet').onclick = showHub;
 $('btnBackHubFromMap').onclick = showHub;
 $('btnBackToDrivers').onclick = () => showDriversView('NODO · CONDUCTORES');
+$('btnGoFleetFromDrivers').onclick = showFleetView;
+$('btnGoDriversFromFleet').onclick = () => showDriversView('NODO · CONDUCTORES');
 
 $('openDriversModule').onclick = () => showDriversView('NODO · CONDUCTORES');
+$('openFleetModule').onclick = showFleetView;
 $('openPerfModule').onclick = () => showDriversView('NODO · PERFORMANCE');
 $('openEventsModule').onclick = () => showDriversView('NODO · EVENTOS');
 $('openStatsModule').onclick = () => showDriversView('NODO · ESTADÍSTICAS');
 
 $('btnOpenMapFromDrivers').onclick = () => {
-  if (!trips.length) {
-    $('status').textContent = 'Primero buscá un conductor o importá un JSON con viajes para ver en el mapa.';
-    return;
-  }
+  if (!trips.length) { $('status').textContent = 'Primero buscá un conductor o importá un JSON con viajes.'; return; }
   showMapView('RECORRIDO EN MAPA');
 };
-
 document.querySelectorAll('[data-go-map]').forEach(btn => {
   btn.onclick = () => showMapView(btn.dataset.goMap);
 });
+
+// Inicializar registros base al cargar
+getDriversDb();
+getFleetDb();
 </script>
 </body>
 </html>
