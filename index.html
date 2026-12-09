@@ -2231,7 +2231,7 @@ async function showMapView(tag = 'SEGUIMIENTO EN MAPA') {
   ensureMap();
   await syncAllFromD1();
   if (tag === 'SEGUIMIENTO') {
-    startLivePolling(window.TerritoriaTripSession?.unitId || 'FLOTA-01');
+    startLivePolling();
     return;
   }
   if (trips.length && !pendingFocusEvent) drawTripOnMap(selectedTripIndex, true);
@@ -2269,6 +2269,122 @@ document.querySelectorAll('[data-go-map]').forEach(btn => {
 
 $('statsMonthPicker').value = new Date().toISOString().slice(0, 7);
 syncAllFromD1();
+
+/* ===== TERRITORIA: seguimiento simultaneo de toda la flota ===== */
+const multiLiveStates = new Map();
+let fleetLiveRefreshBusy = false;
+
+function stopLivePolling() {
+  if (livePollTimer) {
+    clearInterval(livePollTimer);
+    livePollTimer = null;
+  }
+  const banner = $('moveAlertBanner');
+  if (banner) banner.style.display = 'none';
+}
+
+function clearLiveMapObjects() {
+  stopLivePolling();
+  for (const state of multiLiveStates.values()) {
+    if (state.route && map) map.removeLayer(state.route);
+    if (state.marker && map) map.removeLayer(state.marker);
+  }
+  multiLiveStates.clear();
+  liveTrackPts = [];
+  lastLivePt = null;
+  wasLiveMoving = false;
+}
+
+function fleetUnitLabel(unit) {
+  return `${unit.unitId}${unit.plate ? ' · ' + unit.plate : ''}${unit.model ? ' · ' + unit.model : ''}`;
+}
+
+async function pollLiveVehicle(vehicleId) {
+  const unitKey = String(vehicleId || '').trim().toUpperCase();
+  if (!unitKey) return null;
+  ensureMap();
+  const fleet = getFleetDb();
+  const unit = fleet[unitKey] || { unitId: unitKey, plate: '', model: '', assignedDriverId: '' };
+  let state = multiLiveStates.get(unitKey);
+  if (!state) {
+    state = { points: [], marker: null, route: null, lastPt: null, data: null };
+    multiLiveStates.set(unitKey, state);
+  }
+  try {
+    const r = await fetch(`${API_BASE}/api/trips/live?vehicleId=${encodeURIComponent(unitKey)}`);
+    if (!r.ok) {
+      state.data = { unitKey, unit, available: false, status: `HTTP ${r.status}` };
+      return state.data;
+    }
+    const d = await r.json();
+    const lat = Number(d?.lat), lon = Number(d?.lon);
+    const stUpper = String(d?.status || d?.state || '').toUpperCase();
+    const finished = !d || d.active === false || d.ended === true || ['FINALIZADO','FINISHED','ENDED','CLOSED'].includes(stUpper);
+    if (finished || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+      state.data = { unitKey, unit, available: false, status: finished ? 'FINALIZADO' : 'SIN GPS', raw: d };
+      return state.data;
+    }
+    const pt = [lat, lon];
+    const spd = Math.round(Number(d.speedKmh || 0));
+    const moved = state.lastPt ? map.distance(state.lastPt, pt) : 0;
+    const moving = spd > 2 || moved >= 3;
+    state.lastPt = pt;
+    const last = state.points.at(-1);
+    if (!last || map.distance(last, pt) >= 2) state.points.push(pt);
+    if (!state.route) state.route = L.polyline(state.points, { color: '#22c55e', weight: 4, opacity: .8 }).addTo(map);
+    else state.route.setLatLngs(state.points);
+    const driverId = String(d.driverId || unit.assignedDriverId || '').toUpperCase();
+    const driverLabel = resolveDriverLabel(driverId);
+    const vehicleLabel = fleetUnitLabel(unit);
+    const status = moving ? 'EN MOVIMIENTO' : 'DETENIDO';
+    if (!state.marker) {
+      state.marker = L.marker(pt, {
+        zIndexOffset: 1000,
+        icon: L.divIcon({ className: '', html: `<div class="car-marker">🚘</div>`, iconSize: [32,32], iconAnchor: [16,16] })
+      }).addTo(map);
+    } else state.marker.setLatLng(pt);
+    state.marker.bindPopup(`<b>${esc(status)} · ${esc(vehicleLabel)}</b><br>👤 ${esc(driverLabel)}<br>⚡ ${spd} km/h · ${esc(d.time || '')}`);
+    state.data = { unitKey, unit, available: true, status, speed: spd, driverLabel, vehicleLabel, point: pt, raw: d };
+    return state.data;
+  } catch (e) {
+    state.data = { unitKey, unit, available: false, status: 'SIN CONEXIÓN', error: e.message };
+    return state.data;
+  }
+}
+
+async function refreshAllFleetLive() {
+  if (fleetLiveRefreshBusy) return;
+  fleetLiveRefreshBusy = true;
+  try {
+    await syncAllFromD1();
+    const units = Object.values(getFleetDb()).filter(u => String(u.status || '').toUpperCase() === 'OPERATIVO');
+    if (!units.length) {
+      $('mapTitle').textContent = 'SEGUIMIENTO · No hay unidades operativas en Flota';
+      return;
+    }
+    const results = await Promise.all(units.map(u => pollLiveVehicle(u.unitId)));
+    const visible = results.filter(x => x?.available);
+    const bounds = visible.map(x => x.point);
+    if (bounds.length > 1) map.fitBounds(bounds, { padding: [70,70], maxZoom: 15 });
+    else if (bounds.length === 1) map.setView(bounds[0], Math.max(map.getZoom(), 14));
+    $('mapTitle').textContent = `SEGUIMIENTO · ${visible.length} de ${units.length} unidad(es) con posición GPS`;
+    $('detail').innerHTML = `
+      <div>
+        <h2 style="margin:0 0 2px;font-size:13px">FLOTA EN VIVO · <span style="color:var(--accent-bright)">${visible.length}/${units.length}</span></h2>
+        <span style="color:var(--muted);font-size:11px">Todas las unidades operativas registradas en D1</span>
+      </div>
+      ${results.map(x => `<div class="kpi" style="margin:0;padding:6px 8px"><span>${esc(fleetUnitLabel(x.unit))}</span><b>${x.available ? esc(x.status + ' · ' + x.speed + ' km/h') : esc(x.status)}</b></div>`).join('')}`;
+  } finally {
+    fleetLiveRefreshBusy = false;
+  }
+}
+
+function startLivePolling() {
+  clearLiveMapObjects();
+  refreshAllFleetLive();
+  livePollTimer = setInterval(refreshAllFleetLive, 4000);
+}
+
 </script>
 </body>
 </html>
