@@ -779,7 +779,7 @@ let animSpeed = 0.5;
 let carMarker = null;
 let lastFrameTs = null;
 
-/* Pausa en eventos y geocodificación inversa */
+/* Pausa en eventos (6.4s) y geocodificación inversa */
 let holdTimer = null;
 let isHoldingAtEvent = false;
 let triggeredEventKeys = new Set();
@@ -1029,7 +1029,7 @@ async function showEventDescription(ev) {
   $('evCardTime').textContent = ev.time ? `Hora: ${ev.time}` : '';
   $('evCardTitle').textContent = ev.detail || 'Infracción o maniobra detectada en ruta';
   $('evCardDesc').textContent = 'Buscando dirección exacta...';
-  $('evCardMeta').textContent = `Velocidad: ${n(ev.speedKmh).toFixed(0)} km/h · Pausa en evento`;
+  $('evCardMeta').textContent = `Velocidad: ${n(ev.speedKmh).toFixed(0)} km/h · Pausa de lectura (6.4s)`;
 
   const address = await getExactAddress(ev.lat, ev.lon);
   if (box.style.display !== 'none') {
@@ -1066,6 +1066,7 @@ function pauseAtEvent(ev, key) {
     });
   }
 
+  // Pausa duplicada (6.4 segundos) para apreciar cada circulito de infracción
   holdTimer = setTimeout(() => {
     isHoldingAtEvent = false;
     hideEventDescription();
@@ -1076,7 +1077,7 @@ function pauseAtEvent(ev, key) {
       lastFrameTs = null;
       animReq = requestAnimationFrame(stepLoop);
     }
-  }, 3200);
+  }, 6400);
 }
 
 function renderAtFloatPos(pos) {
