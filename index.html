@@ -226,7 +226,7 @@
     }
     .hubBack:hover { color: var(--text); border-color: var(--accent); }
 
-    /* ================= VISTAS OPERATIVAS (CONDUCTORES Y FLOTA) ================= */
+    /* ================= VISTAS OPERATIVAS ================= */
     .moduleView {
       display: none;
       min-height: 100vh;
@@ -326,7 +326,7 @@
       gap: 8px;
       align-items: center;
     }
-    .crudFormGrid input, .crudFormGrid select {
+    .crudFormGrid input, .crudFormGrid select, .monthInput {
       width: 100%;
       background: var(--bg-soft);
       border: 1px solid var(--line);
@@ -336,7 +336,7 @@
       font-size: 12px;
       outline: none;
     }
-    .crudFormGrid input:focus, .crudFormGrid select:focus { border-color: var(--accent); }
+    .crudFormGrid input:focus, .crudFormGrid select:focus, .monthInput:focus { border-color: var(--accent); }
 
     .dbTableWrap {
       overflow-x: auto;
@@ -373,10 +373,34 @@
       font-weight: 800;
       padding: 2px 7px;
       border-radius: 999px;
+      display: inline-block;
     }
     .badgeState.ok { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.4); }
     .badgeState.warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
     .badgeState.off { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+
+    .rankMedal {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-weight: 900;
+      font-size: 11px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .rankMedal.r1 { background: rgba(251, 191, 36, 0.22); border-color: #fbbf24; color: #fde68a; }
+    .rankMedal.r2 { background: rgba(214, 211, 209, 0.2); border-color: #d6d3d1; color: #f5f5f4; }
+    .rankMedal.r3 { background: rgba(217, 119, 6, 0.22); border-color: #d97706; color: #fed7aa; }
+
+    .statsSummaryGrid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
 
     .searchPanel {
       background: var(--bg-soft);
@@ -733,6 +757,7 @@
       .hubGrid { grid-template-columns: repeat(2, 1fr); }
       .driverGrid { grid-template-columns: 1fr; }
       .searchPanel, .crudFormGrid { grid-template-columns: 1fr; }
+      .statsSummaryGrid { grid-template-columns: repeat(3, 1fr); }
     }
 
     @media (max-width: 640px) {
@@ -742,6 +767,7 @@
       .mapBottomBar { grid-template-columns: 1fr 1fr; }
       .mapBottomBar > div:first-child { grid-column: 1 / -1; }
       .playbackBar { flex-wrap: wrap; justify-content: center; }
+      .statsSummaryGrid { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
@@ -790,7 +816,7 @@
     </button>
     <button class="hubBtn" id="openPerfModule">
       <span class="hubIcon">⭐</span>
-      <div><b>PERFORMANCE</b><small>Evaluación y puntuación del conductor</small></div>
+      <div><b>PERFORMANCE</b><small>Evaluación y puntuación por faltas</small></div>
     </button>
     <button class="hubBtn" id="openEventsModule">
       <span class="hubIcon">⚠️</span>
@@ -802,7 +828,7 @@
     </button>
     <button class="hubBtn" id="openStatsModule">
       <span class="hubIcon">📊</span>
-      <div><b>ESTADÍSTICAS</b><small>Métricas acumuladas por conductor</small></div>
+      <div><b>ESTADÍSTICAS</b><small>Ranking mensual y métricas de flota</small></div>
     </button>
   </div>
   <button class="hubBack" id="backCover">← Volver a portada</button>
@@ -818,6 +844,7 @@
     <div class="topActions">
       <button class="btn green" id="btnStartTripTop">▶ Iniciar Viaje (PIN)</button>
       <button class="btn secondary" id="btnGoFleetFromDrivers">🚙 Ir a Flota</button>
+      <button class="btn secondary" id="btnGoStatsFromDrivers">📊 Ranking Mensual</button>
       <button class="btn secondary" id="btnOpenMapFromDrivers">🗺️ Ver viaje en mapa</button>
       <button class="btn ghost" id="btnBackHubFromDrivers">⌂ Módulos</button>
     </div>
@@ -984,6 +1011,65 @@
   </div>
 </section>
 
+<!-- MÓDULO ESTADÍSTICAS Y RANKING MENSUAL (SOLO CONSULTA Y RANKING) -->
+<section id="statsView" class="moduleView">
+  <div class="topBarView">
+    <div class="brandInline">
+      TERRITORIA <span>TRACKER</span>
+      <span class="tagPill" id="statsSubTag">NODO · ESTADÍSTICAS Y RANKING MENSUAL</span>
+    </div>
+    <div class="topActions">
+      <button class="btn secondary" id="btnGoDriversFromStats">🧑‍✈️ Conductores</button>
+      <button class="btn secondary" id="btnGoFleetFromStats">🚙 Flota</button>
+      <button class="btn ghost" id="btnBackHubFromStats">⌂ Módulos</button>
+    </div>
+  </div>
+
+  <div class="containerBox">
+    <section class="abmPanel">
+      <div class="abmTop">
+        <div>
+          <span class="tagPill">PERFORMANCE POR FALTAS EN RUTA</span>
+          <h3 style="margin:5px 0 2px;font-size:15px">Ranking Mensual de Conductores</h3>
+          <div style="color:var(--muted);font-size:11px">
+            Puntaje según faltas en ruta: <b>Frenada brusca (-4)</b> · <b>Aceleración brusca (-3)</b> · <b>Giro brusco (-3)</b> · <b>Zona escolar (-10)</b> · <b>Exceso velocidad (-6)</b>.
+          </div>
+        </div>
+        <div class="crudToolbar">
+          <input id="statsMonthPicker" type="month" class="monthInput" style="width:155px">
+          <button type="button" class="btn" id="btnRefreshStats">↻ Actualizar</button>
+        </div>
+      </div>
+
+      <div id="statsSummaryGrid" class="statsSummaryGrid"></div>
+
+      <div id="statsStatusMsg" style="font-size:11px;color:var(--accent-bright);margin-bottom:8px"></div>
+
+      <div class="dbTableWrap">
+        <table class="dbTable">
+          <thead>
+            <tr>
+              <th>Ranking</th>
+              <th>Conductor</th>
+              <th>Unidad</th>
+              <th>Viajes</th>
+              <th>Km</th>
+              <th>🛑 Frenadas</th>
+              <th>⚡ Acelerac.</th>
+              <th>↩️ Giros</th>
+              <th>🏫 Escuela</th>
+              <th>🚀 Exceso Vel.</th>
+              <th>Performance</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody id="rankingTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</section>
+
 <!-- MODAL TECLADO PIN -->
 <div id="pinModal" class="pinOverlay">
   <div class="pinCard">
@@ -1075,6 +1161,11 @@ window.TerritoriaTripSession = null;
 
 let map = null, routeLayer = null, baseRouteLayer = null, eventLayer = null, startEnd = null, streetTiles = null, satTiles = null, isSat = false;
 
+let livePollTimer = null;
+let liveTrackPts = [];
+let liveCarMarker = null;
+let liveRouteLine = null;
+
 let animReq = null, isPlaying = false, animPts = [], animRawPts = [], animEvents = [], animFloatPos = 0, animSpeed = 0.5, carMarker = null, lastFrameTs = null;
 let holdTimer = null, isHoldingAtEvent = false, triggeredEventKeys = new Set(), eventMarkersByKey = new Map();
 const addressCache = new Map();
@@ -1123,7 +1214,7 @@ async function syncAllFromD1() {
     }
     renderDriversTable();
     renderFleetTable();
-    if (trips.length && map && $('mapView').style.display === 'grid') {
+    if (trips.length && map && $('mapView').style.display === 'grid' && !livePollTimer) {
       drawTripOnMap(selectedTripIndex, false);
     }
   } catch {}
@@ -1154,6 +1245,185 @@ function resolveVehicleLabel(trip) {
   return rawId || 'Sin unidad asignada';
 }
 
+/* ================= SEGUIMIENTO EN VIVO ================= */
+function stopLivePolling() {
+  if (livePollTimer) {
+    clearInterval(livePollTimer);
+    livePollTimer = null;
+  }
+}
+
+async function pollLiveVehicle(vehicleId = 'FLOTA-01') {
+  ensureMap();
+  try {
+    const r = await fetch(`${API_BASE}/api/trips/live?vehicleId=${encodeURIComponent(vehicleId)}`);
+    if (!r.ok) return;
+    const d = await r.json();
+    if (!d || !Number.isFinite(Number(d.lat)) || !Number.isFinite(Number(d.lon))) return;
+
+    const pt = [Number(d.lat), Number(d.lon)];
+    const last = liveTrackPts.at(-1);
+    if (!last || map.distance(last, pt) >= 2) {
+      liveTrackPts.push(pt);
+    }
+
+    if (!liveRouteLine) {
+      liveRouteLine = L.polyline(liveTrackPts, { color: '#22c55e', weight: 5, opacity: 0.95 }).addTo(map);
+    } else {
+      liveRouteLine.setLatLngs(liveTrackPts);
+    }
+
+    const drvText = resolveDriverLabel(d.driverId);
+    const vehText = resolveVehicleLabel(d);
+    const spd = Math.round(Number(d.speedKmh || 0));
+
+    if (!liveCarMarker) {
+      liveCarMarker = L.marker(pt, {
+        zIndexOffset: 1000,
+        icon: L.divIcon({ className: '', html: `<div class="car-marker">🚘</div>`, iconSize: [32, 32], iconAnchor: [16, 16] })
+      }).addTo(map);
+    } else {
+      liveCarMarker.setLatLng(pt);
+    }
+    liveCarMarker.bindPopup(`<b>EN VIVO · ${esc(vehText)}</b><br>👤 ${esc(drvText)}<br>⚡ ${spd} km/h · ${esc(d.time || '')}`);
+    map.panTo(pt, { animate: true });
+
+    $('mapTitle').textContent = `EN VIVO · ${vehText} · ${drvText} · ${spd} km/h (${d.time || ''})`;
+    $('detail').innerHTML = `
+      <div>
+        <h2 style="margin:0 0 2px;font-size:13px">EN VIVO · <span style="color:var(--accent-bright)">${esc(vehText)}</span></h2>
+        <span style="color:var(--muted);font-size:11px">👤 ${esc(drvText)} · Último ping: ${esc(d.time || '')}</span>
+      </div>
+      ${[['Velocidad', spd + ' km/h'], ['Distancia', Number(d.distanceKm || 0).toFixed(1) + ' km'], ['Duración', fmtMin(d.durationSec)], ['Puntos vivos', liveTrackPts.length], ['Estado', 'ACTIVO']]
+        .map(x => `<div class="kpi" style="margin:0;padding:6px 8px"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}`;
+  } catch {}
+}
+
+function startLivePolling(vehicleId = 'FLOTA-01') {
+  stopLivePolling();
+  liveTrackPts = [];
+  if (liveRouteLine) { map.removeLayer(liveRouteLine); liveRouteLine = null; }
+  if (liveCarMarker) { map.removeLayer(liveCarMarker); liveCarMarker = null; }
+  pollLiveVehicle(vehicleId);
+  livePollTimer = setInterval(() => pollLiveVehicle(vehicleId), 4000);
+}
+
+/* ================= RANKING MENSUAL Y ESTADÍSTICAS ================= */
+function scoreTrip(t) {
+  if (Number.isFinite(Number(t.performance))) {
+    return Math.max(0, Math.min(100, Math.round(Number(t.performance))));
+  }
+  const brk = n(t.brakings) * 4;
+  const acc = n(t.accelerations) * 3;
+  const trn = n(t.turns) * 3;
+  const sch = n(t.schoolSpeeding) * 10;
+  const spd = n(t.speeding) * 6;
+  const maxSpd = n(t.maxSpeedKmh);
+  const topPen = maxSpd > 130 ? 8 : (maxSpd > 110 ? 4 : 0);
+  return Math.max(0, Math.min(100, Math.round(100 - (brk + acc + trn + sch + spd + topPen))));
+}
+function scoreLevel(s) { return s >= 90 ? 'Excelente' : s >= 75 ? 'Buena' : s >= 60 ? 'Mejorable' : 'Riesgosa'; }
+function scoreClass(s) { return s >= 80 ? '' : s >= 60 ? 'warn' : 'bad'; }
+function scoreBadgeClass(s) { return s >= 80 ? 'ok' : s >= 60 ? 'warn' : 'off'; }
+
+async function loadMonthlyStats(monthStr) {
+  const month = (monthStr || $('statsMonthPicker').value || new Date().toISOString().slice(0, 7)).trim();
+  $('statsMonthPicker').value = month;
+  $('statsStatusMsg').textContent = `Calculando ranking mensual para ${month}...`;
+  await syncAllFromD1();
+
+  let ranking = [];
+  try {
+    const r = await fetch(`${API_BASE}/api/stats/monthly?month=${encodeURIComponent(month)}`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = await r.json();
+    ranking = Array.isArray(data.ranking) ? data.ranking : [];
+  } catch {
+    const drivers = Object.values(getDriversDb());
+    const mapR = {};
+    drivers.forEach(d => {
+      const u = getAssignedUnitForDriver(d.driverId);
+      mapR[d.driverId] = {
+        driverId: d.driverId, name: d.name,
+        unitLabel: u ? `${u.unitId} · ${u.plate} (${u.model})` : 'Sin asignar',
+        tripsCount: 0, distanceKm: 0, brakings: 0, accelerations: 0, turns: 0, schoolSpeeding: 0, speeding: 0, scoreSum: 0
+      };
+    });
+    trips.filter(t => String(t.startedAt || '').startsWith(month)).forEach(t => {
+      const id = String(t.driverId || currentDriverId || '').toUpperCase();
+      if (!id) return;
+      if (!mapR[id]) mapR[id] = { driverId: id, name: id, unitLabel: resolveVehicleLabel(t), tripsCount: 0, distanceKm: 0, brakings: 0, accelerations: 0, turns: 0, schoolSpeeding: 0, speeding: 0, scoreSum: 0 };
+      const rec = mapR[id];
+      rec.tripsCount += 1;
+      rec.distanceKm += n(t.distanceKm);
+      rec.brakings += n(t.brakings);
+      rec.accelerations += n(t.accelerations);
+      rec.turns += n(t.turns);
+      rec.schoolSpeeding += n(t.schoolSpeeding);
+      rec.speeding += n(t.speeding);
+      rec.scoreSum += scoreTrip(t);
+    });
+    ranking = Object.values(mapR).map(d => {
+      const avgScore = d.tripsCount > 0 ? Math.round(d.scoreSum / d.tripsCount) : 100;
+      return { ...d, avgScore, level: scoreLevel(avgScore), totalFaults: d.brakings + d.accelerations + d.turns + d.schoolSpeeding + d.speeding };
+    }).sort((a, b) => (b.avgScore - a.avgScore) || (b.distanceKm - a.distanceKm));
+  }
+
+  const totTrips = ranking.reduce((a, r) => a + n(r.tripsCount), 0);
+  const totKm = ranking.reduce((a, r) => a + n(r.distanceKm), 0);
+  const totBrk = ranking.reduce((a, r) => a + n(r.brakings), 0);
+  const totAcc = ranking.reduce((a, r) => a + n(r.accelerations), 0);
+  const totTrn = ranking.reduce((a, r) => a + n(r.turns), 0);
+  const totSch = ranking.reduce((a, r) => a + n(r.schoolSpeeding), 0);
+
+  $('statsSummaryGrid').innerHTML = `
+    <div class="kpi"><span>Viajes del mes</span><b>${totTrips}</b></div>
+    <div class="kpi"><span>Km recorridos</span><b>${totKm.toFixed(1)} km</b></div>
+    <div class="kpi"><span>🛑 Frenadas bruscas</span><b>${totBrk}</b></div>
+    <div class="kpi"><span>⚡ Acelerac. bruscas</span><b>${totAcc}</b></div>
+    <div class="kpi"><span>↩️ Giros bruscos</span><b>${totTrn}</b></div>
+    <div class="kpi"><span>🏫 Excesos escuela</span><b>${totSch}</b></div>
+  `;
+
+  const tbody = $('rankingTableBody');
+  if (!ranking.length) {
+    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:14px">Sin conductores registrados para este mes.</td></tr>';
+    $('statsStatusMsg').textContent = `Sin registros en ${month}.`;
+    return;
+  }
+
+  tbody.innerHTML = ranking.map((r, idx) => {
+    const pos = idx + 1;
+    const medalClass = pos === 1 ? 'r1' : pos === 2 ? 'r2' : pos === 3 ? 'r3' : '';
+    const bClass = scoreBadgeClass(r.avgScore);
+    return `
+      <tr>
+        <td><span class="rankMedal ${medalClass}">#${pos}</span></td>
+        <td><b>${esc(r.name)}</b><div style="color:var(--muted);font-size:10.5px">ID: ${esc(r.driverId)}</div></td>
+        <td>${esc(r.unitLabel || 'Sin asignar')}</td>
+        <td><b>${n(r.tripsCount)}</b></td>
+        <td>${n(r.distanceKm).toFixed(1)} km</td>
+        <td>${n(r.brakings)}</td>
+        <td>${n(r.accelerations)}</td>
+        <td>${n(r.turns)}</td>
+        <td>${n(r.schoolSpeeding)}</td>
+        <td>${n(r.speeding)}</td>
+        <td><span class="badgeState ${bClass}">${n(r.avgScore)}/100 · ${esc(r.level || scoreLevel(r.avgScore))}</span></td>
+        <td>
+          <button type="button" class="btn secondary sm" onclick="openDriverFromRanking('${esc(r.driverId)}')">Viajes</button>
+        </td>
+      </tr>`;
+  }).join('');
+
+  $('statsStatusMsg').textContent = `Ranking actualizado para ${month} · ${ranking.length} conductor(es) evaluado(s).`;
+}
+
+async function openDriverFromRanking(driverId) {
+  await showDriversView('NODO · CONDUCTORES');
+  await queryTripsFor(driverId);
+}
+
+/* ================= RENDER Y CRUD CONDUCTORES ================= */
 function renderDriversTable() {
   const list = Object.values(getDriversDb());
   const tbody = $('driversTableBody');
@@ -1267,6 +1537,7 @@ $('driverCrudForm').onsubmit = async (e) => {
   } catch (err) { $('driverCrudMsg').textContent = `Error al guardar: ${err.message}`; }
 };
 
+/* ================= RENDER Y CRUD FLOTA ================= */
 function populateDriverSelectInFleet(selectedVal = '') {
   const drivers = Object.values(getDriversDb());
   $('crudUnitDriver').innerHTML =
@@ -1390,6 +1661,7 @@ $('fleetCrudForm').onsubmit = async (e) => {
   } catch (err) { $('fleetCrudMsg').textContent = `Error al guardar: ${err.message}`; }
 };
 
+/* ================= MODAL PIN ================= */
 const keypad = $('pinKeypad');
 const pinDisplay = $('pinInputDisplay');
 ['1','2','3','4','5','6','7','8','9','⌫','0','CLR'].forEach(key => {
@@ -1472,8 +1744,9 @@ $('pinConfirm').onclick = async () => {
 };
 
 $('btnEndTripSession').onclick = () => { window.TerritoriaTripSession = null; $('activeSessionBanner').style.display = 'none'; };
-$('btnGoLiveMap').onclick = () => showMapView('VIAJE EN CURSO');
+$('btnGoLiveMap').onclick = () => showMapView('SEGUIMIENTO');
 
+/* ================= MAPA, VIAJES Y PLAYBACK ================= */
 function ensureMap() {
   if (map) { setTimeout(() => map.invalidateSize(), 120); return; }
   streetTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' });
@@ -1491,12 +1764,6 @@ $('toggleLayer').onclick = () => {
 };
 
 function eventColor(t) { return /FRENADA|ESCOLAR|EXCESO/i.test(t) ? '#ef4444' : /ACELER/i.test(t) ? '#f59e0b' : /GIRO/i.test(t) ? '#8b5cf6' : '#0284c7'; }
-function scoreTrip(t) {
-  const km = Math.max(n(t.distanceKm), 0.1);
-  const p = (n(t.brakings) * 4 + n(t.accelerations) * 3 + n(t.turns) * 2 + n(t.schoolSpeeding) * 10 + n(t.speeding) * 6) / km;
-  return Math.max(0, Math.round(100 - p * 8));
-}
-function scoreClass(s) { return s >= 80 ? '' : s >= 60 ? 'warn' : 'bad'; }
 
 async function getExactAddress(lat, lon) {
   const latitude = Number(lat), longitude = Number(lon);
@@ -1530,21 +1797,25 @@ function renderDriverTripsSection() {
   const avgScore = trips.length ? Math.round(trips.reduce((a, t) => a + scoreTrip(t), 0) / trips.length) : 0;
   const totalEvents = trips.reduce((a, t) => a + (t.events || []).length, 0);
   const totalBrakings = trips.reduce((a, t) => a + n(t.brakings), 0);
-  const totalSpeeding = trips.reduce((a, t) => a + n(t.speeding) + n(t.schoolSpeeding), 0);
+  const totalAccelerations = trips.reduce((a, t) => a + n(t.accelerations), 0);
+  const totalTurns = trips.reduce((a, t) => a + n(t.turns), 0);
+  const totalSchool = trips.reduce((a, t) => a + n(t.schoolSpeeding), 0);
 
   $('profileCard').innerHTML = `
     <span class="tagPill">FICHA DE CONDUCTOR</span>
     <h2 style="margin:8px 0 2px;font-size:16px">${esc(dRec ? dRec.name : currentDriverId)}</h2>
     <div style="color:var(--muted);font-size:11px">ID: <b>${esc(currentDriverId)}</b>${uRec ? ` · <b>${esc(uRec.unitId)} · ${esc(uRec.plate)} (${esc(uRec.model)})</b>` : ''}</div>
-    <div class="scoreBig ${scoreClass(avgScore)}">${avgScore}<span style="font-size:14px;color:var(--muted)">/100</span></div>
+    <div class="scoreBig ${scoreClass(avgScore)}">${avgScore}<span style="font-size:14px;color:var(--muted)">/100 · ${scoreLevel(avgScore)}</span></div>
     <div style="margin-top:8px">
       <button type="button" class="btn green" style="width:100%" onclick="openPinModal('${esc(currentDriverId)}')">▶ INICIAR VIAJE CON PIN</button>
     </div>
     <div class="kpiGrid">
       <div class="kpi"><span>Viajes</span><b>${trips.length}</b></div>
       <div class="kpi"><span>Distancia total</span><b>${totalKm.toFixed(1)} km</b></div>
-      <div class="kpi"><span>Frenadas bruscas</span><b>${totalBrakings}</b></div>
-      <div class="kpi"><span>Excesos velocidad</span><b>${totalSpeeding}</b></div>
+      <div class="kpi"><span>🛑 Frenadas bruscas</span><b>${totalBrakings}</b></div>
+      <div class="kpi"><span>⚡ Acelerac. bruscas</span><b>${totalAccelerations}</b></div>
+      <div class="kpi"><span>↩️ Giros bruscos</span><b>${totalTurns}</b></div>
+      <div class="kpi"><span>🏫 Excesos escuela</span><b>${totalSchool}</b></div>
       <div class="kpi" style="grid-column:1/-1"><span>Eventos registrados</span><b>${totalEvents}</b></div>
     </div>`;
 
@@ -1855,12 +2126,15 @@ $('fileInput').onchange = async e => {
   catch { $('status').textContent = 'Archivo JSON inválido.'; }
 };
 
+/* Navegación */
 function hideAll() {
   stopAnimation();
+  stopLivePolling();
   $('cover').style.display = 'none';
   $('hub').style.display = 'none';
   $('driversView').style.display = 'none';
   $('fleetView').style.display = 'none';
+  $('statsView').style.display = 'none';
   $('mapView').style.display = 'none';
 }
 function showHub() { hideAll(); $('hub').style.display = 'block'; window.scrollTo(0, 0); }
@@ -1880,12 +2154,23 @@ async function showFleetView() {
   window.scrollTo(0, 0);
   await syncAllFromD1();
 }
+async function showStatsView(tag = 'NODO · ESTADÍSTICAS Y RANKING MENSUAL') {
+  hideAll();
+  $('statsView').style.display = 'block';
+  $('statsSubTag').textContent = tag;
+  window.scrollTo(0, 0);
+  await loadMonthlyStats($('statsMonthPicker').value || new Date().toISOString().slice(0, 7));
+}
 async function showMapView(tag = 'SEGUIMIENTO EN MAPA') {
   hideAll();
   $('mapView').style.display = 'grid';
   $('mapModuleTag').textContent = tag;
   ensureMap();
   await syncAllFromD1();
+  if (tag === 'SEGUIMIENTO') {
+    startLivePolling(window.TerritoriaTripSession?.unitId || 'FLOTA-01');
+    return;
+  }
   if (trips.length && !pendingFocusEvent) drawTripOnMap(selectedTripIndex, true);
 }
 
@@ -1893,16 +2178,23 @@ $('goHub').onclick = showHub;
 $('backCover').onclick = () => { hideAll(); $('cover').style.display = 'grid'; };
 $('btnBackHubFromDrivers').onclick = showHub;
 $('btnBackHubFromFleet').onclick = showHub;
+$('btnBackHubFromStats').onclick = showHub;
 $('btnBackHubFromMap').onclick = showHub;
 $('btnBackToDrivers').onclick = () => showDriversView('NODO · CONDUCTORES');
 $('btnGoFleetFromDrivers').onclick = showFleetView;
+$('btnGoStatsFromDrivers').onclick = () => showStatsView('NODO · ESTADÍSTICAS Y RANKING MENSUAL');
 $('btnGoDriversFromFleet').onclick = () => showDriversView('NODO · CONDUCTORES');
+$('btnGoDriversFromStats').onclick = () => showDriversView('NODO · CONDUCTORES');
+$('btnGoFleetFromStats').onclick = showFleetView;
+
+$('btnRefreshStats').onclick = () => loadMonthlyStats($('statsMonthPicker').value);
+$('statsMonthPicker').onchange = () => loadMonthlyStats($('statsMonthPicker').value);
 
 $('openDriversModule').onclick = () => showDriversView('NODO · CONDUCTORES');
 $('openFleetModule').onclick = showFleetView;
-$('openPerfModule').onclick = () => showDriversView('NODO · PERFORMANCE');
+$('openPerfModule').onclick = () => showStatsView('NODO · PERFORMANCE POR FALTAS');
 $('openEventsModule').onclick = () => showDriversView('NODO · EVENTOS');
-$('openStatsModule').onclick = () => showDriversView('NODO · ESTADÍSTICAS');
+$('openStatsModule').onclick = () => showStatsView('NODO · ESTADÍSTICAS Y RANKING MENSUAL');
 
 $('btnOpenMapFromDrivers').onclick = () => {
   if (!trips.length) { $('status').textContent = 'Primero buscá un conductor o importá un JSON con viajes.'; return; }
@@ -1912,6 +2204,7 @@ document.querySelectorAll('[data-go-map]').forEach(btn => {
   btn.onclick = () => showMapView(btn.dataset.goMap);
 });
 
+$('statsMonthPicker').value = new Date().toISOString().slice(0, 7);
 syncAllFromD1();
 </script>
 </body>
