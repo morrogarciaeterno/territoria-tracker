@@ -841,7 +841,7 @@
         <div>
           <span class="tagPill">BASE DE DATOS · CONDUCTORES</span>
           <h3 style="margin:6px 0 2px;font-size:18px">Gestión de Conductores</h3>
-          <div style="color:var(--muted);font-size:12px">Administrá usuarios conductores y su PIN numérico de inicio de viaje (sin patente fija).</div>
+          <div style="color:var(--muted);font-size:12px">Administrá usuarios conductores, su ID y su PIN numérico de inicio de viaje.</div>
         </div>
         <div class="crudToolbar">
           <button type="button" class="btn green" id="btnDriverAlta">+ Alta Conductor</button>
@@ -856,7 +856,7 @@
           <button type="button" class="btn ghost sm" id="btnCancelDriverForm">Cancelar</button>
         </div>
         <div class="crudFormGrid">
-          <input id="crudDriverId" required placeholder="ID (ej. NIC-01)">
+          <input id="crudDriverId" required placeholder="ID (ej. 1953)">
           <input id="crudDriverName" required placeholder="Nombre y apellido">
           <input id="crudDriverPin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" required placeholder="PIN (4-6 dígitos)">
           <select id="crudDriverStatus">
@@ -888,7 +888,7 @@
 
     <!-- BUSCADOR DE VIAJES POR CONDUCTOR -->
     <div class="searchPanel">
-      <input id="driverId" placeholder="ID del conductor para consultar viajes (ej. NIC-01)...">
+      <input id="driverId" placeholder="ID del conductor para consultar viajes (ej. 1953)...">
       <button class="btn" id="buscar">BUSCAR VIAJES</button>
       <button class="btn green" id="btnStartTripSearch">▶ INICIAR VIAJE</button>
       <button class="btn secondary" id="importar">IMPORTAR JSON</button>
@@ -896,7 +896,7 @@
     </div>
 
     <div class="statusBar">
-      <span id="status">Listo. Podés dar de alta tu usuario, cargar tu vehículo en Flota o probar el PIN al iniciar viaje.</span>
+      <span id="status">Listo. Podés modificar tu usuario, cargar tu vehículo en Flota o probar el PIN al iniciar viaje.</span>
       <span id="apiEndpointLabel">API: territoria-tracker-api</span>
     </div>
 
@@ -947,7 +947,7 @@
         <div>
           <span class="tagPill">BASE DE DATOS · FLOTA VEHICULAR</span>
           <h3 style="margin:6px 0 2px;font-size:18px">Gestión de Flota (Alta, Baja y Modificación)</h3>
-          <div style="color:var(--muted);font-size:12px">Administrá tus vehículos, patentes y conductor asignado. Incluye tu unidad de prueba precargada.</div>
+          <div style="color:var(--muted);font-size:12px">Administrá tus vehículos, patentes, IDs y conductor asignado. Incluye tu unidad de prueba precargada.</div>
         </div>
         <div class="crudToolbar">
           <button type="button" class="btn green" id="btnFleetAlta">+ Alta Unidad</button>
@@ -1079,6 +1079,8 @@ let selectedTripIndex = 0;
 let pendingFocusEvent = null;
 let selectedDriverRowId = null;
 let selectedFleetRowId = null;
+let editingOriginalDriverId = null;
+let editingOriginalUnitId = null;
 let driverCrudMode = 'ALTA';
 let fleetCrudMode = 'ALTA';
 window.TerritoriaTripSession = null;
@@ -1134,7 +1136,7 @@ function getAssignedUnitForDriver(driverId) {
   return fleet.find(u => u.assignedDriverId === driverId && u.status === 'OPERATIVO') || fleet.find(u => u.status === 'OPERATIVO') || null;
 }
 
-/* ================= RENDER CONDUCTORES ================= */
+/* ================= RENDER Y CRUD CONDUCTORES ================= */
 function renderDriversTable() {
   const list = Object.values(getDriversDb());
   const tbody = $('driversTableBody');
@@ -1171,6 +1173,7 @@ function selectDriverRow(id) {
 
 function openDriverAlta() {
   driverCrudMode = 'ALTA';
+  editingOriginalDriverId = null;
   $('driverCrudForm').style.display = 'block';
   $('driverFormTitle').textContent = 'ALTA DE USUARIO / CONDUCTOR';
   $('crudDriverId').disabled = false;
@@ -1187,11 +1190,12 @@ function openDriverMod(id) {
   const d = getDriversDb()[target];
   if (!d) return;
   selectedDriverRowId = target;
+  editingOriginalDriverId = target;
   driverCrudMode = 'MOD';
   $('driverCrudForm').style.display = 'block';
   $('driverFormTitle').textContent = `MODIFICAR CONDUCTOR · ${target}`;
+  $('crudDriverId').disabled = false;
   $('crudDriverId').value = d.driverId;
-  $('crudDriverId').disabled = true;
   $('crudDriverName').value = d.name;
   $('crudDriverPin').value = d.pin;
   $('crudDriverStatus').value = d.status || 'ACTIVO';
@@ -1216,7 +1220,7 @@ async function deleteDriverRow(id) {
 $('btnDriverAlta').onclick = openDriverAlta;
 $('btnDriverMod').onclick = () => openDriverMod(selectedDriverRowId);
 $('btnDriverBaja').onclick = () => deleteDriverRow(selectedDriverRowId);
-$('btnCancelDriverForm').onclick = () => { $('driverCrudForm').style.display = 'none'; };
+$('btnCancelDriverForm').onclick = () => { $('driverCrudForm').style.display = 'none'; editingOriginalDriverId = null; };
 
 $('driverCrudForm').onsubmit = async (e) => {
   e.preventDefault();
@@ -1228,10 +1232,21 @@ $('driverCrudForm').onsubmit = async (e) => {
     $('driverCrudMsg').textContent = 'El PIN debe tener entre 4 y 6 dígitos numéricos.';
     return;
   }
+
   const db = getDriversDb();
+  if (driverCrudMode === 'MOD' && editingOriginalDriverId && editingOriginalDriverId !== driverId) {
+    delete db[editingOriginalDriverId];
+    const fleet = getFleetDb();
+    Object.values(fleet).forEach(u => {
+      if (u.assignedDriverId === editingOriginalDriverId) u.assignedDriverId = driverId;
+    });
+    saveFleetDb(fleet);
+  }
+
   db[driverId] = { driverId, name, pin, status };
   saveDriversDb(db);
   selectedDriverRowId = driverId;
+  editingOriginalDriverId = null;
   $('driverId').value = driverId;
   $('driverCrudForm').style.display = 'none';
   renderDriversTable();
@@ -1246,7 +1261,7 @@ $('driverCrudForm').onsubmit = async (e) => {
   } catch {}
 };
 
-/* ================= RENDER FLOTA ================= */
+/* ================= RENDER Y CRUD FLOTA ================= */
 function populateDriverSelectInFleet(selectedVal = '') {
   const drivers = Object.values(getDriversDb());
   $('crudUnitDriver').innerHTML =
@@ -1291,13 +1306,14 @@ function selectFleetRow(id) {
 
 function openFleetAlta() {
   fleetCrudMode = 'ALTA';
+  editingOriginalUnitId = null;
   $('fleetCrudForm').style.display = 'block';
   $('fleetFormTitle').textContent = 'ALTA DE UNIDAD EN FLOTA';
   $('crudUnitId').disabled = false;
   $('crudUnitId').value = '';
   $('crudUnitPlate').value = '';
   $('crudUnitModel').value = '';
-  populateDriverSelectInFleet(selectedDriverRowId || 'NIC-01');
+  populateDriverSelectInFleet(selectedDriverRowId || Object.keys(getDriversDb())[0] || '');
   $('crudUnitStatus').value = 'OPERATIVO';
   $('crudUnitId').focus();
 }
@@ -1308,11 +1324,12 @@ function openFleetMod(id) {
   const u = getFleetDb()[target];
   if (!u) return;
   selectedFleetRowId = target;
+  editingOriginalUnitId = target;
   fleetCrudMode = 'MOD';
   $('fleetCrudForm').style.display = 'block';
   $('fleetFormTitle').textContent = `MODIFICAR UNIDAD · ${target}`;
+  $('crudUnitId').disabled = false;
   $('crudUnitId').value = u.unitId;
-  $('crudUnitId').disabled = true;
   $('crudUnitPlate').value = u.plate;
   $('crudUnitModel').value = u.model;
   populateDriverSelectInFleet(u.assignedDriverId || '');
@@ -1338,7 +1355,7 @@ async function deleteFleetRow(id) {
 $('btnFleetAlta').onclick = openFleetAlta;
 $('btnFleetMod').onclick = () => openFleetMod(selectedFleetRowId);
 $('btnFleetBaja').onclick = () => deleteFleetRow(selectedFleetRowId);
-$('btnCancelFleetForm').onclick = () => { $('fleetCrudForm').style.display = 'none'; };
+$('btnCancelFleetForm').onclick = () => { $('fleetCrudForm').style.display = 'none'; editingOriginalUnitId = null; };
 
 $('fleetCrudForm').onsubmit = async (e) => {
   e.preventDefault();
@@ -1349,9 +1366,14 @@ $('fleetCrudForm').onsubmit = async (e) => {
   const status = $('crudUnitStatus').value;
 
   const db = getFleetDb();
+  if (fleetCrudMode === 'MOD' && editingOriginalUnitId && editingOriginalUnitId !== unitId) {
+    delete db[editingOriginalUnitId];
+  }
+
   db[unitId] = { unitId, plate, model, assignedDriverId, status };
   saveFleetDb(db);
   selectedFleetRowId = unitId;
+  editingOriginalUnitId = null;
   $('fleetCrudForm').style.display = 'none';
   renderFleetTable();
   $('fleetCrudMsg').textContent = `${fleetCrudMode === 'ALTA' ? 'Alta guardada' : 'Modificación guardada'} para unidad ${unitId} (${plate} · ${model}).`;
