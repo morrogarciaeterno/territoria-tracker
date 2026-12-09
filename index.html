@@ -29,7 +29,16 @@
       font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
 
-    /* ================= PORTADA AMIGABLE ================= */
+    .dotLive {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      display: inline-block;
+    }
+
+    /* ================= PORTADA ================= */
     #cover {
       position: fixed;
       inset: 0;
@@ -80,24 +89,10 @@
       font-weight: 400;
     }
 
-    .coverPanel h1 b {
-      font-weight: 900;
-      color: var(--cyan);
-    }
+    .coverPanel h1 b { font-weight: 900; color: var(--cyan); }
+    .coverPanel p { font-size: 15px; line-height: 1.55; color: var(--muted); margin: 0 0 22px; }
 
-    .coverPanel p {
-      font-size: 15px;
-      line-height: 1.55;
-      color: var(--muted);
-      margin: 0 0 22px;
-    }
-
-    .pillarList {
-      display: grid;
-      gap: 10px;
-      margin-bottom: 24px;
-    }
-
+    .pillarList { display: grid; gap: 10px; margin-bottom: 24px; }
     .call {
       padding: 12px 18px;
       background: rgba(32, 54, 87, 0.85);
@@ -112,12 +107,7 @@
       align-items: center;
       border-radius: 0 10px 10px 0;
     }
-
-    .call span {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--muted);
-    }
+    .call span { font-size: 11px; font-weight: 600; color: var(--muted); }
 
     .coverBtn {
       background: linear-gradient(135deg, var(--cyan) 0%, var(--cyan-dark) 100%);
@@ -132,11 +122,7 @@
       box-shadow: 0 8px 22px rgba(34, 193, 240, 0.25);
       transition: 0.2s;
     }
-
-    .coverBtn:hover {
-      transform: translateY(-2px);
-      filter: brightness(1.05);
-    }
+    .coverBtn:hover { transform: translateY(-2px); filter: brightness(1.05); }
 
     .coverStatus {
       margin-top: 20px;
@@ -147,16 +133,7 @@
       gap: 8px;
     }
 
-    .dotLive {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 8px var(--green);
-      display: inline-block;
-    }
-
-    /* ================= HUB DE MÓDULOS ================= */
+    /* ================= HUB ================= */
     #hub {
       display: none;
       min-height: 100vh;
@@ -218,12 +195,7 @@
       transition: 0.2s;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
     }
-
-    .hubBtn:hover {
-      transform: translateY(-3px);
-      background: var(--panel-hover);
-      border-color: var(--cyan);
-    }
+    .hubBtn:hover { transform: translateY(-3px); background: var(--panel-hover); border-color: var(--cyan); }
 
     .hubIcon {
       width: 52px;
@@ -253,62 +225,51 @@
     }
     .hubBack:hover { color: var(--text); border-color: var(--cyan); }
 
-    /* ================= CONSOLA PRINCIPAL ================= */
-    #trackerApp { display: none; }
-    .app { display: grid; grid-template-columns: 360px 1fr; height: 100vh; }
-
-    .side {
-      padding: 18px;
-      background: var(--bg-soft);
-      border-right: 1px solid var(--line);
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
+    /* ================= VISTA CONDUCTORES (SIN MAPA POR DEFECTO) ================= */
+    #driversView {
+      display: none;
+      min-height: 100vh;
+      background: var(--bg);
+      padding: 24px 28px 48px;
     }
 
-    .sideHeader {
+    .topBarView {
+      max-width: 1240px;
+      margin: 0 auto 22px;
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 4px;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
     }
 
-    .brand { font-size: 21px; font-weight: 900; }
-    .brand span { color: var(--cyan); }
-    .moduleBadge {
-      font-size: 10px;
+    .brandInline { font-size: 20px; font-weight: 900; display: flex; align-items: center; gap: 10px; }
+    .brandInline span { color: var(--cyan); }
+    .tagPill {
+      font-size: 11px;
       font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      background: rgba(34, 193, 240, 0.16);
+      letter-spacing: 1.2px;
       color: var(--cyan);
+      background: rgba(34, 193, 240, 0.14);
       border: 1px solid rgba(34, 193, 240, 0.35);
-      padding: 4px 8px;
+      padding: 4px 10px;
       border-radius: 6px;
     }
 
-    .sub { color: var(--muted); font-size: 12px; margin: 2px 0 14px; }
-
-    .search { display: flex; gap: 8px; }
-    .search input {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 11px 12px;
-      color: var(--text);
-      outline: none;
-    }
-    .search input:focus { border-color: var(--cyan); }
+    .topActions { display: flex; flex-wrap: wrap; gap: 10px; }
 
     .btn {
       border: 0;
       border-radius: 10px;
-      padding: 11px 14px;
+      padding: 11px 16px;
       background: var(--cyan);
       color: #061526;
       font-weight: 900;
       cursor: pointer;
+      font-size: 13px;
+      transition: 0.15s;
     }
     .btn:hover { filter: brightness(1.06); }
     .btn.secondary {
@@ -317,123 +278,206 @@
       border: 1px solid var(--line);
     }
     .btn.secondary:hover { border-color: var(--cyan); }
-
-    .file { margin-top: 10px; width: 100%; font-size: 12px; }
-    .status {
+    .btn.ghost {
+      background: transparent;
       color: var(--muted);
-      font-size: 12px;
-      margin-top: 10px;
-      padding: 8px 10px;
-      background: var(--bg);
-      border-radius: 8px;
       border: 1px solid var(--line);
+    }
+    .btn.ghost:hover { color: var(--text); border-color: var(--cyan); }
+
+    .containerBox { max-width: 1240px; margin: 0 auto; }
+
+    .searchPanel {
+      background: var(--bg-soft);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 12px;
+      align-items: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    }
+
+    .searchPanel input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 13px 14px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .searchPanel input:focus { border-color: var(--cyan); }
+
+    .statusBar {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 4px;
+    }
+
+    .emptySearchCard {
+      margin-top: 22px;
+      background: var(--bg-soft);
+      border: 1px dashed var(--line);
+      border-radius: 16px;
+      padding: 36px 24px;
+      text-align: center;
+    }
+    .emptySearchCard h3 { margin: 0 0 8px; font-size: 18px; }
+    .emptySearchCard p { margin: 0 auto; max-width: 520px; color: var(--muted); font-size: 14px; }
+
+    .driverGrid {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
     }
 
     .card {
       background: var(--panel);
       border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14);
+    }
+
+    .scoreBig { font-size: 38px; font-weight: 900; color: var(--green); line-height: 1.1; margin: 8px 0 4px; }
+    .scoreBig.warn { color: var(--amber); }
+    .scoreBig.bad { color: var(--red); }
+
+    .kpiGrid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .kpi {
+      background: var(--bg-soft);
+      border: 1px solid rgba(52, 82, 125, 0.65);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .kpi span { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+    .kpi b { font-size: 17px; color: var(--text); }
+
+    .tripsHeader {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .tripsHeader h3 { margin: 0; font-size: 17px; }
+
+    .tripItem {
+      background: var(--bg-soft);
+      border: 1px solid var(--line);
       border-radius: 14px;
-      padding: 14px;
-      margin-top: 12px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
+      transition: 0.15s;
+    }
+    .tripItem:hover { border-color: var(--cyan); background: var(--panel-hover); }
+    .tripItem h4 { margin: 0 0 4px; font-size: 15px; }
+    .tripMeta { font-size: 12px; color: var(--muted); }
+    .tripStatsInline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 8px;
+      font-size: 12px;
+    }
+    .tripStatsInline span {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      padding: 4px 9px;
+      border-radius: 7px;
     }
 
-    .trip { cursor: pointer; transition: 0.15s; }
-    .trip:hover, .trip.active {
-      border-color: var(--cyan);
-      background: var(--panel-hover);
+    .tripActions { display: flex; flex-direction: column; gap: 8px; min-width: 132px; }
+
+    .detailBox {
+      margin-top: 16px;
+      background: var(--bg-soft);
+      border: 1px solid var(--cyan);
+      border-radius: 14px;
+      padding: 16px;
     }
-    .trip h3 { margin: 0 0 4px; font-size: 15px; }
-    .trip small { color: var(--muted); font-size: 12px; }
 
-    .score { font-size: 28px; font-weight: 900; color: var(--green); margin: 4px 0; }
-    .score.warn { color: var(--amber); }
-    .score.bad { color: var(--red); }
-
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-    .metric {
-      background: var(--bg);
-      border: 1px solid rgba(52, 82, 125, 0.55);
-      border-radius: 10px;
-      padding: 9px 10px;
-    }
-    .metric b { display: block; font-size: 15px; color: var(--text); }
-    .metric span { color: var(--muted); font-size: 11px; }
-
-    .eventList { display: grid; gap: 6px; margin-top: 10px; }
     .eventRow {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: var(--bg);
+      background: var(--panel);
       border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 8px 10px;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 8px;
       font-size: 12px;
-      cursor: pointer;
     }
-    .eventRow:hover { border-color: var(--cyan); }
     .eventTag {
       font-weight: 800;
       font-size: 11px;
-      padding: 2px 7px;
-      border-radius: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
       color: #fff;
+      display: inline-block;
     }
 
-    .main { display: grid; grid-template-rows: 1fr auto; min-width: 0; }
-    .mapWrap { position: relative; background: #1d3557; }
-    #map { height: 100%; min-height: 420px; }
+    /* ================= VISTA MAPA (SOLO AL PEDIR VER EN MAPA O SEGUIMIENTO) ================= */
+    #mapView {
+      display: none;
+      height: 100vh;
+      grid-template-rows: auto 1fr auto;
+      background: var(--bg);
+    }
 
-    .topbar {
+    .mapTopBar {
+      background: var(--bg-soft);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mapCanvasWrap { position: relative; min-height: 0; }
+    #map { width: 100%; height: 100%; }
+
+    .mapFloatingPill {
       position: absolute;
       z-index: 500;
       top: 14px;
       left: 54px;
-      right: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      pointer-events: none;
-    }
-
-    .pill {
       background: rgba(24, 42, 69, 0.94);
       border: 1px solid var(--line);
-      backdrop-filter: blur(6px);
       padding: 9px 14px;
       border-radius: 12px;
-      font-weight: 700;
-      font-size: 13px;
-      pointer-events: auto;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .layerToggle {
-      background: var(--panel);
-      color: var(--cyan);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 11px;
       font-weight: 800;
-      cursor: pointer;
+      font-size: 13px;
     }
-    .layerToggle:hover { border-color: var(--cyan); }
 
-    .detail {
+    .mapBottomBar {
       background: var(--bg-soft);
       border-top: 1px solid var(--line);
-      padding: 14px 18px;
+      padding: 14px 20px;
       display: grid;
-      grid-template-columns: 1.6fr repeat(5, 1fr);
+      grid-template-columns: 1.5fr repeat(5, 1fr);
       gap: 10px;
       align-items: center;
     }
-    .detail h2 { margin: 0 0 3px; font-size: 17px; }
-    .empty { color: var(--muted); padding: 16px 2px; font-size: 13px; }
 
     .event-icon {
       width: 28px;
@@ -444,7 +488,6 @@
       color: #fff;
       font-weight: 900;
       border: 2px solid #fff;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
     }
 
     .car-marker {
@@ -456,50 +499,29 @@
       display: grid;
       place-items: center;
       font-size: 19px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
     }
-
-    .trackerHome {
-      position: fixed;
-      right: 16px;
-      bottom: 92px;
-      z-index: 2500;
-      border: 1px solid var(--cyan);
-      border-radius: 12px;
-      background: rgba(24, 42, 69, 0.95);
-      color: var(--cyan);
-      padding: 10px 15px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-    }
-    .trackerHome:hover { background: var(--cyan); color: #061526; }
 
     @media (max-width: 1000px) {
       #cover { grid-template-columns: 1fr; overflow-y: auto; }
-      .coverPhoto { min-height: 46vh; }
-      .coverPhoto:after { background: linear-gradient(180deg, transparent 50%, var(--bg-soft) 100%); }
-      .coverPanel { padding: 28px 24px; border-left: 0; border-top: 1px solid var(--line); }
+      .coverPhoto { min-height: 45vh; }
       .hubGrid { grid-template-columns: repeat(2, 1fr); }
+      .driverGrid { grid-template-columns: 1fr; }
+      .searchPanel { grid-template-columns: 1fr; }
     }
 
-    @media (max-width: 850px) {
-      .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-      .side { max-height: 45vh; }
-      .main { min-height: 55vh; }
-      .detail { grid-template-columns: 1fr 1fr; }
-      .detail > div:first-child { grid-column: 1 / -1; }
-      .trackerHome { bottom: auto; top: 14px; right: 14px; }
-    }
-
-    @media (max-width: 560px) {
+    @media (max-width: 640px) {
       .hubGrid { grid-template-columns: 1fr; }
-      .topbar { left: 14px; flex-direction: column; align-items: flex-start; }
+      .tripItem { grid-template-columns: 1fr; }
+      .tripActions { flex-direction: row; }
+      .mapBottomBar { grid-template-columns: 1fr 1fr; }
+      .mapBottomBar > div:first-child { grid-column: 1 / -1; }
     }
   </style>
 </head>
 <body>
 
+<!-- PORTADA -->
 <section id="cover">
   <div class="coverPhoto"></div>
   <aside class="coverPanel">
@@ -517,6 +539,7 @@
   </aside>
 </section>
 
+<!-- HUB DE MÓDULOS -->
 <section id="hub">
   <div class="hubTop">
     <div class="hubBrand">TERRITORIA <span>TRACKER</span><small>GESTIÓN DE VIAJE</small></div>
@@ -524,105 +547,146 @@
   </div>
   <div class="hubIntro">
     <h2>¿Qué módulo querés operar?</h2>
-    <p>Seleccioná una vista operativa para ingresar a la consola de Territoria Tracker.</p>
+    <p>Seleccioná un módulo para comenzar. Si elegís <b>Conductores</b>, primero buscás el ID del conductor.</p>
   </div>
   <div class="hubGrid">
-    <button class="hubBtn" data-module="CONDUCTORES">
+    <button class="hubBtn" id="openDriversModule">
       <span class="hubIcon">🚘</span>
-      <div><b>CONDUCTORES</b><small>Perfil, historial y puntuación por ID</small></div>
+      <div><b>CONDUCTORES</b><small>Buscar conductor, perfil y viajes</small></div>
     </button>
-    <button class="hubBtn" data-module="VIAJES">
+    <button class="hubBtn" data-go-map="VIAJES">
       <span class="hubIcon">🛣️</span>
-      <div><b>VIAJES</b><small>Trazas completas, distancias y tiempos</small></div>
+      <div><b>VIAJES</b><small>Trazas completas y recorridos en mapa</small></div>
     </button>
-    <button class="hubBtn" data-module="PERFORMANCE">
+    <button class="hubBtn" id="openPerfModule">
       <span class="hubIcon">⭐</span>
-      <div><b>PERFORMANCE</b><small>Índice de conducción eficiente y segura</small></div>
+      <div><b>PERFORMANCE</b><small>Evaluación y puntuación del conductor</small></div>
     </button>
-    <button class="hubBtn" data-module="EVENTOS">
+    <button class="hubBtn" id="openEventsModule">
       <span class="hubIcon">⚠️</span>
-      <div><b>EVENTOS</b><small>Frenadas, excesos de velocidad y giros</small></div>
+      <div><b>EVENTOS</b><small>Frenadas, excesos y alertas en viaje</small></div>
     </button>
-    <button class="hubBtn" data-module="SEGUIMIENTO">
+    <button class="hubBtn" data-go-map="SEGUIMIENTO">
       <span class="hubIcon">📍</span>
-      <div><b>SEGUIMIENTO</b><small>Posición en mapa y control de ruta</small></div>
+      <div><b>SEGUIMIENTO</b><small>Posición en mapa y control en vivo</small></div>
     </button>
-    <button class="hubBtn" data-module="ESTADÍSTICAS">
+    <button class="hubBtn" id="openStatsModule">
       <span class="hubIcon">📊</span>
-      <div><b>ESTADÍSTICAS</b><small>Métricas acumuladas y comparativas</small></div>
+      <div><b>ESTADÍSTICAS</b><small>Métricas acumuladas por conductor</small></div>
     </button>
   </div>
   <button class="hubBack" id="backCover">← Volver a portada</button>
 </section>
 
-<div id="trackerApp">
-  <div class="app">
-    <aside class="side">
-      <div class="sideHeader">
-        <div class="brand">TERRITORIA <span>TRACKER</span></div>
-        <span class="moduleBadge" id="activeModuleTag">GENERAL</span>
-      </div>
-      <div class="sub">Gestión de viaje y telemetría por conductor</div>
-
-      <div class="search">
-        <input id="driverId" placeholder="ID del conductor (ej. DRV-01)">
-        <button class="btn" id="buscar">BUSCAR</button>
-      </div>
-      <button class="btn secondary file" id="importar">IMPORTAR VIAJE JSON</button>
-      <input id="fileInput" type="file" accept="application/json" hidden>
-
-      <div id="status" class="status">API conectada. Ingresá un ID o importá un JSON.</div>
-      <div id="profile"></div>
-      <div id="trips"></div>
-      <div id="tripEventsBox"></div>
-    </aside>
-
-    <main class="main">
-      <section class="mapWrap">
-        <div id="map"></div>
-        <div class="topbar">
-          <div class="pill" id="mapTitle">Sin viaje seleccionado</div>
-          <div class="pill">
-            <span>🟢 Inicio · 🚘 Vehículo · 🔴 Fin</span>
-            <button class="layerToggle" id="toggleLayer">MAPA SATÉLITE</button>
-          </div>
-        </div>
-      </section>
-      <section class="detail" id="detail">
-        <div>
-          <h2>Seleccioná un viaje</h2>
-          <span class="sub">Se dibujará el recorrido completo, la posición del vehículo y los eventos.</span>
-        </div>
-      </section>
-    </main>
+<!-- MÓDULO CONDUCTORES (SIN MAPA) -->
+<section id="driversView">
+  <div class="topBarView">
+    <div class="brandInline">
+      TERRITORIA <span>TRACKER</span>
+      <span class="tagPill" id="driversSubTag">NODO · CONDUCTORES</span>
+    </div>
+    <div class="topActions">
+      <button class="btn secondary" id="btnOpenMapFromDrivers">🗺️ Ver viaje en mapa</button>
+      <button class="btn ghost" id="btnBackHubFromDrivers">⌂ Módulos</button>
+    </div>
   </div>
-  <button id="trackerHome" class="trackerHome">⌂ Módulos</button>
-</div>
+
+  <div class="containerBox">
+    <div class="searchPanel">
+      <input id="driverId" placeholder="Ingresá el ID del conductor (ej. DRV-01) y presioná Buscar...">
+      <button class="btn" id="buscar">BUSCAR CONDUCTOR</button>
+      <button class="btn secondary" id="importar">IMPORTAR JSON</button>
+      <input id="fileInput" type="file" accept="application/json" hidden>
+    </div>
+
+    <div class="statusBar">
+      <span id="status">Listo para buscar. Ingresá un ID de conductor o importá un archivo JSON.</span>
+      <span id="apiEndpointLabel">API: territoria-tracker-api</span>
+    </div>
+
+    <div id="emptyState" class="emptySearchCard">
+      <h3>Primero buscá un conductor</h3>
+      <p>Escribí el ID del conductor en el buscador superior para consultar su puntaje general, métricas acumuladas y listado de viajes sin cargar el mapa todavía.</p>
+    </div>
+
+    <div id="driverContent" class="driverGrid" style="display:none">
+      <div>
+        <div class="card" id="profileCard"></div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="tripsHeader">
+            <h3>Historial de viajes del conductor</h3>
+            <span id="tripsCountBadge" class="tagPill">0 VIAJES</span>
+          </div>
+          <div id="tripsList"></div>
+          <div id="selectedTripDetail"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VISTA MAPA (SOLO CUANDO SE SOLICITA VER EN MAPA / SEGUIMIENTO) -->
+<section id="mapView">
+  <div class="mapTopBar">
+    <div class="brandInline">
+      TERRITORIA <span>TRACKER</span>
+      <span class="tagPill" id="mapModuleTag">SEGUIMIENTO EN MAPA</span>
+    </div>
+    <div class="topActions">
+      <button class="btn secondary" id="toggleLayer">MAPA SATÉLITE</button>
+      <button class="btn secondary" id="btnBackToDrivers">← Volver a Conductores</button>
+      <button class="btn ghost" id="btnBackHubFromMap">⌂ Módulos</button>
+    </div>
+  </div>
+
+  <div class="mapCanvasWrap">
+    <div id="map"></div>
+    <div class="mapFloatingPill" id="mapTitle">Sin viaje seleccionado · 🟢 Inicio · 🚘 Vehículo · 🔴 Fin</div>
+  </div>
+
+  <div class="mapBottomBar" id="detail">
+    <div>
+      <h2 style="margin:0 0 3px;font-size:16px">Sin viaje seleccionado</h2>
+      <span style="color:var(--muted);font-size:12px">Elegí un viaje desde Conductores para trazar el recorrido.</span>
+    </div>
+  </div>
+</section>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const API_BASE = 'https://territoria-tracker-api.elexpreso17.workers.dev';
-
-// OpenStreetMap estándar (sin API key, amigable y nítido) + Satélite Esri
-const streetTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19,
-  attribution: '© OpenStreetMap'
-});
-const satTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-  maxZoom: 19,
-  attribution: '© Esri'
-});
-
-let isSat = false;
-const map = L.map('map', { center: [-32.9255, -68.8442], zoom: 12, layers: [streetTiles] });
-
-let routeLayer = null, eventLayer = L.layerGroup().addTo(map), startEnd = L.layerGroup().addTo(map), trips = [];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 const n = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
 const fmtMin = sec => `${Math.round(n(sec) / 60)} min`;
 
+let trips = [];
+let currentDriverId = '';
+let selectedTripIndex = 0;
+let map = null, routeLayer = null, eventLayer = null, startEnd = null, streetTiles = null, satTiles = null, isSat = false;
+
+function ensureMap() {
+  if (map) {
+    setTimeout(() => map.invalidateSize(), 120);
+    return;
+  }
+  streetTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap'
+  });
+  satTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19,
+    attribution: '© Esri'
+  });
+  map = L.map('map', { center: [-32.9255, -68.8442], zoom: 12, layers: [streetTiles] });
+  eventLayer = L.layerGroup().addTo(map);
+  startEnd = L.layerGroup().addTo(map);
+}
+
 $('toggleLayer').onclick = () => {
+  ensureMap();
   isSat = !isSat;
   if (isSat) {
     map.removeLayer(streetTiles);
@@ -649,46 +713,113 @@ function scoreClass(s) {
   return s >= 80 ? '' : s >= 60 ? 'warn' : 'bad';
 }
 
-function renderProfile(id) {
-  const total = trips.reduce((a, t) => a + n(t.distanceKm), 0);
-  const avg = trips.length ? Math.round(trips.reduce((a, t) => a + scoreTrip(t), 0) / trips.length) : 0;
-  $('profile').innerHTML = `
-    <div class="card">
-      <small style="color:var(--cyan);font-weight:800;letter-spacing:1px">CONDUCTOR</small>
-      <h2 style="margin:4px 0">${esc(id || 'Sin ID')}</h2>
-      <div class="score ${scoreClass(avg)}">${avg}/100</div>
-      <div class="grid">
-        <div class="metric"><b>${trips.length}</b><span>viajes registrados</span></div>
-        <div class="metric"><b>${total.toFixed(1)} km</b><span>distancia total</span></div>
-      </div>
-    </div>`;
-}
-
-function renderTrips() {
-  if (!trips.length) {
-    $('trips').innerHTML = '<div class="empty">No hay viajes para mostrar.</div>';
+function renderDriverView() {
+  if (!trips.length && !currentDriverId) {
+    $('emptyState').style.display = 'block';
+    $('driverContent').style.display = 'none';
     return;
   }
-  $('trips').innerHTML = trips.map((t, i) => {
+
+  $('emptyState').style.display = 'none';
+  $('driverContent').style.display = 'grid';
+
+  const totalKm = trips.reduce((a, t) => a + n(t.distanceKm), 0);
+  const avgScore = trips.length ? Math.round(trips.reduce((a, t) => a + scoreTrip(t), 0) / trips.length) : 0;
+  const totalEvents = trips.reduce((a, t) => a + (t.events || []).length, 0);
+  const totalBrakings = trips.reduce((a, t) => a + n(t.brakings), 0);
+  const totalSpeeding = trips.reduce((a, t) => a + n(t.speeding) + n(t.schoolSpeeding), 0);
+
+  $('profileCard').innerHTML = `
+    <span class="tagPill">FICHA DE CONDUCTOR</span>
+    <h2 style="margin:10px 0 2px;font-size:22px">${esc(currentDriverId || 'Sin ID')}</h2>
+    <div style="color:var(--muted);font-size:12px">Evaluación acumulada de conducción y telemetría</div>
+    <div class="scoreBig ${scoreClass(avgScore)}">${avgScore}<span style="font-size:18px;color:var(--muted)">/100</span></div>
+    <div style="color:var(--muted);font-size:12px">Índice de performance general</div>
+
+    <div class="kpiGrid">
+      <div class="kpi"><span>Viajes</span><b>${trips.length}</b></div>
+      <div class="kpi"><span>Distancia total</span><b>${totalKm.toFixed(1)} km</b></div>
+      <div class="kpi"><span>Frenadas bruscas</span><b>${totalBrakings}</b></div>
+      <div class="kpi"><span>Excesos velocidad</span><b>${totalSpeeding}</b></div>
+      <div class="kpi" style="grid-column:1/-1"><span>Eventos registrados en viajes</span><b>${totalEvents}</b></div>
+    </div>
+  `;
+
+  $('tripsCountBadge').textContent = `${trips.length} ${trips.length === 1 ? 'VIAJE' : 'VIAJES'}`;
+
+  if (!trips.length) {
+    $('tripsList').innerHTML = '<div style="color:var(--muted);padding:12px 0">Este conductor no tiene viajes registrados.</div>';
+    $('selectedTripDetail').innerHTML = '';
+    return;
+  }
+
+  $('tripsList').innerHTML = trips.map((t, i) => {
     const sc = scoreTrip(t);
+    const evCount = (t.events || []).length;
     return `
-      <div class="card trip" data-i="${i}">
-        <h3>${esc(t.tripLabel || t.tripId || `VIAJE ${String(i + 1).padStart(2, '0')}`)}</h3>
-        <small>${esc(t.startedAt || '')} · ${n(t.distanceKm).toFixed(1)} km · ${fmtMin(t.durationSec)}</small>
-        <div class="grid">
-          <div class="metric"><b style="color:${sc >= 80 ? 'var(--green)' : sc >= 60 ? 'var(--amber)' : 'var(--red)'}">${sc}/100</b><span>performance</span></div>
-          <div class="metric"><b>${(t.events || []).length}</b><span>eventos</span></div>
+      <div class="tripItem">
+        <div>
+          <h4>${esc(t.tripLabel || t.tripId || `VIAJE ${String(i + 1).padStart(2, '0')}`)}</h4>
+          <div class="tripMeta">${esc(t.origin || 'Inicio')} → ${esc(t.destination || 'Fin')} · ${esc(t.startedAt || 'Sin fecha')}</div>
+          <div class="tripStatsInline">
+            <span>📏 ${n(t.distanceKm).toFixed(1)} km</span>
+            <span>⏱️ ${fmtMin(t.durationSec)}</span>
+            <span>⚡ Media ${n(t.avgSpeedKmh).toFixed(0)} km/h</span>
+            <span>🏁 Máx ${n(t.maxSpeedKmh).toFixed(0)} km/h</span>
+            <span>⭐ Score <b>${sc}/100</b></span>
+            <span>⚠️ ${evCount} eventos</span>
+          </div>
+        </div>
+        <div class="tripActions">
+          <button class="btn secondary" onclick="inspectTrip(${i})">Ver detalle</button>
+          <button class="btn" onclick="openTripOnMap(${i})">Ver en mapa</button>
         </div>
       </div>`;
   }).join('');
-  document.querySelectorAll('.trip').forEach(el => el.onclick = () => selectTrip(Number(el.dataset.i)));
+
+  inspectTrip(selectedTripIndex);
 }
 
-function selectTrip(i) {
-  document.querySelectorAll('.trip').forEach((e, j) => e.classList.toggle('active', i === j));
-  const t = trips[i];
-  const pts = (t.points || []).map(p => [n(p.lat), n(p.lon)]).filter(p => p[0] && p[1]);
+function inspectTrip(i) {
+  selectedTripIndex = Math.max(0, Math.min(i, trips.length - 1));
+  const t = trips[selectedTripIndex];
+  if (!t) return;
+  const evs = t.events || [];
 
+  $('selectedTripDetail').innerHTML = `
+    <div class="detailBox">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <div>
+          <span class="tagPill">DETALLE DEL VIAJE</span>
+          <h4 style="margin:6px 0 2px;font-size:16px">${esc(t.tripLabel || t.tripId || 'Viaje')}</h4>
+          <div style="color:var(--muted);font-size:12px">${esc(t.origin || 'Inicio')} → ${esc(t.destination || 'Fin')}</div>
+        </div>
+        <button class="btn" onclick="openTripOnMap(${selectedTripIndex})">Abrir recorrido en mapa →</button>
+      </div>
+
+      ${evs.length ? `
+        <div style="margin-top:12px;font-size:12px;font-weight:800;color:var(--cyan)">EVENTOS REGISTRADOS (${evs.length})</div>
+        ${evs.map(e => `
+          <div class="eventRow">
+            <div>
+              <span class="eventTag" style="background:${eventColor(e.type)}">${esc(e.type)}</span>
+              <div style="color:var(--muted);margin-top:4px">${esc(e.detail || 'Registro en ruta')}</div>
+            </div>
+            <div style="text-align:right">
+              <b>${n(e.speedKmh).toFixed(0)} km/h</b>
+              <div style="color:var(--muted);font-size:11px">${esc(e.time || '')}</div>
+            </div>
+          </div>`).join('')}
+      ` : `<div style="color:var(--muted);font-size:12px;margin-top:12px">Sin eventos críticos registrados en este viaje.</div>`}
+    </div>`;
+}
+
+function drawTripOnMap(i) {
+  ensureMap();
+  const t = trips[i];
+  if (!t) return;
+
+  const pts = (t.points || []).map(p => [n(p.lat), n(p.lon)]).filter(p => p[0] && p[1]);
   if (routeLayer) map.removeLayer(routeLayer);
   eventLayer.clearLayers();
   startEnd.clearLayers();
@@ -697,20 +828,17 @@ function selectTrip(i) {
     routeLayer = L.polyline(pts, { color: '#16a34a', weight: 6, opacity: 0.92 }).addTo(map);
     map.fitBounds(routeLayer.getBounds(), { padding: [40, 40] });
 
-    // Inicio
     L.circleMarker(pts[0], { radius: 8, color: '#fff', weight: 2, fillColor: '#22c55e', fillOpacity: 1 })
       .bindPopup('<b>Inicio de viaje</b>').addTo(startEnd);
 
-    // Autito / posición del vehículo en el último punto del recorrido
-    const lastPt = pts.at(-1);
-    L.marker(lastPt, {
+    L.marker(pts.at(-1), {
       icon: L.divIcon({
         className: '',
         html: `<div class="car-marker">🚘</div>`,
         iconSize: [36, 36],
         iconAnchor: [18, 18]
       })
-    }).bindPopup(`<b>Vehículo · ${esc(t.tripLabel || t.tripId || 'En ruta')}</b><br>Última posición registrada`).addTo(startEnd);
+    }).bindPopup(`<b>Vehículo · ${esc(t.tripLabel || t.tripId || 'En ruta')}</b>`).addTo(startEnd);
   }
 
   const evs = t.events || [];
@@ -727,33 +855,11 @@ function selectTrip(i) {
     }).bindPopup(`<b>${esc(e.type)}</b><br>${esc(e.detail || '')}<br>${n(e.speedKmh).toFixed(0)} km/h · ${esc(e.time || '')}`).addTo(eventLayer);
   });
 
-  if (evs.length) {
-    $('tripEventsBox').innerHTML = `
-      <div class="card">
-        <small style="color:var(--cyan);font-weight:800;letter-spacing:1px">EVENTOS DEL RECORRIDO (${evs.length})</small>
-        <div class="eventList">
-          ${evs.map(e => `
-            <div class="eventRow" onclick="map.setView([${n(e.lat)}, ${n(e.lon)}], 16)">
-              <div>
-                <span class="eventTag" style="background:${eventColor(e.type)}">${esc(e.type)}</span>
-                <div style="color:var(--muted);margin-top:3px">${esc(e.detail || 'Registro en ruta')}</div>
-              </div>
-              <div style="text-align:right">
-                <b>${n(e.speedKmh).toFixed(0)} km/h</b>
-                <div style="color:var(--muted);font-size:11px">${esc(e.time || '')}</div>
-              </div>
-            </div>`).join('')}
-        </div>
-      </div>`;
-  } else {
-    $('tripEventsBox').innerHTML = '';
-  }
-
-  $('mapTitle').textContent = `${t.tripLabel || t.tripId || 'Viaje'} · Score ${scoreTrip(t)}/100`;
+  $('mapTitle').textContent = `${t.tripLabel || t.tripId || 'Viaje'} · Score ${scoreTrip(t)}/100 · 🟢 Inicio · 🚘 Vehículo · 🔴 Fin`;
   $('detail').innerHTML = `
     <div>
-      <h2>${esc(t.tripLabel || t.tripId || 'Viaje')}</h2>
-      <span class="sub">${esc(t.origin || 'Inicio')} → ${esc(t.destination || 'Fin')}</span>
+      <h2 style="margin:0 0 2px;font-size:16px">${esc(t.tripLabel || t.tripId || 'Viaje')}</h2>
+      <span style="color:var(--muted);font-size:12px">${esc(t.origin || 'Inicio')} → ${esc(t.destination || 'Fin')}</span>
     </div>
     ${[
       ['Distancia', n(t.distanceKm).toFixed(1) + ' km'],
@@ -761,32 +867,38 @@ function selectTrip(i) {
       ['Vel. Media', n(t.avgSpeedKmh).toFixed(0) + ' km/h'],
       ['Vel. Máxima', n(t.maxSpeedKmh).toFixed(0) + ' km/h'],
       ['Eventos', evs.length]
-    ].map(x => `<div class="metric"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}`;
+    ].map(x => `<div class="kpi" style="margin:0;padding:8px 10px"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}`;
+}
+
+function openTripOnMap(i) {
+  selectedTripIndex = i;
+  showMapView('RECORRIDO EN MAPA');
+  drawTripOnMap(i);
 }
 
 function loadData(data) {
   const driver = data.driver || {};
+  currentDriverId = driver.driverId || data.driverId || $('driverId').value.trim() || 'Conductor';
   trips = Array.isArray(data.trips) ? data.trips : (data.trip ? [data.trip] : []);
-  renderProfile(driver.driverId || data.driverId || $('driverId').value);
-  renderTrips();
-  if (trips.length) selectTrip(0);
-  $('status').textContent = `${trips.length} viaje(s) cargado(s) correctamente.`;
+  selectedTripIndex = 0;
+  renderDriverView();
+  $('status').textContent = `${trips.length} viaje(s) cargado(s) para ${currentDriverId}.`;
 }
 
 async function buscar() {
   const id = $('driverId').value.trim();
   if (!id) {
-    $('status').textContent = 'Escribí un ID de conductor.';
+    $('status').textContent = 'Escribí un ID de conductor antes de buscar.';
     return;
   }
-  $('status').textContent = 'Consultando telemetría...';
+  $('status').textContent = `Buscando conductor ${id}...`;
   try {
     const r = await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(id)}/trips`);
     const data = await r.json();
     if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
     loadData(data);
   } catch (e) {
-    $('status').textContent = `Error: ${e.message}`;
+    $('status').textContent = `Error al consultar API: ${e.message}`;
   }
 }
 
@@ -801,28 +913,57 @@ $('fileInput').onchange = async e => {
   }
 };
 
-const cover = $('cover'), hub = $('hub'), trackerApp = $('trackerApp');
+/* Navegación entre vistas */
+function hideAll() {
+  $('cover').style.display = 'none';
+  $('hub').style.display = 'none';
+  $('driversView').style.display = 'none';
+  $('mapView').style.display = 'none';
+}
 
 function showHub() {
-  cover.style.display = 'none';
-  trackerApp.style.display = 'none';
-  hub.style.display = 'block';
+  hideAll();
+  $('hub').style.display = 'block';
   window.scrollTo(0, 0);
 }
 
-function showTracker(modName = 'GENERAL') {
-  cover.style.display = 'none';
-  hub.style.display = 'none';
-  trackerApp.style.display = 'block';
-  $('activeModuleTag').textContent = modName;
-  setTimeout(() => map.invalidateSize(), 120);
+function showDriversView(tag = 'NODO · CONDUCTORES') {
+  hideAll();
+  $('driversView').style.display = 'block';
+  $('driversSubTag').textContent = tag;
+  renderDriverView();
+  window.scrollTo(0, 0);
+}
+
+function showMapView(tag = 'SEGUIMIENTO EN MAPA') {
+  hideAll();
+  $('mapView').style.display = 'grid';
+  $('mapModuleTag').textContent = tag;
+  ensureMap();
+  if (trips.length) drawTripOnMap(selectedTripIndex);
 }
 
 $('goHub').onclick = showHub;
-$('backCover').onclick = () => { hub.style.display = 'none'; cover.style.display = 'grid'; };
-$('trackerHome').onclick = showHub;
-document.querySelectorAll('[data-module]').forEach(b => {
-  b.onclick = () => showTracker(b.dataset.module);
+$('backCover').onclick = () => { hideAll(); $('cover').style.display = 'grid'; };
+$('btnBackHubFromDrivers').onclick = showHub;
+$('btnBackHubFromMap').onclick = showHub;
+$('btnBackToDrivers').onclick = () => showDriversView('NODO · CONDUCTORES');
+
+$('openDriversModule').onclick = () => showDriversView('NODO · CONDUCTORES');
+$('openPerfModule').onclick = () => showDriversView('NODO · PERFORMANCE');
+$('openEventsModule').onclick = () => showDriversView('NODO · EVENTOS');
+$('openStatsModule').onclick = () => showDriversView('NODO · ESTADÍSTICAS');
+
+$('btnOpenMapFromDrivers').onclick = () => {
+  if (!trips.length) {
+    $('status').textContent = 'Primero buscá un conductor o importá un JSON con viajes para ver en el mapa.';
+    return;
+  }
+  showMapView('RECORRIDO EN MAPA');
+};
+
+document.querySelectorAll('[data-go-map]').forEach(btn => {
+  btn.onclick = () => showMapView(btn.dataset.goMap);
 });
 </script>
 </body>
