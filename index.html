@@ -1274,6 +1274,15 @@ async function pollLiveVehicle(vehicleId = 'FLOTA-01') {
   const vehTextFallback = resolveVehicleLabel({ vehicleId: unitKey });
 
   try {
+    const endedMeta = getEndedLiveMeta(unitKey);
+    if (endedMeta) {
+      if (state.route && map) { map.removeLayer(state.route); state.route = null; }
+      if (state.marker && map) { map.removeLayer(state.marker); state.marker = null; }
+      state.points = [];
+      state.lastPt = null;
+      state.data = { unitKey, unit, available: false, status: 'FINALIZADO' };
+      return state.data;
+    }
     const r = await fetch(`${API_BASE}/api/trips/live?vehicleId=${encodeURIComponent(unitKey)}`);
     if (!r.ok) return;
     const d = await r.json();
@@ -2321,6 +2330,10 @@ async function pollLiveVehicle(vehicleId) {
     const stUpper = String(d?.status || d?.state || '').toUpperCase();
     const finished = !d || d.active === false || d.ended === true || ['FINALIZADO','FINISHED','ENDED','CLOSED'].includes(stUpper);
     if (finished || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+      if (state.route && map) { map.removeLayer(state.route); state.route = null; }
+      if (state.marker && map) { map.removeLayer(state.marker); state.marker = null; }
+      state.points = [];
+      state.lastPt = null;
       state.data = { unitKey, unit, available: false, status: finished ? 'FINALIZADO' : 'SIN GPS', raw: d };
       return state.data;
     }
