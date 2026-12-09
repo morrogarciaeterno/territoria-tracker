@@ -476,20 +476,25 @@
       font-size: 13px;
     }
 
-    .eventToast {
+    .eventCardBox {
       position: absolute;
       z-index: 550;
       top: 62px;
       left: 54px;
-      background: rgba(239, 68, 68, 0.95);
-      color: #fff;
-      border: 1px solid #fff;
-      padding: 8px 14px;
-      border-radius: 10px;
-      font-weight: 800;
-      font-size: 12px;
+      width: min(360px, calc(100% - 76px));
+      background: rgba(24, 42, 69, 0.96);
+      border: 1px solid var(--cyan);
+      border-radius: 12px;
+      padding: 12px 14px;
       display: none;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(8px);
+    }
+    .eventCardHeader {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
 
     .playbackBar {
@@ -721,7 +726,16 @@
   <div class="mapCanvasWrap">
     <div id="map"></div>
     <div class="mapFloatingPill" id="mapTitle">Sin viaje seleccionado · 🟢 Inicio · 🚘 Vehículo · 🔴 Fin</div>
-    <div class="eventToast" id="eventToast"></div>
+
+    <div class="eventCardBox" id="eventCardBox">
+      <div class="eventCardHeader">
+        <span class="eventTag" id="evCardBadge">EVENTO</span>
+        <span id="evCardTime" style="color:var(--muted);font-size:11px"></span>
+      </div>
+      <div id="evCardTitle" style="font-weight:800;font-size:13px;margin-top:6px"></div>
+      <div id="evCardDesc" style="color:var(--muted);font-size:12px;margin-top:3px"></div>
+      <div id="evCardMeta" style="color:var(--cyan);font-weight:700;font-size:11px;margin-top:6px"></div>
+    </div>
 
     <div class="playbackBar" id="playbackBar" style="display:none">
       <button class="playBtn" id="btnPlayPause">▶ Reproducir</button>
@@ -764,6 +778,13 @@ let animFloatPos = 0;
 let animSpeed = 0.5;
 let carMarker = null;
 let lastFrameTs = null;
+
+/* Pausa en eventos y geocodificación inversa */
+let holdTimer = null;
+let isHoldingAtEvent = false;
+let triggeredEventKeys = new Set();
+let eventMarkersByKey = new Map();
+const addressCache = new Map();
 
 function ensureMap() {
   if (map) {
@@ -809,6 +830,39 @@ function scoreTrip(t) {
 
 function scoreClass(s) {
   return s >= 80 ? '' : s >= 60 ? 'warn' : 'bad';
+}
+
+async function getExactAddress(lat, lon) {
+  const latitude = Number(lat);
+  const longitude = Number(lon);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+    return 'Coordenadas no disponibles';
+  }
+
+  const key = `${latitude.toFixed(6)},${longitude.toFixed(6)}`;
+  if (addressCache.has(key)) {
+    return addressCache.get(key);
+  }
+
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(latitude)}&lon=${encodeURIComponent(longitude)}&addressdetails=1`;
+    const res = await fetch(url, { headers: { 'Accept-Language': 'es' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    const a = data.address || {};
+    const road = a.road || a.pedestrian || a.path || a.cycleway || '';
+    const houseNumber = a.house_number ? ` ${a.house_number}` : '';
+    const suburb = a.suburb || a.neighbourhood || a.city_district || '';
+    const city = a.city || a.town || a.village || a.municipality || '';
+    const state = a.state || '';
+
+    const formatted = [road ? `${road}${houseNumber}` : '', suburb, city, state].filter(Boolean).join(', ') || (data.display_name || key);
+    addressCache.set(key, formatted);
+    return formatted;
+  } catch {
+    return `Lat ${latitude.toFixed(5)}, Lon ${longitude.toFixed(5)}`;
+  }
 }
 
 /* ================= CONDUCTORES ================= */
@@ -926,14 +980,19 @@ function focusEventOnMap(tripIdx, eventIdx) {
   showMapView(`EVENTO · ${ev.type}`);
   drawTripOnMap(tripIdx, false);
 
-  setTimeout(() => {
+  setTimeout(async () => {
     if (!map || !pendingFocusEvent) return;
     const latLng = [n(pendingFocusEvent.lat), n(pendingFocusEvent.lon)];
     map.setView(latLng, 17, { animate: true });
+    showEventDescription(pendingFocusEvent);
 
+    const address = await getExactAddress(pendingFocusEvent.lat, pendingFocusEvent.lon);
     eventLayer.eachLayer(layer => {
       const ll = layer.getLatLng && layer.getLatLng();
       if (ll && Math.abs(ll.lat - latLng[0]) < 0.00001 && Math.abs(ll.lng - latLng[1]) < 0.00001) {
+        layer.setPopupContent(
+          `<b>${esc(pendingFocusEvent.type)}</b><br>${esc(pendingFocusEvent.detail || '')}<br><b>📍 ${esc(address)}</b><br>${n(pendingFocusEvent.speedKmh).toFixed(0)} km/h · ${esc(pendingFocusEvent.time || '')}`
+        );
         layer.openPopup();
       }
     });
@@ -942,15 +1001,82 @@ function focusEventOnMap(tripIdx, eventIdx) {
 }
 
 /* ================= PLAYBACK ANIMACIÓN EN MAPA ================= */
+function getEventKey(ev, idx = 0) {
+  return `${idx}_${ev.type || 'EV'}_${n(ev.lat).toFixed(5)}_${n(ev.lon).toFixed(5)}_${ev.time || ''}`;
+}
+
+function clearEventHold() {
+  isHoldingAtEvent = false;
+  if (holdTimer) {
+    clearTimeout(holdTimer);
+    holdTimer = null;
+  }
+}
+
+function hideEventDescription() {
+  const box = $('eventCardBox');
+  if (box) box.style.display = 'none';
+}
+
+async function showEventDescription(ev) {
+  const box = $('eventCardBox');
+  if (!box || !ev) return;
+
+  box.style.display = 'block';
+  box.style.borderColor = eventColor(ev.type);
+  $('evCardBadge').textContent = ev.type || 'EVENTO';
+  $('evCardBadge').style.background = eventColor(ev.type);
+  $('evCardTime').textContent = ev.time ? `Hora: ${ev.time}` : '';
+  $('evCardTitle').textContent = ev.detail || 'Infracción o maniobra detectada en ruta';
+  $('evCardDesc').textContent = 'Buscando dirección exacta...';
+  $('evCardMeta').textContent = `Velocidad: ${n(ev.speedKmh).toFixed(0)} km/h · Pausa en evento`;
+
+  const address = await getExactAddress(ev.lat, ev.lon);
+  if (box.style.display !== 'none') {
+    $('evCardDesc').textContent = `📍 ${address}`;
+  }
+}
+
 function stopAnimation() {
   isPlaying = false;
   lastFrameTs = null;
+  clearEventHold();
   if (animReq) {
     cancelAnimationFrame(animReq);
     animReq = null;
   }
   const btn = $('btnPlayPause');
   if (btn) btn.textContent = '▶ Reproducir';
+}
+
+function pauseAtEvent(ev, key) {
+  triggeredEventKeys.add(key);
+  isHoldingAtEvent = true;
+  lastFrameTs = null;
+
+  showEventDescription(ev);
+
+  const marker = eventMarkersByKey.get(key);
+  if (marker && marker.openPopup) {
+    getExactAddress(ev.lat, ev.lon).then(address => {
+      marker.setPopupContent(
+        `<b>${esc(ev.type)}</b><br>${esc(ev.detail || '')}<br><b>📍 ${esc(address)}</b><br>${n(ev.speedKmh).toFixed(0)} km/h · ${esc(ev.time || '')}`
+      );
+      marker.openPopup();
+    });
+  }
+
+  holdTimer = setTimeout(() => {
+    isHoldingAtEvent = false;
+    hideEventDescription();
+    if (marker && marker.closePopup) {
+      marker.closePopup();
+    }
+    if (isPlaying) {
+      lastFrameTs = null;
+      animReq = requestAnimationFrame(stepLoop);
+    }
+  }, 3200);
 }
 
 function renderAtFloatPos(pos) {
@@ -966,9 +1092,10 @@ function renderAtFloatPos(pos) {
 
   const p0 = animPts[i0];
   const p1 = animPts[i1];
-  const interpLat = p0[0] + (p1[0] - p0[0]) * frac;
-  const interpLng = p0[1] + (p1[1] - p0[1]) * frac;
-  const currentLatLng = [interpLat, interpLng];
+  const currentLatLng = [
+    p0[0] + (p1[0] - p0[0]) * frac,
+    p0[1] + (p1[1] - p0[1]) * frac
+  ];
 
   carMarker.setLatLng(currentLatLng);
 
@@ -983,23 +1110,23 @@ function renderAtFloatPos(pos) {
   const tm = rawPt.time ? ` · ${rawPt.time}` : '';
   $('playTelemetry').textContent = `${pct}% ${spd ? '· ' + spd : ''}${tm}`;
 
-  const nearEv = animEvents.find(e => {
-    if (!n(e.lat) || !n(e.lon)) return false;
-    return map.distance(currentLatLng, [n(e.lat), n(e.lon)]) < 45;
-  });
+  if (isPlaying && !isHoldingAtEvent) {
+    const evIdx = animEvents.findIndex((e, idx) => {
+      if (!n(e.lat) || !n(e.lon)) return false;
+      const key = getEventKey(e, idx);
+      if (triggeredEventKeys.has(key)) return false;
+      return map.distance(currentLatLng, [n(e.lat), n(e.lon)]) < 55;
+    });
 
-  const toast = $('eventToast');
-  if (nearEv) {
-    toast.style.display = 'block';
-    toast.style.background = eventColor(nearEv.type);
-    toast.textContent = `⚠️ ${nearEv.type}: ${nearEv.detail || ''} (${n(nearEv.speedKmh).toFixed(0)} km/h)`;
-  } else {
-    toast.style.display = 'none';
+    if (evIdx !== -1) {
+      const ev = animEvents[evIdx];
+      pauseAtEvent(ev, getEventKey(ev, evIdx));
+    }
   }
 }
 
 function stepLoop(ts) {
-  if (!isPlaying) return;
+  if (!isPlaying || isHoldingAtEvent) return;
   if (!lastFrameTs) lastFrameTs = ts;
   const dtSec = (ts - lastFrameTs) / 1000;
   lastFrameTs = ts;
@@ -1014,7 +1141,9 @@ function stepLoop(ts) {
   }
 
   renderAtFloatPos(nextPos);
-  animReq = requestAnimationFrame(stepLoop);
+  if (!isHoldingAtEvent && isPlaying) {
+    animReq = requestAnimationFrame(stepLoop);
+  }
 }
 
 function togglePlay() {
@@ -1024,6 +1153,8 @@ function togglePlay() {
     return;
   }
   if (animFloatPos >= animPts.length - 1) {
+    triggeredEventKeys.clear();
+    hideEventDescription();
     renderAtFloatPos(0);
   }
   isPlaying = true;
@@ -1035,6 +1166,8 @@ function togglePlay() {
 $('btnPlayPause').onclick = togglePlay;
 $('btnRestart').onclick = () => {
   stopAnimation();
+  triggeredEventKeys.clear();
+  hideEventDescription();
   renderAtFloatPos(0);
 };
 $('playSlider').oninput = e => {
@@ -1062,6 +1195,9 @@ function drawTripOnMap(i, fitBounds = true) {
   if (baseRouteLayer) map.removeLayer(baseRouteLayer);
   eventLayer.clearLayers();
   startEnd.clearLayers();
+  eventMarkersByKey.clear();
+  triggeredEventKeys.clear();
+  hideEventDescription();
   carMarker = null;
 
   if (animPts.length > 1) {
@@ -1091,22 +1227,32 @@ function drawTripOnMap(i, fitBounds = true) {
     $('playSlider').value = animPts.length - 1;
     animFloatPos = animPts.length - 1;
     $('playTelemetry').textContent = `100% · Listo`;
-    $('eventToast').style.display = 'none';
   } else {
     $('playbackBar').style.display = 'none';
   }
 
-  animEvents.forEach(e => {
+  animEvents.forEach((e, idx) => {
     if (!n(e.lat) || !n(e.lon)) return;
     const c = eventColor(e.type);
-    L.marker([e.lat, e.lon], {
+    const key = getEventKey(e, idx);
+    const marker = L.marker([e.lat, e.lon], {
       icon: L.divIcon({
         className: '',
         html: `<div class="event-icon" style="background:${c}">${esc(e.icon || '!')}</div>`,
         iconSize: [28, 28],
         iconAnchor: [14, 14]
       })
-    }).bindPopup(`<b>${esc(e.type)}</b><br>${esc(e.detail || '')}<br>${n(e.speedKmh).toFixed(0)} km/h · ${esc(e.time || '')}`).addTo(eventLayer);
+    }).bindPopup(`<b>${esc(e.type)}</b><br>${esc(e.detail || '')}<br>${n(e.speedKmh).toFixed(0)} km/h · ${esc(e.time || '')}`);
+
+    marker.on('click', async () => {
+      const address = await getExactAddress(e.lat, e.lon);
+      marker.setPopupContent(
+        `<b>${esc(e.type)}</b><br>${esc(e.detail || '')}<br><b>📍 ${esc(address)}</b><br>${n(e.speedKmh).toFixed(0)} km/h · ${esc(e.time || '')}`
+      );
+    });
+
+    marker.addTo(eventLayer);
+    eventMarkersByKey.set(key, marker);
   });
 
   $('mapTitle').textContent = `${t.tripLabel || t.tripId || 'Viaje'} · Score ${scoreTrip(t)}/100 · 🟢 Inicio · 🚘 Vehículo · 🔴 Fin`;
