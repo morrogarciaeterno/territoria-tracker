@@ -408,7 +408,7 @@
       border-radius: 13px;
       padding: 14px 16px;
       display: grid;
-      grid-template-columns: 1fr auto auto auto;
+      grid-template-columns: 1fr auto auto;
       gap: 10px;
       align-items: center;
     }
@@ -548,70 +548,6 @@
       color: #fff;
       display: inline-block;
     }
-
-    /* ================= MODAL TECLADO PIN CELULAR ================= */
-    .pinOverlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 9500;
-      background: rgba(12, 10, 9, 0.86);
-      backdrop-filter: blur(5px);
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-    }
-    .pinCard {
-      width: 100%;
-      max-width: 330px;
-      background: var(--bg-soft);
-      border: 1px solid var(--accent);
-      border-radius: 16px;
-      padding: 18px;
-      text-align: center;
-    }
-    .pinSelect, .pinOriginInput {
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 12px;
-      margin-top: 7px;
-      outline: none;
-    }
-    .pinSelect:focus, .pinOriginInput:focus { border-color: var(--accent); }
-    .pinDisplay {
-      width: 100%;
-      text-align: center;
-      font-size: 20px;
-      letter-spacing: 10px;
-      padding: 9px;
-      border-radius: 9px;
-      border: 1px solid var(--line);
-      background: var(--bg);
-      color: var(--accent-bright);
-      margin: 8px 0;
-      outline: none;
-    }
-    .pinKeypad {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-    .pinKeyBtn {
-      padding: 10px;
-      border-radius: 9px;
-      border: 1px solid var(--line);
-      background: var(--panel);
-      color: var(--text);
-      font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .pinKeyBtn:active { background: var(--accent); color: #1c1206; }
 
     /* ================= VISTA MAPA Y PLAYBACK ================= */
     #mapView {
@@ -827,7 +763,7 @@
   <div class="hubGrid">
     <button class="hubBtn" id="openDriversModule">
       <span class="hubIcon">🧑‍✈️</span>
-      <div><b>CONDUCTORES</b><small>ABM de choferes, PIN y viajes</small></div>
+      <div><b>CONDUCTORES</b><small>ABM de choferes y viajes</small></div>
     </button>
     <button class="hubBtn" id="openFleetModule">
       <span class="hubIcon">🚙</span>
@@ -865,7 +801,6 @@
       <span class="tagPill" id="driversSubTag">NODO · CONDUCTORES</span>
     </div>
     <div class="topActions">
-      <button class="btn green" id="btnStartTripTop">▶ Iniciar Viaje (PIN)</button>
       <button class="btn secondary" id="btnGoFleetFromDrivers">🚙 Ir a Flota</button>
       <button class="btn secondary" id="btnGoStatsFromDrivers">📊 Ranking Mensual</button>
       <button class="btn secondary" id="btnOpenMapFromDrivers">🗺️ Ver viaje en mapa</button>
@@ -928,7 +863,6 @@
     <div class="searchPanel">
       <input id="driverId" placeholder="Buscar conductor por ID (ej. 27740505) o nombre...">
       <button class="btn" id="buscar">BUSCAR VIAJES</button>
-      <button class="btn green" id="btnStartTripSearch">▶ INICIAR VIAJE</button>
       <button class="btn secondary" id="importar">IMPORTAR JSON</button>
       <input id="fileInput" type="file" accept="application/json" hidden>
     </div>
@@ -972,7 +906,6 @@
       <span class="tagPill">NODO · FLOTA</span>
     </div>
     <div class="topActions">
-      <button class="btn green" id="btnStartTripFromFleet">▶ Iniciar Viaje (PIN)</button>
       <button class="btn secondary" id="btnGoDriversFromFleet">🧑‍✈️ Ir a Conductores</button>
       <button class="btn ghost" id="btnBackHubFromFleet">⌂ Módulos</button>
     </div>
@@ -1093,28 +1026,6 @@
   </div>
 </section>
 
-<!-- MODAL TECLADO PIN -->
-<div id="pinModal" class="pinOverlay">
-  <div class="pinCard">
-    <span class="tagPill">INICIO DE VIAJE · VALIDACIÓN PIN</span>
-    <h3 id="pinModalTitle" style="margin:8px 0 2px;font-size:15px">Ingresá tu PIN</h3>
-    <div id="pinModalSub" style="font-size:11px;color:var(--muted)">Seleccioná conductor, unidad e ingresá tu PIN</div>
-
-    <select id="pinDriverSelect" class="pinSelect"></select>
-    <select id="pinUnitSelect" class="pinSelect"></select>
-    <input id="pinOriginInput" class="pinOriginInput" placeholder="Origen / Punto de partida (opcional)">
-    <input id="pinInputDisplay" class="pinDisplay" type="password" inputmode="numeric" maxlength="6" readonly placeholder="••••">
-
-    <div id="pinKeypad" class="pinKeypad"></div>
-
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-      <button id="pinCancel" type="button" class="btn secondary">Cancelar</button>
-      <button id="pinConfirm" type="button" class="btn green">Iniciar Viaje</button>
-    </div>
-    <div id="pinError" style="margin-top:8px;font-size:11px;color:var(--red);min-height:15px;font-weight:700"></div>
-  </div>
-</div>
-
 <!-- VISTA MAPA Y PLAYBACK -->
 <section id="mapView">
   <div class="mapTopBar">
@@ -1191,6 +1102,7 @@ let liveCarMarker = null;
 let liveRouteLine = null;
 let lastLivePt = null;
 let wasLiveMoving = false;
+let liveEndedManually = false;
 
 let animReq = null, isPlaying = false, animPts = [], animRawPts = [], animEvents = [], animFloatPos = 0, animSpeed = 0.5, carMarker = null, lastFrameTs = null;
 let holdTimer = null, isHoldingAtEvent = false, triggeredEventKeys = new Set(), eventMarkersByKey = new Map();
@@ -1291,16 +1203,8 @@ function playMoveBeep() {
 
 function setMoveBanner(isMoving, vehText, spd, timeStr) {
   const banner = $('moveAlertBanner');
-  const txt = $('moveAlertText');
-  if (!banner || !txt) return;
-  banner.style.display = 'flex';
-  if (isMoving) {
-    banner.classList.remove('stopped');
-    txt.textContent = `VEHÍCULO EN MOVIMIENTO · ${vehText} · ${spd} km/h (${timeStr || ''})`;
-  } else {
-    banner.classList.add('stopped');
-    txt.textContent = `VEHÍCULO DETENIDO · ${vehText} · ${spd} km/h (${timeStr || ''})`;
-  }
+  if (!banner) return;
+  banner.style.display = 'none';
 }
 
 function stopLivePolling() {
@@ -1312,7 +1216,28 @@ function stopLivePolling() {
   if (banner) banner.style.display = 'none';
 }
 
+function clearLiveMapObjects() {
+  stopLivePolling();
+  if (liveRouteLine && map) { map.removeLayer(liveRouteLine); liveRouteLine = null; }
+  if (liveCarMarker && map) { map.removeLayer(liveCarMarker); liveCarMarker = null; }
+  liveTrackPts = [];
+  lastLivePt = null;
+  wasLiveMoving = false;
+}
+
+function renderFinishedTripView(vehText = 'FLOTA-01', drvText = 'Conductor', lastTime = '') {
+  clearLiveMapObjects();
+  $('mapTitle').textContent = `VIAJE FINALIZADO · ${vehText}${drvText ? ' · ' + drvText : ''}${lastTime ? ' (' + lastTime + ')' : ''}`;
+  $('detail').innerHTML = `
+    <div>
+      <h2 style="margin:0 0 2px;font-size:13px">VIAJE FINALIZADO · <span style="color:var(--accent-bright)">${esc(vehText)}</span></h2>
+      <span style="color:var(--muted);font-size:11px">👤 ${esc(drvText)}${lastTime ? ' · Cierre: ' + esc(lastTime) : ' · Seguimiento detenido'}</span>
+    </div>
+    <div class="kpi" style="margin:0;padding:6px 8px"><span>Estado</span><b>FINALIZADO</b></div>`;
+}
+
 async function pollLiveVehicle(vehicleId = 'FLOTA-01') {
+  if (liveEndedManually) return;
   ensureMap();
   const drvTextFallback = resolveDriverLabel(currentDriverId);
   const vehTextFallback = resolveVehicleLabel({ vehicleId });
@@ -1321,12 +1246,20 @@ async function pollLiveVehicle(vehicleId = 'FLOTA-01') {
     const r = await fetch(`${API_BASE}/api/trips/live?vehicleId=${encodeURIComponent(vehicleId)}`);
     if (!r.ok) return;
     const d = await r.json();
-    if (!d || !Number.isFinite(Number(d.lat)) || !Number.isFinite(Number(d.lon))) {
+
+    const stUpper = String(d?.status || d?.state || '').toUpperCase();
+    const isFinished = !d || d.active === false || d.ended === true || stUpper === 'FINALIZADO' || stUpper === 'FINISHED' || stUpper === 'ENDED' || stUpper === 'CLOSED';
+    if (isFinished) {
+      renderFinishedTripView(vehTextFallback, drvTextFallback, d?.time || '');
+      return;
+    }
+
+    if (!Number.isFinite(Number(d.lat)) || !Number.isFinite(Number(d.lon))) {
       $('mapTitle').textContent = `EN VIVO · Esperando señal GPS de ${vehTextFallback}`;
       $('detail').innerHTML = `
         <div>
           <h2 style="margin:0 0 2px;font-size:13px">SEGUIMIENTO EN VIVO · <span style="color:var(--accent-bright)">${esc(vehTextFallback)}</span></h2>
-          <span style="color:var(--muted);font-size:11px">👤 ${esc(drvTextFallback)} · Iniciá un viaje con PIN en la app para ver movimiento en vivo.</span>
+          <span style="color:var(--muted);font-size:11px">👤 ${esc(drvTextFallback)} · Esperando transmisión GPS en vivo.</span>
         </div>`;
       return;
     }
@@ -1368,7 +1301,6 @@ async function pollLiveVehicle(vehicleId = 'FLOTA-01') {
     liveCarMarker.bindPopup(`<b>${estadoTxt} · ${esc(vehText)}</b><br>👤 ${esc(drvText)}<br>⚡ ${spd} km/h · ${esc(d.time || '')}`);
     map.panTo(pt, { animate: true });
 
-    setMoveBanner(isMovingNow, vehText, spd, d.time || '');
     $('mapTitle').textContent = `${estadoTxt} · ${vehText} · ${drvText} · ${spd} km/h (${d.time || ''})`;
     $('detail').innerHTML = `
       <div>
@@ -1381,6 +1313,7 @@ async function pollLiveVehicle(vehicleId = 'FLOTA-01') {
 }
 
 function startLivePolling(vehicleId = 'FLOTA-01') {
+  liveEndedManually = false;
   stopLivePolling();
   liveTrackPts = [];
   lastLivePt = null;
@@ -1527,7 +1460,6 @@ function renderDriversTable() {
         <td onclick="event.stopPropagation()">
           <div style="display:flex;flex-wrap:wrap;gap:5px">
             <button type="button" class="btn secondary sm" onclick="queryTripsFor('${esc(d.driverId)}')">Viajes</button>
-            <button type="button" class="btn green sm" onclick="openPinModal('${esc(d.driverId)}')">▶ PIN</button>
             <button type="button" class="btn amber sm" onclick="openDriverMod('${esc(d.driverId)}')">Modificar</button>
             <button type="button" class="btn red sm" onclick="deleteDriverRow('${esc(d.driverId)}')">Baja</button>
           </div>
@@ -1650,7 +1582,6 @@ function renderFleetTable() {
         <td><span class="badgeState ${stClass}">${esc(u.status)}</span></td>
         <td onclick="event.stopPropagation()">
           <div style="display:flex;flex-wrap:wrap;gap:5px">
-            <button type="button" class="btn green sm" onclick="openPinModal('${esc(u.assignedDriverId || '')}', '${esc(u.unitId)}')">▶ Viaje</button>
             <button type="button" class="btn amber sm" onclick="openFleetMod('${esc(u.unitId)}')">Modificar</button>
             <button type="button" class="btn red sm" onclick="deleteFleetRow('${esc(u.unitId)}')">Baja</button>
           </div>
@@ -1744,90 +1675,32 @@ $('fleetCrudForm').onsubmit = async (e) => {
   } catch (err) { $('fleetCrudMsg').textContent = `Error al guardar: ${err.message}`; }
 };
 
-/* ================= MODAL PIN ================= */
-const keypad = $('pinKeypad');
-const pinDisplay = $('pinInputDisplay');
-['1','2','3','4','5','6','7','8','9','⌫','0','CLR'].forEach(key => {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'pinKeyBtn';
-  b.textContent = key;
-  b.onclick = () => {
-    $('pinError').textContent = '';
-    if (key === 'CLR') pinDisplay.value = '';
-    else if (key === '⌫') pinDisplay.value = pinDisplay.value.slice(0, -1);
-    else if (pinDisplay.value.length < 6) pinDisplay.value += key;
-  };
-  keypad.appendChild(b);
-});
-
-async function openPinModal(forcedDriverId = '', forcedUnitId = '') {
-  await syncAllFromD1();
-  const drivers = Object.values(getDriversDb());
-  const fleet = Object.values(getFleetDb()).filter(u => u.status === 'OPERATIVO');
-  const initialDriver = (forcedDriverId || $('driverId').value || currentDriverId || drivers[0]?.driverId || '').toUpperCase();
-  $('pinDriverSelect').innerHTML = drivers.length
-    ? drivers.map(d => `<option value="${esc(d.driverId)}" ${d.driverId === initialDriver ? 'selected' : ''}>${esc(d.driverId)} · ${esc(d.name)}</option>`).join('')
-    : `<option value="">Sin conductores en D1</option>`;
-  const matchedUnit = forcedUnitId || getAssignedUnitForDriver(initialDriver)?.unitId || fleet[0]?.unitId || '';
-  $('pinUnitSelect').innerHTML = fleet.length
-    ? fleet.map(u => `<option value="${esc(u.unitId)}" ${u.unitId === matchedUnit ? 'selected' : ''}>${esc(u.unitId)} · ${esc(u.plate)} (${esc(u.model)})</option>`).join('')
-    : `<option value="">Sin unidades operativas en D1</option>`;
-  pinDisplay.value = '';
-  $('pinOriginInput').value = '';
-  $('pinError').textContent = '';
-  $('pinModalTitle').textContent = initialDriver ? `PIN · ${initialDriver}` : 'Ingresá tu PIN';
-  $('pinModal').style.display = 'flex';
-}
-
-$('pinDriverSelect').onchange = () => {
-  const dId = $('pinDriverSelect').value;
-  $('pinModalTitle').textContent = dId ? `PIN · ${dId}` : 'Ingresá tu PIN';
-  const assigned = getAssignedUnitForDriver(dId);
-  if (assigned) $('pinUnitSelect').value = assigned.unitId;
+$('btnEndTripSession').onclick = async () => {
+  const s = window.TerritoriaTripSession;
+  liveEndedManually = true;
+  clearLiveMapObjects();
+  window.TerritoriaTripSession = null;
+  $('activeSessionBanner').style.display = 'none';
+  if (s?.tripId || s?.unitId) {
+    try {
+      await fetch(`${API_BASE}/api/trips/live/stop`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tripId: s.tripId || '', unitId: s.unitId || '', driverId: s.driverId || '', status: 'FINALIZADO', endedAt: new Date().toISOString() })
+      });
+    } catch {}
+  }
+  const vehLbl = s ? resolveVehicleLabel(s) : 'FLOTA-01';
+  const drvLbl = s ? resolveDriverLabel(s.driverId) : resolveDriverLabel(currentDriverId);
+  if ($('mapView').style.display === 'grid') {
+    renderFinishedTripView(vehLbl, drvLbl, new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+  }
+  $('status').textContent = `Viaje finalizado · ${vehLbl} · ${drvLbl}.`;
 };
-
-$('btnStartTripTop').onclick = () => openPinModal();
-$('btnStartTripSearch').onclick = () => openPinModal();
-$('btnStartTripFromFleet').onclick = () => openPinModal(selectedDriverRowId, selectedFleetRowId);
-$('pinCancel').onclick = () => { $('pinModal').style.display = 'none'; };
-
-$('pinConfirm').onclick = async () => {
-  const driverId = ($('pinDriverSelect').value || '').toUpperCase();
-  const unitId = ($('pinUnitSelect').value || '').toUpperCase();
-  const origin = $('pinOriginInput').value.trim() || 'Punto de partida';
-  const pin = pinDisplay.value.trim();
-  const errEl = $('pinError');
-  if (!driverId) { errEl.textContent = 'Seleccioná un conductor.'; return; }
-  if (!pin) { errEl.textContent = 'Ingresá tu PIN.'; return; }
-  const unitRec = getFleetDb()[unitId] || null;
-  errEl.textContent = 'Validando PIN en D1...';
-  try {
-    const res = await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(driverId)}/trips/start`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pin, unitId: unitRec?.unitId || unitId || '', plate: unitRec?.plate || '', origin, startedAt: new Date().toISOString() })
-    });
-    const data = await res.json();
-    if (!res.ok) { errEl.textContent = data.error || `Error HTTP ${res.status}`; return; }
-    $('pinModal').style.display = 'none';
-    showDriversView('NODO · CONDUCTORES');
-    $('driverId').value = driverId;
-    const nowStr = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-    window.TerritoriaTripSession = {
-      tripId: data.tripId, driverId: data.driverId, driverName: data.driverName || driverId,
-      unitId: data.unitId || '', plate: data.plate || '', model: unitRec?.model || '', origin, startedAt: nowStr, status: 'EN_CURSO'
-    };
-    const s = window.TerritoriaTripSession;
-    $('activeSessionBanner').style.display = 'flex';
-    $('activeSessionText').innerHTML =
-      `<span class="dotLive"></span> <b style="color:#86efac">VIAJE EN CURSO</b> · <b>${esc(s.tripId)}</b> · <b>${esc(s.driverName)} (${esc(s.driverId)})</b>` +
-      `${s.plate ? ` · <b>${esc(s.plate)} (${esc(s.model)})</b>` : ''} · ${nowStr}`;
-  } catch (e) { errEl.textContent = `Error de conexión: ${e.message}`; }
+$('btnGoLiveMap').onclick = () => {
+  liveEndedManually = false;
+  showMapView('SEGUIMIENTO');
 };
-
-$('btnEndTripSession').onclick = () => { window.TerritoriaTripSession = null; $('activeSessionBanner').style.display = 'none'; };
-$('btnGoLiveMap').onclick = () => showMapView('SEGUIMIENTO');
 
 /* ================= MAPA, VIAJES Y PLAYBACK ================= */
 function ensureMap() {
@@ -2291,6 +2164,10 @@ async function showMapView(tag = 'SEGUIMIENTO EN MAPA') {
   ensureMap();
   await syncAllFromD1();
   if (tag === 'SEGUIMIENTO') {
+    if (liveEndedManually) {
+      renderFinishedTripView(resolveVehicleLabel({ vehicleId: window.TerritoriaTripSession?.unitId || 'FLOTA-01' }), resolveDriverLabel(currentDriverId));
+      return;
+    }
     startLivePolling(window.TerritoriaTripSession?.unitId || 'FLOTA-01');
     return;
   }
