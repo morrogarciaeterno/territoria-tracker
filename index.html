@@ -19,49 +19,34 @@
     .detail h2{margin:0 0 4px}.empty{color:var(--muted);padding:20px 2px}.event-icon{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;border:2px solid #fff}
     @media(max-width:850px){.app{grid-template-columns:1fr;grid-template-rows:auto 1fr}.side{max-height:42vh}.main{min-height:58vh}.detail{grid-template-columns:1fr 1fr}.detail>div:first-child{grid-column:1/-1}}
 
-    #landing{position:fixed;inset:0;z-index:5000;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(330px,.75fr);background:#050a11;color:#fff;overflow:auto}
-    .landingHero{position:relative;min-height:100vh;background:linear-gradient(90deg,rgba(4,11,20,.30),rgba(4,11,20,.05)),url('tracker-truck.png') center/cover no-repeat;overflow:hidden}
-    .landingHero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,11,20,.05),rgba(4,11,20,.68));pointer-events:none}
-    .landingTop{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:24px 34px;border-bottom:1px solid rgba(56,189,248,.22)}
-    .landingBrand{display:flex;align-items:center;gap:14px;font-weight:950;letter-spacing:1.6px;font-size:23px}.landingBrand b{color:#22c7f2}.logoPin{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#0e7490,#0f172a);border:2px solid #22d3ee;box-shadow:0 0 24px rgba(34,211,238,.28);font-size:25px}
-    .online{padding:9px 13px;border:1px solid rgba(52,211,153,.35);background:rgba(6,78,59,.55);border-radius:999px;color:#a7f3d0;font-weight:800}.online:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#34d399;margin-right:8px;box-shadow:0 0 12px #34d399}
-    .landingContent{position:relative;z-index:2;max-width:670px;padding:8vh 4vw 40px}.eyebrow{color:#38bdf8;font-size:13px;font-weight:900;letter-spacing:3px}.landingContent h1{font-size:clamp(38px,5vw,76px);line-height:.98;margin:16px 0 18px;font-weight:950;text-shadow:0 8px 26px #000}.landingContent h1 span{color:#26c6f3}.landingLead{font-size:18px;line-height:1.5;color:#d9e7f5;max-width:570px;text-shadow:0 2px 8px #000}
-    .landingActions{display:grid;grid-template-columns:repeat(2,minmax(210px,1fr));gap:12px;margin-top:30px}.landingAction{display:flex;align-items:center;gap:13px;text-align:left;padding:15px 16px;border:1px solid rgba(56,189,248,.30);border-radius:14px;background:rgba(7,23,39,.80);color:#fff;cursor:pointer;backdrop-filter:blur(8px);transition:.2s}.landingAction:hover{transform:translateY(-2px);border-color:#38bdf8;background:rgba(7,36,57,.92)}.landingAction .ico{font-size:25px;width:34px}.landingAction strong{display:block;font-size:14px}.landingAction small{display:block;color:#9eb4ca;margin-top:3px}
-    .landingSide{min-height:100vh;background:linear-gradient(160deg,#111827,#02060b);display:flex;flex-direction:column;justify-content:center;padding:clamp(30px,5vw,72px);position:relative;border-left:1px solid rgba(56,189,248,.18)}.sideLogo{display:flex;align-items:center;gap:18px;margin-bottom:42px}.sideLogo .logoPin{width:78px;height:78px;font-size:40px}.sideLogo h2{margin:0;font-size:clamp(27px,3vw,48px);line-height:1}.sideLogo h2 span{color:#22c7f2}.sideLogo p{margin:9px 0 0;color:#7f9bb8;letter-spacing:2px;font-size:11px}.landingSide h3{font-size:clamp(35px,4vw,60px);font-weight:300;line-height:1.05;margin:0 0 24px}.landingSide .copy{color:#d3dfeb;font-size:17px;line-height:1.55}.enterBtn{margin-top:32px;padding:17px 24px;border:0;border-radius:10px;background:linear-gradient(90deg,#0284c7,#22c7f2);color:white;font-size:15px;font-weight:950;cursor:pointer;box-shadow:0 12px 30px rgba(2,132,199,.28)}.enterBtn:hover{filter:brightness(1.1)}.sideMeta{margin-top:30px;display:grid;grid-template-columns:1fr 1fr;gap:10px}.sideMeta div{padding:14px;border:1px solid #1e3952;border-radius:12px;background:#09131f;color:#9db1c5}.sideMeta b{display:block;color:#fff;margin-bottom:3px}.landingFoot{position:absolute;bottom:22px;left:clamp(30px,5vw,72px);right:clamp(30px,5vw,72px);color:#59728b;font-size:11px}
-    #trackerApp{display:none}.homeBack{position:fixed;right:13px;bottom:13px;z-index:2000;border:1px solid #38bdf8;background:#071729;color:#fff;border-radius:999px;padding:10px 15px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px #0008}
-    @media(max-width:900px){#landing{grid-template-columns:1fr}.landingHero{min-height:720px}.landingSide{min-height:auto;padding:38px 24px 75px}.landingActions{grid-template-columns:1fr 1fr}.landingTop{padding:16px}.landingContent{padding:55px 20px}.landingBrand{font-size:17px}.online{font-size:11px}.landingFoot{position:static;margin-top:38px}}
-    @media(max-width:560px){.landingActions{grid-template-columns:1fr}.landingContent h1{font-size:42px}.sideLogo .logoPin{width:58px;height:58px}.landingHero{min-height:890px}}
+    #cover{position:fixed;inset:0;z-index:9000;display:grid;grid-template-columns:72% 28%;background:#f4f1ea;color:#17202a}
+    .coverPhoto{position:relative;background:url('tracker-car.png') center/cover no-repeat}.coverPhoto:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,30,34,.10),rgba(20,30,34,0) 60%,rgba(20,30,34,.15))}.coverLogo{position:absolute;z-index:2;top:28px;left:36px;font-size:24px;font-weight:950;color:white;text-shadow:0 2px 8px #0007;letter-spacing:1px}.coverLogo span{color:#38bdf8}.call{position:absolute;z-index:3;left:5%;min-width:270px;padding:15px 24px;background:rgba(35,54,59,.68);border:1px solid rgba(255,255,255,.6);backdrop-filter:blur(4px);color:#fff;font-size:21px;font-weight:850;clip-path:polygon(0 0,90% 0,100% 50%,90% 100%,0 100%)}.c1{top:17%}.c2{top:36%}.c3{top:56%}.c4{top:76%}.coverPanel{background:linear-gradient(145deg,#f8f4ec,#e8e1d5);padding:52px 42px;display:flex;flex-direction:column;justify-content:center;border-left:1px solid #d6cdbd}.coverPanel .small{font-weight:850;letter-spacing:3px;color:#78816e;font-size:11px}.coverPanel h1{font-size:clamp(42px,4vw,66px);line-height:1;margin:18px 0;color:#29312d;font-weight:500}.coverPanel h1 b{font-weight:900;color:#426b5a}.coverPanel p{font-size:17px;line-height:1.5;color:#5b625d}.coverBtn{margin-top:28px;background:#c76543;color:#fff;border:0;border-radius:8px;padding:16px 24px;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 8px 20px #9d52352c}.coverBtn:hover{background:#b65738}.coverStatus{margin-top:22px;color:#708071;font-size:12px}.coverStatus b{color:#3b7653}
+    #hub{display:none;min-height:100vh;background:linear-gradient(135deg,#f7f2e8,#edf1e8);color:#28322d;padding:32px}.hubTop{max-width:1050px;margin:auto;display:flex;justify-content:space-between;align-items:center}.hubBrand{font-size:22px;font-weight:950}.hubBrand span{color:#467663}.hubOnline{font-size:12px;color:#39734e;font-weight:850}.hubIntro{text-align:center;margin:9vh auto 38px}.hubIntro h2{font-size:38px;margin:0 0 10px}.hubIntro p{color:#6c756e;font-size:16px}.hubGrid{max-width:940px;margin:auto;display:grid;grid-template-columns:repeat(6,1fr);gap:18px;justify-content:center}.hubBtn{aspect-ratio:1;border:0;border-radius:22px;background:#fff;color:#2f3732;box-shadow:0 12px 28px rgba(53,61,55,.10);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;transition:.2s;border:1px solid #e5e0d6}.hubBtn:hover{transform:translateY(-7px);box-shadow:0 18px 32px rgba(53,61,55,.16)}.hubIcon{width:62px;height:62px;border-radius:18px;display:grid;place-items:center;font-size:31px;transition:.25s}.hubBtn:hover .hubIcon{transform:scale(1.08) rotate(-3deg)}.hubBtn b{font-size:13px}.h1 .hubIcon{background:#e6f1e6}.h2 .hubIcon{background:#e3eef4}.h3 .hubIcon{background:#f6ebc8}.h4 .hubIcon{background:#f5ddd4}.h5 .hubIcon{background:#e9e2f3}.h6 .hubIcon{background:#dcefea}.hubBack{display:block;margin:38px auto 0;border:0;background:transparent;color:#7d7468;font-weight:800;cursor:pointer}
+    #trackerApp{display:none}.trackerHome{position:fixed;right:15px;bottom:15px;z-index:2500;border:0;border-radius:18px;background:#c76543;color:#fff;padding:11px 16px;font-weight:850;cursor:pointer}
+    @media(max-width:1000px){#cover{grid-template-columns:1fr}.coverPhoto{min-height:68vh}.coverPanel{min-height:32vh;padding:30px}.call{min-width:230px;font-size:17px}.hubGrid{grid-template-columns:repeat(3,150px)}}
+    @media(max-width:560px){.call{left:4%;min-width:190px;font-size:14px;padding:12px 18px}.coverPanel h1{font-size:38px}.hubGrid{grid-template-columns:repeat(2,140px);gap:13px}.hubIntro{margin-top:7vh}.hubIntro h2{font-size:29px}}
   </style>
 </head>
 <body>
-<section id="landing">
-  <div class="landingHero">
-    <header class="landingTop">
-      <div class="landingBrand"><div class="logoPin">📍</div><div>TERRITORIA <b>TRACKER</b></div></div>
-      <div class="online">API ONLINE</div>
-    </header>
-    <div class="landingContent">
-      <div class="eyebrow">MOVILIDAD INTELIGENTE</div>
-      <h1>GESTIÓN INTELIGENTE<br><span>DE RECORRIDOS</span></h1>
-      <p class="landingLead">Seguimiento, seguridad y análisis de viajes para conductores y vehículos. Cada kilómetro convertido en información útil.</p>
-      <div class="landingActions">
-        <button class="landingAction" data-open><span class="ico">🛣️</span><span><strong>VIAJES</strong><small>Historial y recorridos</small></span></button>
-        <button class="landingAction" data-open><span class="ico">🚚</span><span><strong>CONDUCTORES</strong><small>Performance por ID</small></span></button>
-        <button class="landingAction" data-open><span class="ico">📍</span><span><strong>MAPA EN VIVO</strong><small>Seguimiento territorial</small></span></button>
-        <button class="landingAction" data-open><span class="ico">⚠️</span><span><strong>EVENTOS</strong><small>Frenadas, giros y alertas</small></span></button>
-        <button class="landingAction" data-open><span class="ico">📊</span><span><strong>ESTADÍSTICAS</strong><small>Reportes y métricas</small></span></button>
-        <button class="landingAction" data-open><span class="ico">⚙️</span><span><strong>GESTIÓN DE DATOS</strong><small>Conductores y dispositivos</small></span></button>
-      </div>
-    </div>
-  </div>
-  <aside class="landingSide">
-    <div class="sideLogo"><div class="logoPin">🧭</div><div><h2>TERRITORIA <span>TRACKER</span></h2><p>TU RUTA, DATOS QUE CUIDAN</p></div></div>
-    <h3>Control integral<br>de recorridos</h3>
-    <p class="copy">Consulta cada viaje, su trazado GPS, la performance del conductor y los eventos ocurridos durante el recorrido.</p>
-    <button class="enterBtn" id="enterTracker">INGRESAR A TERRITORIA TRACKER →</button>
-    <div class="sideMeta"><div><b>Conducción segura</b>Eventos y performance</div><div><b>Datos reales</b>GPS conectado a Territoria</div></div>
-    <div class="landingFoot">Mendoza, Argentina · Territoria Tracker</div>
-  </aside>
+<section id="cover">
+ <div class="coverPhoto">
+   <div class="coverLogo">TERRITORIA <span>TRACKER</span></div>
+   <div class="call c1">RECORRIDOS</div><div class="call c2">PERFORMANCE</div><div class="call c3">SEGURIDAD</div><div class="call c4">LOCALIZACIÓN</div>
+ </div>
+ <aside class="coverPanel"><div class="small">TERRITORIA TRACKER</div><h1>Cada viaje<br><b>cuenta.</b></h1><p>Recorridos, conducción y seguridad en un solo lugar.</p><button class="coverBtn" id="goHub">INGRESAR A TRACKER</button><div class="coverStatus">● <b>Sistema conectado</b> · Mendoza</div></aside>
+</section>
+<section id="hub">
+ <div class="hubTop"><div class="hubBrand">TERRITORIA <span>TRACKER</span></div><div class="hubOnline">● SISTEMA CONECTADO</div></div>
+ <div class="hubIntro"><h2>¿Qué querés consultar?</h2><p>Elegí un módulo para entrar a Territoria Tracker.</p></div>
+ <div class="hubGrid">
+   <button class="hubBtn h1" data-module="drivers"><span class="hubIcon">🚘</span><b>CONDUCTORES</b></button>
+   <button class="hubBtn h2" data-module="trips"><span class="hubIcon">🛣️</span><b>VIAJES</b></button>
+   <button class="hubBtn h3" data-module="performance"><span class="hubIcon">⭐</span><b>PERFORMANCE</b></button>
+   <button class="hubBtn h4" data-module="events"><span class="hubIcon">⚠️</span><b>EVENTOS</b></button>
+   <button class="hubBtn h5" data-module="tracking"><span class="hubIcon">📍</span><b>SEGUIMIENTO</b></button>
+   <button class="hubBtn h6" data-module="stats"><span class="hubIcon">📊</span><b>ESTADÍSTICAS</b></button>
+ </div>
+ <button class="hubBack" id="backCover">← Volver a presentación</button>
 </section>
 <div id="trackerApp">
 <div class="app">
@@ -79,7 +64,7 @@
     <section class="detail" id="detail"><div><h2>Selecciona un viaje</h2><span class="sub">Se dibujará el recorrido completo y todo lo ocurrido.</span></div></section>
   </main>
 </div>
-<button class="homeBack" id="backHome">⌂ Inicio</button>
+<button id="trackerHome" class="trackerHome">⌂ Menú</button>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -100,18 +85,13 @@ function loadData(data){const driver=data.driver||{};trips=Array.isArray(data.tr
 async function buscar(){const id=$('driverId').value.trim();if(!id){$('status').textContent='Escribe un ID de conductor.';return}$('status').textContent='Buscando...';try{const r=await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(id)}/trips`);const data=await r.json();if(!r.ok)throw new Error(data.error||`HTTP ${r.status}`);loadData(data)}catch(e){$('status').textContent=`Error: ${e.message}`}}
 $('buscar').onclick=buscar;$('driverId').addEventListener('keydown',e=>{if(e.key==='Enter')buscar()});$('importar').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{try{loadData(JSON.parse(await e.target.files[0].text()))}catch{$('status').textContent='JSON inválido'}};
 
-function abrirTracker(){
-  document.getElementById('landing').style.display='none';
-  document.getElementById('trackerApp').style.display='block';
-  setTimeout(()=>{ map.invalidateSize(); if(trips.length) selectTrip(0); },150);
-}
-document.getElementById('enterTracker').onclick=abrirTracker;
-document.querySelectorAll('[data-open]').forEach(b=>b.onclick=abrirTracker);
-document.getElementById('backHome').onclick=()=>{
-  document.getElementById('trackerApp').style.display='none';
-  document.getElementById('landing').style.display='grid';
-  window.scrollTo(0,0);
-};
+const cover=document.getElementById('cover'),hub=document.getElementById('hub'),trackerApp=document.getElementById('trackerApp');
+function showHub(){cover.style.display='none';trackerApp.style.display='none';hub.style.display='block';window.scrollTo(0,0)}
+function showTracker(){cover.style.display='none';hub.style.display='none';trackerApp.style.display='block';setTimeout(()=>map.invalidateSize(),120)}
+document.getElementById('goHub').onclick=showHub;
+document.getElementById('backCover').onclick=()=>{hub.style.display='none';cover.style.display='grid'};
+document.getElementById('trackerHome').onclick=showHub;
+document.querySelectorAll('[data-module]').forEach(b=>b.onclick=showTracker);
 </script>
 </body>
 </html>
