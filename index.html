@@ -803,6 +803,7 @@
     <div class="topActions">
       <button class="btn secondary" id="btnGoFleetFromDrivers">🚙 Ir a Flota</button>
       <button class="btn secondary" id="btnGoStatsFromDrivers">📊 Ranking Mensual</button>
+      <button class="btn secondary" id="btnEnergyDestinations">🛢 Pozos / Plantas</button>
       <button class="btn secondary" id="btnOpenMapFromDrivers">🗺️ Ver viaje en mapa</button>
       <button class="btn ghost" id="btnBackHubFromDrivers">⌂ Módulos</button>
     </div>
@@ -1071,6 +1072,24 @@
     </div>
   </div>
 </section>
+
+
+<div id="energyDestModal" style="display:none;position:fixed;inset:0;z-index:5000;background:#050505e8;padding:18px;overflow:auto">
+  <div style="max-width:1180px;margin:auto;background:#181411;border:1px solid #6b4a12;border-radius:16px;padding:18px;color:#fff;box-shadow:0 25px 80px #000">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px">
+      <div><b style="font-size:20px;color:#ffb000">🛢 DESTINOS ENERGY</b><div style="color:#a89c91;font-size:12px;margin-top:3px">Pozos y plantas como destino operativo de viaje</div></div>
+      <button type="button" class="btn secondary" onclick="closeEnergyDestinations()">✕ Cerrar</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+      <select id="energyType" class="searchInput"><option value="pozos">POZOS</option><option value="plantas">PLANTAS / INSTALACIONES</option></select>
+      <select id="energyRegion" class="searchInput"><option value="mendoza">MENDOZA / CUYANA</option><option value="neuquen">NEUQUINA</option></select>
+      <select id="energyVehicle" class="searchInput"></select>
+      <input id="energySearch" class="searchInput" placeholder="Buscar YPF, pozo, planta...">
+    </div>
+    <div style="display:flex;gap:8px;margin:12px 0"><button type="button" class="btn primary" onclick="loadEnergyDestinations()">🔎 Buscar destinos</button><span id="energyStatus" style="align-self:center;color:#a89c91;font-size:12px">Elegí el tipo y la región.</span></div>
+    <div id="energyResults" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:52vh;overflow:auto"></div>
+  </div>
+</div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -2398,6 +2417,93 @@ function startLivePolling() {
   livePollTimer = setInterval(refreshAllFleetLive, 4000);
 }
 
+
+/* ===== TERRITORIA TRACKER · destinos petroleros (pozos y plantas) ===== */
+const ENERGY_API = 'https://territoria-energy-api.elexpreso17.workers.dev';
+let energyDestinations = [];
+let energyRouteLayer = null;
+let energyDestinationMarker = null;
+
+function closeEnergyDestinations(){ $('energyDestModal').style.display='none'; }
+function energyCoords(f){
+  const p=f?.properties||f?.datos||f||{};
+  const g=f?.geometry||f?.geometria||null;
+  if(g?.type==='Point'&&Array.isArray(g.coordinates)) return {lat:Number(g.coordinates[1]),lon:Number(g.coordinates[0])};
+  const lat=Number(p.lat??p.LAT??p.latitud??p.LATITUD??p.coordenadax??p.COORDENADAX);
+  const lon=Number(p.lon??p.LON??p.longitud??p.LONGITUD??p.coordenaday??p.COORDENADAY);
+  return Number.isFinite(lat)&&Number.isFinite(lon)?{lat,lon}:null;
+}
+function energyInfo(f,type){
+  const p=f?.properties||f?.datos||f||{};
+  const name=p.sigla||p.SIGLA||p.nombre||p.NOMBRE||p.nombre_planta||p.NOMBRE_PLANTA||p.instalacion||p.yacimiento||p._id||f?.id||'Destino Energy';
+  const operator=p.operador||p.OPERADOR||p.empresa||p.EMPRESA||p.operadora||'Sin operadora';
+  return {name:String(name),operator:String(operator),type,coords:energyCoords(f),raw:f};
+}
+function activeEnergyUnits(){ return Object.values(getFleetDb()).filter(u=>String(u.status||'').toUpperCase()==='OPERATIVO'); }
+function fillEnergyVehicles(){
+  const el=$('energyVehicle');
+  el.innerHTML=activeEnergyUnits().map(u=>`<option value="${esc(u.unitId)}">${esc(fleetUnitLabel(u))}</option>`).join('')||'<option value="">Sin unidades operativas</option>';
+}
+function openEnergyDestinations(){
+  fillEnergyVehicles();
+  $('energyDestModal').style.display='block';
+  loadEnergyDestinations();
+}
+async function loadEnergyDestinations(){
+  const type=$('energyType').value, region=$('energyRegion').value, q=$('energySearch').value.trim().toLowerCase();
+  $('energyStatus').textContent='Consultando destinos...';
+  $('energyResults').innerHTML='';
+  const url=region==='mendoza'
+    ? `${ENERGY_API}/api/mendoza/${type==='pozos'?'pozos?limite=10000':'plantas?limite=5000'}`
+    : (type==='pozos'?`${ENERGY_API}/api/pozos?inicio=0&limite=3000`:`${ENERGY_API}/api/infraestructura?tipo=plantas`);
+  try{
+    const r=await fetch(url,{cache:'no-store'}), j=await r.json();
+    if(!r.ok||j.ok===false) throw Error(j.error||`HTTP ${r.status}`);
+    const arr=j.features||j.registros||j.items||j.data||[];
+    energyDestinations=arr.map(x=>energyInfo(x,type)).filter(x=>x.coords&&(!q||`${x.name} ${x.operator}`.toLowerCase().includes(q))).slice(0,400);
+    $('energyStatus').textContent=`${energyDestinations.length} destinos con coordenadas`;
+    $('energyResults').innerHTML=energyDestinations.map((x,i)=>`<button type="button" class="btn secondary" style="text-align:left;min-height:62px;white-space:normal" onclick="planEnergyRoute(${i})"><b style="display:block;color:#ffb000">${esc(x.type==='pozos'?'🛢 POZO':'🏭 PLANTA')} · ${esc(x.name)}</b><span style="font-size:11px;color:#b9ada2">${esc(x.operator)} · ${x.coords.lat.toFixed(5)}, ${x.coords.lon.toFixed(5)}</span></button>`).join('')||'<div style="color:#a89c91">No se encontraron destinos con coordenadas.</div>';
+  }catch(e){ $('energyStatus').textContent='Error: '+e.message; }
+}
+async function getSelectedVehicleOrigin(){
+  const vehicleId=$('energyVehicle').value;
+  if(!vehicleId) throw Error('Elegí una unidad operativa');
+  const r=await fetch(`${API_BASE}/api/trips/live?vehicleId=${encodeURIComponent(vehicleId)}`,{cache:'no-store'}),d=await r.json();
+  const lat=Number(d?.lat),lon=Number(d?.lon);
+  if(!r.ok||!Number.isFinite(lat)||!Number.isFinite(lon)) throw Error('La unidad no tiene una posición GPS válida');
+  return {vehicleId,lat,lon,data:d};
+}
+async function planEnergyRoute(index){
+  const dest=energyDestinations[index]; if(!dest) return;
+  $('energyStatus').textContent='Calculando ruta por caminos...';
+  try{
+    const origin=await getSelectedVehicleOrigin();
+    closeEnergyDestinations();
+    await showMapView('RUTA A DESTINO ENERGY');
+    stopLivePolling();
+    if(energyRouteLayer&&map) map.removeLayer(energyRouteLayer);
+    if(energyDestinationMarker&&map) map.removeLayer(energyDestinationMarker);
+    const direct=[[origin.lat,origin.lon],[dest.coords.lat,dest.coords.lon]];
+    let coords=direct, distance=null, duration=null, mode='TRAZADO DIRECTO DE RESPALDO';
+    try{
+      const u=`https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${dest.coords.lon},${dest.coords.lat}?overview=full&geometries=geojson&steps=false`;
+      const rr=await fetch(u,{cache:'no-store'}),rj=await rr.json();
+      if(rr.ok&&rj.code==='Ok'&&rj.routes?.[0]?.geometry?.coordinates?.length){
+        coords=rj.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);distance=rj.routes[0].distance;duration=rj.routes[0].duration;mode='RUTA VIAL';
+      }
+    }catch(_){ }
+    energyRouteLayer=L.polyline(coords,{color:mode==='RUTA VIAL'?'#ffb000':'#ff6b35',weight:6,opacity:.9,dashArray:mode==='RUTA VIAL'?null:'10 8'}).addTo(map);
+    energyDestinationMarker=L.marker([dest.coords.lat,dest.coords.lon],{icon:L.divIcon({className:'',html:`<div style="width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#ffb000;color:#181411;border:3px solid white;font-size:19px">${dest.type==='pozos'?'🛢':'🏭'}</div>`,iconSize:[38,38],iconAnchor:[19,19]})}).addTo(map).bindPopup(`<b>${esc(dest.name)}</b><br>${esc(dest.operator)}`).openPopup();
+    L.circleMarker([origin.lat,origin.lon],{radius:8,color:'#fff',weight:2,fillColor:'#22c55e',fillOpacity:1}).addTo(map).bindTooltip(origin.vehicleId);
+    map.fitBounds(energyRouteLayer.getBounds(),{padding:[50,50]});
+    const km=distance!=null?(distance/1000).toFixed(1):'--'; const min=duration!=null?Math.max(1,Math.round(duration/60)):'--';
+    $('mapTitle').textContent=`${mode} · ${origin.vehicleId} → ${dest.name}`;
+    $('detail').innerHTML=`<div><h2 style="margin:0;color:#ffb000">${esc(dest.type==='pozos'?'POZO':'PLANTA')} · ${esc(dest.name)}</h2><span style="font-size:11px;color:var(--muted)">${esc(dest.operator)} · asignado a ${esc(origin.vehicleId)}</span></div><div class="kpi"><span>Ruta</span><b>${esc(mode)}</b></div><div class="kpi"><span>Distancia</span><b>${km} km</b></div><div class="kpi"><span>ETA estimada</span><b>${min} min</b></div>`;
+    localStorage.setItem('territoria_energy_destination_'+origin.vehicleId,JSON.stringify({...dest,assignedVehicleId:origin.vehicleId,assignedAt:new Date().toISOString()}));
+  }catch(e){ alert(e.message); $('energyStatus').textContent=e.message; }
+}
+
+$('btnEnergyDestinations').onclick = openEnergyDestinations;
 </script>
 </body>
 </html>
