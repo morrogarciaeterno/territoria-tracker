@@ -7,15 +7,14 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     :root {
-      --bg: #07111f;
-      --bg-soft: #0b1728;
-      --panel: #101d31;
-      --panel-hover: #152640;
-      --line: #253a57;
-      --line-bright: #33527a;
-      --text: #f8fafc;
-      --muted: #91a4bd;
-      --cyan: #19bdf2;
+      --bg: #132238;
+      --bg-soft: #182a45;
+      --panel: #203657;
+      --panel-hover: #284269;
+      --line: #34527d;
+      --text: #f1f5f9;
+      --muted: #b8c7dc;
+      --cyan: #22c1f0;
       --cyan-dark: #0284c7;
       --green: #22c55e;
       --amber: #f59e0b;
@@ -30,38 +29,36 @@
       font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
 
-    /* ================= PORTADA UNIFICADA ================= */
+    /* ================= PORTADA AMIGABLE ================= */
     #cover {
       position: fixed;
       inset: 0;
       z-index: 9000;
       display: grid;
       grid-template-columns: 66% 34%;
-      background: var(--bg);
+      background: var(--bg-soft);
       color: var(--text);
     }
 
     .coverPhoto {
       position: relative;
-      /* Usa la imagen con el logo integrado */
-      background: url('tracker-car-logo.png') center/cover no-repeat;
+      background: #1d3557 url('tracker-car-logo.png') center/cover no-repeat;
     }
 
     .coverPhoto:after {
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(90deg, rgba(7, 17, 31, 0.08) 0%, rgba(7, 17, 31, 0.25) 75%, var(--bg-soft) 100%);
+      background: linear-gradient(90deg, rgba(19, 34, 56, 0.04) 0%, rgba(19, 34, 56, 0.16) 75%, var(--bg-soft) 100%);
     }
 
     .coverPanel {
-      background: linear-gradient(165deg, var(--bg-soft) 0%, var(--bg) 100%);
-      padding: 44px 38px;
+      background: linear-gradient(170deg, #1d3352 0%, #14243b 100%);
+      padding: 44px 36px;
       display: flex;
       flex-direction: column;
       justify-content: center;
       border-left: 1px solid var(--line);
-      position: relative;
     }
 
     .coverTag {
@@ -69,15 +66,15 @@
       align-items: center;
       gap: 8px;
       font-weight: 800;
-      letter-spacing: 2.5px;
+      letter-spacing: 2px;
       color: var(--cyan);
       font-size: 11px;
       text-transform: uppercase;
     }
 
     .coverPanel h1 {
-      font-size: clamp(36px, 3.4vw, 54px);
-      line-height: 1.04;
+      font-size: clamp(36px, 3.3vw, 52px);
+      line-height: 1.05;
       margin: 16px 0;
       color: var(--text);
       font-weight: 400;
@@ -98,54 +95,51 @@
     .pillarList {
       display: grid;
       gap: 10px;
-      margin-bottom: 26px;
+      margin-bottom: 24px;
     }
 
     .call {
-      padding: 13px 20px;
-      background: rgba(16, 29, 49, 0.85);
+      padding: 12px 18px;
+      background: rgba(32, 54, 87, 0.85);
       border: 1px solid var(--line);
       border-left: 4px solid var(--cyan);
       color: var(--text);
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 800;
-      letter-spacing: 1px;
+      letter-spacing: 0.8px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      clip-path: polygon(0 0, 94% 0, 100% 50%, 94% 100%, 0 100%);
-      transition: 0.2s;
+      border-radius: 0 10px 10px 0;
     }
 
     .call span {
       font-size: 11px;
       font-weight: 600;
       color: var(--muted);
-      letter-spacing: 0.5px;
-      margin-right: 12px;
     }
 
     .coverBtn {
       background: linear-gradient(135deg, var(--cyan) 0%, var(--cyan-dark) 100%);
-      color: #04101d;
+      color: #061526;
       border: 0;
       border-radius: 10px;
-      padding: 16px 24px;
+      padding: 15px 22px;
       font-weight: 900;
       font-size: 14px;
-      letter-spacing: 0.8px;
+      letter-spacing: 0.6px;
       cursor: pointer;
-      box-shadow: 0 8px 24px rgba(25, 189, 242, 0.25);
+      box-shadow: 0 8px 22px rgba(34, 193, 240, 0.25);
       transition: 0.2s;
     }
 
     .coverBtn:hover {
       transform: translateY(-2px);
-      box-shadow: 0 12px 28px rgba(25, 189, 242, 0.38);
+      filter: brightness(1.05);
     }
 
     .coverStatus {
-      margin-top: 22px;
+      margin-top: 20px;
       color: var(--muted);
       font-size: 12px;
       display: flex;
@@ -162,11 +156,11 @@
       display: inline-block;
     }
 
-    /* ================= HUB MÓDULOS (MISMO COLOR) ================= */
+    /* ================= HUB DE MÓDULOS ================= */
     #hub {
       display: none;
       min-height: 100vh;
-      background: radial-gradient(circle at top right, #10243e 0%, var(--bg) 60%);
+      background: radial-gradient(circle at top right, #233c61 0%, var(--bg) 65%);
       color: var(--text);
       padding: 32px;
     }
@@ -181,16 +175,16 @@
       border-bottom: 1px solid var(--line);
     }
 
-    .hubBrand { font-size: 22px; font-weight: 900; letter-spacing: 0.5px; }
+    .hubBrand { font-size: 22px; font-weight: 900; }
     .hubBrand span { color: var(--cyan); }
     .hubBrand small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: 2px; }
 
     .hubOnline {
       font-size: 12px;
-      color: var(--green);
+      color: #86efac;
       font-weight: 800;
-      background: rgba(34, 197, 94, 0.1);
-      border: 1px solid rgba(34, 197, 94, 0.3);
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.35);
       padding: 6px 12px;
       border-radius: 999px;
       display: flex;
@@ -198,7 +192,7 @@
       gap: 8px;
     }
 
-    .hubIntro { text-align: center; margin: 7vh auto 36px; }
+    .hubIntro { text-align: center; margin: 6vh auto 34px; }
     .hubIntro h2 { font-size: 34px; margin: 0 0 8px; font-weight: 800; }
     .hubIntro p { color: var(--muted); font-size: 15px; margin: 0; }
 
@@ -215,42 +209,40 @@
       background: var(--panel);
       color: var(--text);
       border: 1px solid var(--line);
-      padding: 24px 20px;
+      padding: 22px 20px;
       cursor: pointer;
       display: flex;
       align-items: center;
       gap: 16px;
       text-align: left;
       transition: 0.2s;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
     }
 
     .hubBtn:hover {
-      transform: translateY(-4px);
+      transform: translateY(-3px);
       background: var(--panel-hover);
       border-color: var(--cyan);
-      box-shadow: 0 14px 30px rgba(25, 189, 242, 0.15);
     }
 
     .hubIcon {
-      width: 54px;
-      height: 54px;
+      width: 52px;
+      height: 52px;
       border-radius: 14px;
-      background: rgba(25, 189, 242, 0.12);
-      border: 1px solid rgba(25, 189, 242, 0.28);
-      color: var(--cyan);
+      background: rgba(34, 193, 240, 0.15);
+      border: 1px solid rgba(34, 193, 240, 0.35);
       display: grid;
       place-items: center;
       font-size: 24px;
       flex-shrink: 0;
     }
 
-    .hubBtn b { display: block; font-size: 14px; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .hubBtn b { display: block; font-size: 14px; margin-bottom: 4px; }
     .hubBtn small { display: block; font-size: 12px; color: var(--muted); line-height: 1.3; }
 
     .hubBack {
       display: block;
-      margin: 40px auto 0;
+      margin: 36px auto 0;
       border: 1px solid var(--line);
       background: var(--panel);
       color: var(--muted);
@@ -258,11 +250,10 @@
       border-radius: 10px;
       font-weight: 700;
       cursor: pointer;
-      transition: 0.2s;
     }
     .hubBack:hover { color: var(--text); border-color: var(--cyan); }
 
-    /* ================= CONSOLA PRINCIPAL TRACKER ================= */
+    /* ================= CONSOLA PRINCIPAL ================= */
     #trackerApp { display: none; }
     .app { display: grid; grid-template-columns: 360px 1fr; height: 100vh; }
 
@@ -289,9 +280,9 @@
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 1px;
-      background: rgba(25, 189, 242, 0.15);
+      background: rgba(34, 193, 240, 0.16);
       color: var(--cyan);
-      border: 1px solid rgba(25, 189, 242, 0.35);
+      border: 1px solid rgba(34, 193, 240, 0.35);
       padding: 4px 8px;
       border-radius: 6px;
     }
@@ -315,12 +306,11 @@
       border-radius: 10px;
       padding: 11px 14px;
       background: var(--cyan);
-      color: #04101d;
+      color: #061526;
       font-weight: 900;
       cursor: pointer;
-      transition: 0.15s;
     }
-    .btn:hover { filter: brightness(1.08); }
+    .btn:hover { filter: brightness(1.06); }
     .btn.secondary {
       background: var(--panel);
       color: var(--text);
@@ -362,14 +352,13 @@
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
     .metric {
       background: var(--bg);
-      border: 1px solid rgba(37, 58, 87, 0.6);
+      border: 1px solid rgba(52, 82, 125, 0.55);
       border-radius: 10px;
       padding: 9px 10px;
     }
     .metric b { display: block; font-size: 15px; color: var(--text); }
     .metric span { color: var(--muted); font-size: 11px; }
 
-    /* Lista de eventos en sidebar */
     .eventList { display: grid; gap: 6px; margin-top: 10px; }
     .eventRow {
       display: flex;
@@ -392,7 +381,7 @@
     }
 
     .main { display: grid; grid-template-rows: 1fr auto; min-width: 0; }
-    .mapWrap { position: relative; background: #050b14; }
+    .mapWrap { position: relative; background: #1d3557; }
     #map { height: 100%; min-height: 420px; }
 
     .topbar {
@@ -409,7 +398,7 @@
     }
 
     .pill {
-      background: rgba(11, 23, 40, 0.92);
+      background: rgba(24, 42, 69, 0.94);
       border: 1px solid var(--line);
       backdrop-filter: blur(6px);
       padding: 9px 14px;
@@ -455,7 +444,19 @@
       color: #fff;
       font-weight: 900;
       border: 2px solid #fff;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .car-marker {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #22c1f0;
+      border: 3px solid #fff;
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
     }
 
     .trackerHome {
@@ -465,21 +466,14 @@
       z-index: 2500;
       border: 1px solid var(--cyan);
       border-radius: 12px;
-      background: rgba(11, 23, 40, 0.94);
+      background: rgba(24, 42, 69, 0.95);
       color: var(--cyan);
       padding: 10px 15px;
       font-weight: 800;
       cursor: pointer;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
     }
-    .trackerHome:hover { background: var(--cyan); color: #04101d; }
-
-    /* Estilos popup Leaflet oscuro */
-    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
-      background: var(--panel);
-      color: var(--text);
-      border: 1px solid var(--line);
-    }
+    .trackerHome:hover { background: var(--cyan); color: #061526; }
 
     @media (max-width: 1000px) {
       #cover { grid-template-columns: 1fr; overflow-y: auto; }
@@ -506,7 +500,6 @@
 </head>
 <body>
 
-<!-- 1. PORTADA DE INGRESO -->
 <section id="cover">
   <div class="coverPhoto"></div>
   <aside class="coverPanel">
@@ -524,7 +517,6 @@
   </aside>
 </section>
 
-<!-- 2. HUB DE MÓDULOS -->
 <section id="hub">
   <div class="hubTop">
     <div class="hubBrand">TERRITORIA <span>TRACKER</span><small>GESTIÓN DE VIAJE</small></div>
@@ -563,7 +555,6 @@
   <button class="hubBack" id="backCover">← Volver a portada</button>
 </section>
 
-<!-- 3. CONSOLA OPERATIVA -->
 <div id="trackerApp">
   <div class="app">
     <aside class="side">
@@ -592,7 +583,7 @@
         <div class="topbar">
           <div class="pill" id="mapTitle">Sin viaje seleccionado</div>
           <div class="pill">
-            <span>🟢 Inicio · 🔴 Fin</span>
+            <span>🟢 Inicio · 🚘 Vehículo · 🔴 Fin</span>
             <button class="layerToggle" id="toggleLayer">MAPA SATÉLITE</button>
           </div>
         </div>
@@ -600,7 +591,7 @@
       <section class="detail" id="detail">
         <div>
           <h2>Seleccioná un viaje</h2>
-          <span class="sub">Se dibujará el recorrido completo y los eventos registrados en ruta.</span>
+          <span class="sub">Se dibujará el recorrido completo, la posición del vehículo y los eventos.</span>
         </div>
       </section>
     </main>
@@ -612,10 +603,10 @@
 <script>
 const API_BASE = 'https://territoria-tracker-api.elexpreso17.workers.dev';
 
-// Capas de mapa oscuro y satelital
-const darkTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+// OpenStreetMap estándar (sin API key, amigable y nítido) + Satélite Esri
+const streetTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
-  attribution: '© OpenStreetMap · © CARTO'
+  attribution: '© OpenStreetMap'
 });
 const satTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
   maxZoom: 19,
@@ -623,7 +614,7 @@ const satTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/servic
 });
 
 let isSat = false;
-const map = L.map('map', { center: [-32.9255, -68.8442], zoom: 12, layers: [darkTiles] });
+const map = L.map('map', { center: [-32.9255, -68.8442], zoom: 12, layers: [streetTiles] });
 
 let routeLayer = null, eventLayer = L.layerGroup().addTo(map), startEnd = L.layerGroup().addTo(map), trips = [];
 const $ = id => document.getElementById(id);
@@ -634,18 +625,18 @@ const fmtMin = sec => `${Math.round(n(sec) / 60)} min`;
 $('toggleLayer').onclick = () => {
   isSat = !isSat;
   if (isSat) {
-    map.removeLayer(darkTiles);
+    map.removeLayer(streetTiles);
     satTiles.addTo(map);
-    $('toggleLayer').textContent = 'MAPA OSCURO';
+    $('toggleLayer').textContent = 'MAPA CALLES';
   } else {
     map.removeLayer(satTiles);
-    darkTiles.addTo(map);
+    streetTiles.addTo(map);
     $('toggleLayer').textContent = 'MAPA SATÉLITE';
   }
 };
 
 function eventColor(t) {
-  return /FRENADA|ESCOLAR|EXCESO/i.test(t) ? '#ef4444' : /ACELER/i.test(t) ? '#f59e0b' : /GIRO/i.test(t) ? '#8b5cf6' : '#19bdf2';
+  return /FRENADA|ESCOLAR|EXCESO/i.test(t) ? '#ef4444' : /ACELER/i.test(t) ? '#f59e0b' : /GIRO/i.test(t) ? '#8b5cf6' : '#0284c7';
 }
 
 function scoreTrip(t) {
@@ -703,10 +694,23 @@ function selectTrip(i) {
   startEnd.clearLayers();
 
   if (pts.length > 1) {
-    routeLayer = L.polyline(pts, { color: '#22c55e', weight: 6, opacity: 0.92 }).addTo(map);
+    routeLayer = L.polyline(pts, { color: '#16a34a', weight: 6, opacity: 0.92 }).addTo(map);
     map.fitBounds(routeLayer.getBounds(), { padding: [40, 40] });
-    L.circleMarker(pts[0], { radius: 8, color: '#fff', weight: 2, fillColor: '#22c55e', fillOpacity: 1 }).bindPopup('<b>Inicio de viaje</b>').addTo(startEnd);
-    L.circleMarker(pts.at(-1), { radius: 8, color: '#fff', weight: 2, fillColor: '#ef4444', fillOpacity: 1 }).bindPopup('<b>Fin de viaje</b>').addTo(startEnd);
+
+    // Inicio
+    L.circleMarker(pts[0], { radius: 8, color: '#fff', weight: 2, fillColor: '#22c55e', fillOpacity: 1 })
+      .bindPopup('<b>Inicio de viaje</b>').addTo(startEnd);
+
+    // Autito / posición del vehículo en el último punto del recorrido
+    const lastPt = pts.at(-1);
+    L.marker(lastPt, {
+      icon: L.divIcon({
+        className: '',
+        html: `<div class="car-marker">🚘</div>`,
+        iconSize: [36, 36],
+        iconAnchor: [18, 18]
+      })
+    }).bindPopup(`<b>Vehículo · ${esc(t.tripLabel || t.tripId || 'En ruta')}</b><br>Última posición registrada`).addTo(startEnd);
   }
 
   const evs = t.events || [];
@@ -723,7 +727,6 @@ function selectTrip(i) {
     }).bindPopup(`<b>${esc(e.type)}</b><br>${esc(e.detail || '')}<br>${n(e.speedKmh).toFixed(0)} km/h · ${esc(e.time || '')}`).addTo(eventLayer);
   });
 
-  // Renderizar listado de eventos del viaje en el sidebar
   if (evs.length) {
     $('tripEventsBox').innerHTML = `
       <div class="card">
@@ -798,7 +801,6 @@ $('fileInput').onchange = async e => {
   }
 };
 
-// Navegación entre vistas
 const cover = $('cover'), hub = $('hub'), trackerApp = $('trackerApp');
 
 function showHub() {
