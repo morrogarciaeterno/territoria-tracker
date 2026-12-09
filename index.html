@@ -780,7 +780,7 @@
 <section id="hub">
   <div class="hubTop">
     <div class="hubBrand">TERRITORIA <span>TRACKER</span><small>GESTIÓN DE VIAJE</small></div>
-    <div class="hubOnline"><span class="dotLive"></span> TELEMETRÍA ACTIVA</div>
+    <div class="hubOnline"><span class="dotLive"></span> D1 + API ACTIVA</div>
   </div>
   <div class="hubIntro">
     <h2>¿Qué módulo querés operar?</h2>
@@ -839,11 +839,12 @@
     <section class="abmPanel">
       <div class="abmTop">
         <div>
-          <span class="tagPill">BASE DE DATOS · CONDUCTORES</span>
+          <span class="tagPill">BASE DE DATOS · CONDUCTORES (D1)</span>
           <h3 style="margin:6px 0 2px;font-size:18px">Gestión de Conductores</h3>
-          <div style="color:var(--muted);font-size:12px">Administrá usuarios conductores, su ID y su PIN numérico de inicio de viaje.</div>
+          <div style="color:var(--muted);font-size:12px">Sincronizado con Cloudflare D1 (`territoria-tracker-db`). Administrá ID, nombre y PIN de inicio.</div>
         </div>
         <div class="crudToolbar">
+          <button type="button" class="btn secondary" id="btnSyncDrivers">↻ Sincronizar</button>
           <button type="button" class="btn green" id="btnDriverAlta">+ Alta Conductor</button>
           <button type="button" class="btn amber" id="btnDriverMod">✏️ Modificar</button>
           <button type="button" class="btn red" id="btnDriverBaja">🗑️ Baja</button>
@@ -864,7 +865,7 @@
             <option value="INACTIVO">INACTIVO (BAJA)</option>
           </select>
           <div style="color:var(--muted);font-size:11px;padding:0 4px">La unidad se asigna desde el módulo <b>Flota</b>.</div>
-          <button type="submit" class="btn">GUARDAR</button>
+          <button type="submit" class="btn">GUARDAR EN D1</button>
         </div>
       </form>
 
@@ -896,8 +897,8 @@
     </div>
 
     <div class="statusBar">
-      <span id="status">Listo. Podés modificar tu usuario, cargar tu vehículo en Flota o probar el PIN al iniciar viaje.</span>
-      <span id="apiEndpointLabel">API: territoria-tracker-api</span>
+      <span id="status">Listo. Cargá tu usuario y vehículo para sincronizarlos en Cloudflare D1.</span>
+      <span id="apiEndpointLabel">API: territoria-tracker-api · D1</span>
     </div>
 
     <!-- BANNER DE SESIÓN ACTIVA INICIADA CON PIN -->
@@ -945,11 +946,12 @@
     <section class="abmPanel">
       <div class="abmTop">
         <div>
-          <span class="tagPill">BASE DE DATOS · FLOTA VEHICULAR</span>
+          <span class="tagPill">BASE DE DATOS · FLOTA VEHICULAR (D1)</span>
           <h3 style="margin:6px 0 2px;font-size:18px">Gestión de Flota (Alta, Baja y Modificación)</h3>
-          <div style="color:var(--muted);font-size:12px">Administrá tus vehículos, patentes, IDs y conductor asignado. Incluye tu unidad de prueba precargada.</div>
+          <div style="color:var(--muted);font-size:12px">Sincronizado con Cloudflare D1 (`territoria-tracker-db`). Administrá unidades, patentes y conductor asignado.</div>
         </div>
         <div class="crudToolbar">
+          <button type="button" class="btn secondary" id="btnSyncFleet">↻ Sincronizar</button>
           <button type="button" class="btn green" id="btnFleetAlta">+ Alta Unidad</button>
           <button type="button" class="btn amber" id="btnFleetMod">✏️ Modificar</button>
           <button type="button" class="btn red" id="btnFleetBaja">🗑️ Baja</button>
@@ -971,7 +973,7 @@
             <option value="MANTENIMIENTO">MANTENIMIENTO</option>
             <option value="BAJA">BAJA</option>
           </select>
-          <button type="submit" class="btn">GUARDAR</button>
+          <button type="submit" class="btn">GUARDAR EN D1</button>
         </div>
       </form>
 
@@ -1092,43 +1094,52 @@ let animReq = null, isPlaying = false, animPts = [], animRawPts = [], animEvents
 let holdTimer = null, isHoldingAtEvent = false, triggeredEventKeys = new Set(), eventMarkersByKey = new Map();
 const addressCache = new Map();
 
-/* ================= BASES DE DATOS LOCALES (CONDUCTORES Y FLOTA) ================= */
+/* ================= SINCRONIZACIÓN D1 + CACHÉ LOCAL ================= */
 function getDriversDb() {
   try {
     const p = JSON.parse(localStorage.getItem(DRIVERS_DB_KEY) || 'null');
     if (p && typeof p === 'object') return p;
   } catch {}
-  const seed = {
-    'NIC-01': { driverId: 'NIC-01', name: 'Nicolás (Prueba)', pin: '1234', status: 'ACTIVO' }
-  };
-  localStorage.setItem(DRIVERS_DB_KEY, JSON.stringify(seed));
-  return seed;
+  return {};
 }
-
-function saveDriversDb(db) {
-  localStorage.setItem(DRIVERS_DB_KEY, JSON.stringify(db));
-}
+function saveDriversDb(db) { localStorage.setItem(DRIVERS_DB_KEY, JSON.stringify(db)); }
 
 function getFleetDb() {
   try {
     const p = JSON.parse(localStorage.getItem(FLEET_DB_KEY) || 'null');
     if (p && typeof p === 'object') return p;
   } catch {}
-  const seed = {
-    'FLOTA-01': {
-      unitId: 'FLOTA-01',
-      plate: 'PRUEBA-3L',
-      model: 'Renault Mégane III',
-      assignedDriverId: 'NIC-01',
-      status: 'OPERATIVO'
-    }
-  };
-  localStorage.setItem(FLEET_DB_KEY, JSON.stringify(seed));
-  return seed;
+  return {};
 }
+function saveFleetDb(db) { localStorage.setItem(FLEET_DB_KEY, JSON.stringify(db)); }
 
-function saveFleetDb(db) {
-  localStorage.setItem(FLEET_DB_KEY, JSON.stringify(db));
+async function syncAllFromD1() {
+  try {
+    const [rDrv, rFlt] = await Promise.all([
+      fetch(`${API_BASE}/api/drivers`),
+      fetch(`${API_BASE}/api/fleet`)
+    ]);
+    if (rDrv.ok) {
+      const dData = await rDrv.json();
+      const mapD = {};
+      (dData.drivers || []).forEach(d => {
+        const id = String(d.driverId || '').toUpperCase();
+        if (id) mapD[id] = { driverId: id, name: d.name, pin: d.pin, status: d.status || 'ACTIVO' };
+      });
+      saveDriversDb(mapD);
+    }
+    if (rFlt.ok) {
+      const fData = await rFlt.json();
+      const mapF = {};
+      (fData.fleet || []).forEach(u => {
+        const id = String(u.unitId || '').toUpperCase();
+        if (id) mapF[id] = { unitId: id, plate: u.plate, model: u.model, assignedDriverId: u.assignedDriverId || '', status: u.status || 'OPERATIVO' };
+      });
+      saveFleetDb(mapF);
+    }
+    renderDriversTable();
+    renderFleetTable();
+  } catch {}
 }
 
 function getAssignedUnitForDriver(driverId) {
@@ -1140,8 +1151,9 @@ function getAssignedUnitForDriver(driverId) {
 function renderDriversTable() {
   const list = Object.values(getDriversDb());
   const tbody = $('driversTableBody');
+  if (!tbody) return;
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">No hay conductores cargados. Usá "+ Alta Conductor".</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">No hay conductores en D1 aún. Usá "+ Alta Conductor" para crear tu usuario.</td></tr>';
     return;
   }
   tbody.innerHTML = list.map(d => {
@@ -1207,16 +1219,29 @@ async function deleteDriverRow(id) {
   if (!target) { $('driverCrudMsg').textContent = 'Seleccioná un conductor para dar de baja.'; return; }
   const db = getDriversDb();
   if (!db[target]) return;
-  if (!confirm(`¿Dar de baja al conductor ${target} (${db[target].name})?`)) return;
+  if (!confirm(`¿Dar de baja al conductor ${target} (${db[target].name}) en D1?`)) return;
+
   delete db[target];
   saveDriversDb(db);
   if (selectedDriverRowId === target) selectedDriverRowId = null;
   $('driverCrudForm').style.display = 'none';
   renderDriversTable();
-  $('driverCrudMsg').textContent = `Conductor ${target} dado de baja.`;
-  try { await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(target)}`, { method: 'DELETE' }); } catch {}
+  $('driverCrudMsg').textContent = `Eliminando ${target} en D1...`;
+
+  try {
+    const r = await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(target)}`, { method: 'DELETE' });
+    $('driverCrudMsg').textContent = r.ok ? `Conductor ${target} dado de baja en Cloudflare D1.` : `Error D1 (HTTP ${r.status}).`;
+    await syncAllFromD1();
+  } catch (e) {
+    $('driverCrudMsg').textContent = `Error de red al eliminar: ${e.message}`;
+  }
 }
 
+$('btnSyncDrivers').onclick = async () => {
+  $('driverCrudMsg').textContent = 'Sincronizando conductores desde D1...';
+  await syncAllFromD1();
+  $('driverCrudMsg').textContent = 'Lista sincronizada con Cloudflare D1.';
+};
 $('btnDriverAlta').onclick = openDriverAlta;
 $('btnDriverMod').onclick = () => openDriverMod(selectedDriverRowId);
 $('btnDriverBaja').onclick = () => deleteDriverRow(selectedDriverRowId);
@@ -1233,32 +1258,30 @@ $('driverCrudForm').onsubmit = async (e) => {
     return;
   }
 
-  const db = getDriversDb();
-  if (driverCrudMode === 'MOD' && editingOriginalDriverId && editingOriginalDriverId !== driverId) {
-    delete db[editingOriginalDriverId];
-    const fleet = getFleetDb();
-    Object.values(fleet).forEach(u => {
-      if (u.assignedDriverId === editingOriginalDriverId) u.assignedDriverId = driverId;
-    });
-    saveFleetDb(fleet);
-  }
+  const isMod = driverCrudMode === 'MOD' && editingOriginalDriverId;
+  const origId = editingOriginalDriverId;
+  const payload = { driverId, name, pin, status };
 
-  db[driverId] = { driverId, name, pin, status };
-  saveDriversDb(db);
-  selectedDriverRowId = driverId;
-  editingOriginalDriverId = null;
-  $('driverId').value = driverId;
-  $('driverCrudForm').style.display = 'none';
-  renderDriversTable();
-  $('driverCrudMsg').textContent = `${driverCrudMode === 'ALTA' ? 'Alta guardada' : 'Modificación guardada'} para ${driverId} (${name}).`;
-
+  $('driverCrudMsg').textContent = `Guardando ${driverId} en Cloudflare D1...`;
   try {
-    await fetch(`${API_BASE}/api/drivers`, {
-      method: driverCrudMode === 'ALTA' ? 'POST' : 'PUT',
+    const url = isMod ? `${API_BASE}/api/drivers/${encodeURIComponent(origId)}` : `${API_BASE}/api/drivers`;
+    const r = await fetch(url, {
+      method: isMod ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(db[driverId])
+      body: JSON.stringify(payload)
     });
-  } catch {}
+    const resData = await r.json();
+    if (!r.ok) throw new Error(resData.error || `HTTP ${r.status}`);
+
+    selectedDriverRowId = driverId;
+    editingOriginalDriverId = null;
+    $('driverId').value = driverId;
+    $('driverCrudForm').style.display = 'none';
+    await syncAllFromD1();
+    $('driverCrudMsg').textContent = `Guardado confirmado en Cloudflare D1: ${driverId} (${name}).`;
+  } catch (err) {
+    $('driverCrudMsg').textContent = `Error al guardar en D1: ${err.message}`;
+  }
 };
 
 /* ================= RENDER Y CRUD FLOTA ================= */
@@ -1273,8 +1296,9 @@ function renderFleetTable() {
   const list = Object.values(getFleetDb());
   const drivers = getDriversDb();
   const tbody = $('fleetTableBody');
+  if (!tbody) return;
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px">No hay unidades en flota. Usá "+ Alta Unidad".</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px">No hay unidades en D1 aún. Usá "+ Alta Unidad" para cargar tu Renault Mégane III.</td></tr>';
     return;
   }
   tbody.innerHTML = list.map(u => {
@@ -1310,12 +1334,12 @@ function openFleetAlta() {
   $('fleetCrudForm').style.display = 'block';
   $('fleetFormTitle').textContent = 'ALTA DE UNIDAD EN FLOTA';
   $('crudUnitId').disabled = false;
-  $('crudUnitId').value = '';
+  $('crudUnitId').value = 'FLOTA-01';
   $('crudUnitPlate').value = '';
-  $('crudUnitModel').value = '';
+  $('crudUnitModel').value = 'Renault Mégane III';
   populateDriverSelectInFleet(selectedDriverRowId || Object.keys(getDriversDb())[0] || '');
   $('crudUnitStatus').value = 'OPERATIVO';
-  $('crudUnitId').focus();
+  $('crudUnitPlate').focus();
 }
 
 function openFleetMod(id) {
@@ -1342,16 +1366,29 @@ async function deleteFleetRow(id) {
   if (!target) { $('fleetCrudMsg').textContent = 'Seleccioná una unidad para dar de baja.'; return; }
   const db = getFleetDb();
   if (!db[target]) return;
-  if (!confirm(`¿Dar de baja la unidad ${target} (${db[target].plate} · ${db[target].model})?`)) return;
+  if (!confirm(`¿Dar de baja la unidad ${target} (${db[target].plate} · ${db[target].model}) en D1?`)) return;
+
   delete db[target];
   saveFleetDb(db);
   if (selectedFleetRowId === target) selectedFleetRowId = null;
   $('fleetCrudForm').style.display = 'none';
   renderFleetTable();
-  $('fleetCrudMsg').textContent = `Unidad ${target} dada de baja de la flota.`;
-  try { await fetch(`${API_BASE}/api/fleet/${encodeURIComponent(target)}`, { method: 'DELETE' }); } catch {}
+  $('fleetCrudMsg').textContent = `Eliminando unidad ${target} en D1...`;
+
+  try {
+    const r = await fetch(`${API_BASE}/api/fleet/${encodeURIComponent(target)}`, { method: 'DELETE' });
+    $('fleetCrudMsg').textContent = r.ok ? `Unidad ${target} dada de baja en Cloudflare D1.` : `Error D1 (HTTP ${r.status}).`;
+    await syncAllFromD1();
+  } catch (e) {
+    $('fleetCrudMsg').textContent = `Error de red al eliminar: ${e.message}`;
+  }
 }
 
+$('btnSyncFleet').onclick = async () => {
+  $('fleetCrudMsg').textContent = 'Sincronizando flota desde D1...';
+  await syncAllFromD1();
+  $('fleetCrudMsg').textContent = 'Flota sincronizada con Cloudflare D1.';
+};
 $('btnFleetAlta').onclick = openFleetAlta;
 $('btnFleetMod').onclick = () => openFleetMod(selectedFleetRowId);
 $('btnFleetBaja').onclick = () => deleteFleetRow(selectedFleetRowId);
@@ -1365,26 +1402,29 @@ $('fleetCrudForm').onsubmit = async (e) => {
   const assignedDriverId = $('crudUnitDriver').value;
   const status = $('crudUnitStatus').value;
 
-  const db = getFleetDb();
-  if (fleetCrudMode === 'MOD' && editingOriginalUnitId && editingOriginalUnitId !== unitId) {
-    delete db[editingOriginalUnitId];
-  }
+  const isMod = fleetCrudMode === 'MOD' && editingOriginalUnitId;
+  const origUnit = editingOriginalUnitId;
+  const payload = { unitId, plate, model, assignedDriverId, status };
 
-  db[unitId] = { unitId, plate, model, assignedDriverId, status };
-  saveFleetDb(db);
-  selectedFleetRowId = unitId;
-  editingOriginalUnitId = null;
-  $('fleetCrudForm').style.display = 'none';
-  renderFleetTable();
-  $('fleetCrudMsg').textContent = `${fleetCrudMode === 'ALTA' ? 'Alta guardada' : 'Modificación guardada'} para unidad ${unitId} (${plate} · ${model}).`;
-
+  $('fleetCrudMsg').textContent = `Guardando unidad ${unitId} en Cloudflare D1...`;
   try {
-    await fetch(`${API_BASE}/api/fleet`, {
-      method: fleetCrudMode === 'ALTA' ? 'POST' : 'PUT',
+    const url = isMod ? `${API_BASE}/api/fleet/${encodeURIComponent(origUnit)}` : `${API_BASE}/api/fleet`;
+    const r = await fetch(url, {
+      method: isMod ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(db[unitId])
+      body: JSON.stringify(payload)
     });
-  } catch {}
+    const resData = await r.json();
+    if (!r.ok) throw new Error(resData.error || `HTTP ${r.status}`);
+
+    selectedFleetRowId = unitId;
+    editingOriginalUnitId = null;
+    $('fleetCrudForm').style.display = 'none';
+    await syncAllFromD1();
+    $('fleetCrudMsg').textContent = `Unidad guardada en Cloudflare D1: ${unitId} (${plate} · ${model}).`;
+  } catch (err) {
+    $('fleetCrudMsg').textContent = `Error al guardar en D1: ${err.message}`;
+  }
 };
 
 /* ================= MODAL PIN AL INICIAR VIAJE ================= */
@@ -1404,19 +1444,20 @@ const pinDisplay = $('pinInputDisplay');
   keypad.appendChild(b);
 });
 
-function openPinModal(forcedDriverId = '', forcedUnitId = '') {
+async function openPinModal(forcedDriverId = '', forcedUnitId = '') {
+  await syncAllFromD1();
   const drivers = Object.values(getDriversDb());
   const fleet = Object.values(getFleetDb()).filter(u => u.status === 'OPERATIVO');
 
   const initialDriver = (forcedDriverId || $('driverId').value || currentDriverId || drivers[0]?.driverId || '').toUpperCase();
   $('pinDriverSelect').innerHTML = drivers.length
     ? drivers.map(d => `<option value="${esc(d.driverId)}" ${d.driverId === initialDriver ? 'selected' : ''}>${esc(d.driverId)} · ${esc(d.name)}</option>`).join('')
-    : `<option value="">Sin conductores registrados</option>`;
+    : `<option value="">Sin conductores en D1</option>`;
 
   const matchedUnit = forcedUnitId || getAssignedUnitForDriver(initialDriver)?.unitId || fleet[0]?.unitId || '';
   $('pinUnitSelect').innerHTML = fleet.length
     ? fleet.map(u => `<option value="${esc(u.unitId)}" ${u.unitId === matchedUnit ? 'selected' : ''}>${esc(u.unitId)} · ${esc(u.plate)} (${esc(u.model)})</option>`).join('')
-    : `<option value="">Sin unidades operativas</option>`;
+    : `<option value="">Sin unidades operativas en D1</option>`;
 
   pinDisplay.value = '';
   $('pinOriginInput').value = '';
@@ -1447,63 +1488,53 @@ $('pinConfirm').onclick = async () => {
   if (!driverId) { errEl.textContent = 'Seleccioná o registrá un conductor.'; return; }
   if (!pin) { errEl.textContent = 'Ingresá tu PIN.'; return; }
 
-  const driverRec = getDriversDb()[driverId];
   const unitRec = getFleetDb()[unitId] || null;
+  errEl.textContent = 'Validando PIN en Cloudflare D1...';
 
-  if (!driverRec) {
-    errEl.textContent = 'Conductor no encontrado. Dalo de alta en Conductores.';
-    return;
-  }
-  if (driverRec.status === 'INACTIVO') {
-    errEl.textContent = 'El conductor está INACTIVO (dado de baja).';
-    return;
-  }
-
-  let validPin = false;
   try {
     const res = await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(driverId)}/trips/start`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         pin,
-        unitId: unitRec?.unitId || unitId || null,
-        plate: unitRec?.plate || null,
+        unitId: unitRec?.unitId || unitId || '',
+        plate: unitRec?.plate || '',
         origin,
         startedAt: new Date().toISOString()
       })
     });
-    if (res.ok) validPin = true;
-    else if (res.status === 401) { errEl.textContent = 'PIN incorrecto.'; return; }
-  } catch {}
+    const data = await res.json();
+    if (!res.ok) {
+      errEl.textContent = data.error || `Error HTTP ${res.status}`;
+      return;
+    }
 
-  if (!validPin) {
-    if (driverRec.pin === pin) validPin = true;
-    else { errEl.textContent = 'PIN incorrecto.'; return; }
+    $('pinModal').style.display = 'none';
+    showDriversView('NODO · CONDUCTORES');
+    $('driverId').value = driverId;
+
+    const nowStr = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+    window.TerritoriaTripSession = {
+      tripId: data.tripId,
+      driverId: data.driverId,
+      driverName: data.driverName || driverId,
+      unitId: data.unitId || '',
+      plate: data.plate || '',
+      model: unitRec?.model || '',
+      origin,
+      startedAt: nowStr,
+      status: 'EN_CURSO'
+    };
+
+    const s = window.TerritoriaTripSession;
+    $('activeSessionBanner').style.display = 'flex';
+    $('activeSessionText').innerHTML =
+      `<span class="dotLive"></span> <b style="color:#86efac">VIAJE EN CURSO (D1)</b> · <b>${esc(s.tripId)}</b> · Conductor: <b>${esc(s.driverName)} (${esc(s.driverId)})</b>` +
+      `${s.plate ? ` · Unidad: <b>${esc(s.plate)} (${esc(s.model)})</b>` : ''} · Inicio: ${nowStr} (${esc(origin)})`;
+    $('status').textContent = `PIN validado en Cloudflare D1 para ${driverId}. Sesión activa: ${s.tripId}.`;
+  } catch (e) {
+    errEl.textContent = `Error de conexión: ${e.message}`;
   }
-
-  $('pinModal').style.display = 'none';
-  showDriversView('NODO · CONDUCTORES');
-  $('driverId').value = driverId;
-
-  const nowStr = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-  window.TerritoriaTripSession = {
-    tripId: `VIAJE-${Date.now().toString().slice(-4)}`,
-    driverId,
-    driverName: driverRec.name,
-    unitId: unitRec?.unitId || '',
-    plate: unitRec?.plate || '',
-    model: unitRec?.model || '',
-    origin,
-    startedAt: nowStr,
-    status: 'EN_CURSO'
-  };
-
-  const s = window.TerritoriaTripSession;
-  $('activeSessionBanner').style.display = 'flex';
-  $('activeSessionText').innerHTML =
-    `<span class="dotLive"></span> <b style="color:#86efac">VIAJE EN CURSO</b> · <b>${esc(s.tripId)}</b> · Conductor: <b>${esc(s.driverName)} (${esc(s.driverId)})</b>` +
-    `${s.plate ? ` · Unidad: <b>${esc(s.plate)} (${esc(s.model)})</b>` : ''} · Inicio: ${nowStr} (${esc(origin)})`;
-  $('status').textContent = `Viaje iniciado con PIN para ${driverId}${s.plate ? ' en unidad ' + s.plate : ''}. Listo para recibir GPS.`;
 };
 
 $('btnEndTripSession').onclick = () => {
@@ -1595,7 +1626,7 @@ function renderDriverTripsSection() {
 
   $('tripsCountBadge').textContent = `${trips.length} ${trips.length === 1 ? 'VIAJE' : 'VIAJES'}`;
   if (!trips.length) {
-    $('tripsList').innerHTML = '<div style="color:var(--muted);padding:12px 0">Este conductor aún no tiene viajes cerrados en el historial.</div>';
+    $('tripsList').innerHTML = '<div style="color:var(--muted);padding:12px 0">Este conductor aún no tiene viajes cerrados en D1.</div>';
     $('selectedTripDetail').innerHTML = '';
     return;
   }
@@ -1871,7 +1902,7 @@ async function queryTripsFor(forcedId = '') {
   if (!id) { $('status').textContent = 'Escribí un ID de conductor para consultar viajes.'; return; }
   $('driverId').value = id;
   currentDriverId = id;
-  $('status').textContent = `Consultando viajes de ${id}...`;
+  $('status').textContent = `Consultando viajes de ${id} en D1...`;
   try {
     const r = await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(id)}/trips`);
     const data = await r.json();
@@ -1880,7 +1911,7 @@ async function queryTripsFor(forcedId = '') {
   } catch (e) {
     trips = [];
     renderDriverTripsSection();
-    $('status').textContent = `Sin viajes remotos para ${id} (${e.message}). Podés iniciar viaje con PIN o importar JSON.`;
+    $('status').textContent = `Sin viajes cerrados en D1 para ${id} (${e.message}).`;
   }
 }
 
@@ -1903,19 +1934,21 @@ function hideAll() {
   $('mapView').style.display = 'none';
 }
 function showHub() { hideAll(); $('hub').style.display = 'block'; window.scrollTo(0, 0); }
-function showDriversView(tag = 'NODO · CONDUCTORES') {
+async function showDriversView(tag = 'NODO · CONDUCTORES') {
   hideAll();
   $('driversView').style.display = 'block';
   $('driversSubTag').textContent = tag;
   renderDriversTable();
   renderDriverTripsSection();
   window.scrollTo(0, 0);
+  await syncAllFromD1();
 }
-function showFleetView() {
+async function showFleetView() {
   hideAll();
   $('fleetView').style.display = 'block';
   renderFleetTable();
   window.scrollTo(0, 0);
+  await syncAllFromD1();
 }
 function showMapView(tag = 'SEGUIMIENTO EN MAPA') {
   hideAll();
@@ -1948,9 +1981,8 @@ document.querySelectorAll('[data-go-map]').forEach(btn => {
   btn.onclick = () => showMapView(btn.dataset.goMap);
 });
 
-// Inicializar registros base al cargar
-getDriversDb();
-getFleetDb();
+// Sincronizar con D1 al iniciar
+syncAllFromD1();
 </script>
 </body>
 </html>
