@@ -133,7 +133,7 @@
       gap: 8px;
     }
 
-    /* ================= HUB ================= */
+    /* ================= HUB DE MÓDULOS ================= */
     #hub {
       display: none;
       min-height: 100vh;
@@ -435,7 +435,7 @@
       display: inline-block;
     }
 
-    /* ================= VISTA MAPA (SOLO AL PEDIR VER EN MAPA O SEGUIMIENTO) ================= */
+    /* ================= VISTA MAPA Y PLAYBACK ================= */
     #mapView {
       display: none;
       height: 100vh;
@@ -467,6 +467,75 @@
       border-radius: 12px;
       font-weight: 800;
       font-size: 13px;
+    }
+
+    .eventToast {
+      position: absolute;
+      z-index: 550;
+      top: 62px;
+      left: 54px;
+      background: rgba(239, 68, 68, 0.95);
+      color: #fff;
+      border: 1px solid #fff;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 12px;
+      display: none;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .playbackBar {
+      position: absolute;
+      z-index: 500;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(24, 42, 69, 0.95);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(8px);
+      padding: 10px 16px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      width: min(680px, calc(100% - 28px));
+    }
+
+    .playBtn {
+      background: var(--cyan);
+      color: #061526;
+      border: 0;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-weight: 900;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .playBtn:hover { filter: brightness(1.08); }
+
+    .playBtn.sec {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--line);
+      padding: 7px 10px;
+    }
+
+    .playSlider {
+      flex: 1;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .playTelemetry {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--cyan);
+      white-space: nowrap;
+      min-width: 115px;
+      text-align: right;
     }
 
     .mapBottomBar {
@@ -516,6 +585,7 @@
       .tripActions { flex-direction: row; }
       .mapBottomBar { grid-template-columns: 1fr 1fr; }
       .mapBottomBar > div:first-child { grid-column: 1 / -1; }
+      .playbackBar { flex-wrap: wrap; justify-content: center; }
     }
   </style>
 </head>
@@ -627,7 +697,7 @@
   </div>
 </section>
 
-<!-- VISTA MAPA (SOLO CUANDO SE SOLICITA VER EN MAPA / SEGUIMIENTO) -->
+<!-- VISTA MAPA Y PLAYBACK -->
 <section id="mapView">
   <div class="mapTopBar">
     <div class="brandInline">
@@ -644,6 +714,15 @@
   <div class="mapCanvasWrap">
     <div id="map"></div>
     <div class="mapFloatingPill" id="mapTitle">Sin viaje seleccionado · 🟢 Inicio · 🚘 Vehículo · 🔴 Fin</div>
+    <div class="eventToast" id="eventToast"></div>
+
+    <div class="playbackBar" id="playbackBar" style="display:none">
+      <button class="playBtn" id="btnPlayPause">▶ Reproducir</button>
+      <button class="playBtn sec" id="btnRestart" title="Reiniciar">↺</button>
+      <input type="range" class="playSlider" id="playSlider" min="0" max="100" value="0">
+      <button class="playBtn sec" id="btnSpeed">2x</button>
+      <div class="playTelemetry" id="playTelemetry">0% · -- km/h</div>
+    </div>
   </div>
 
   <div class="mapBottomBar" id="detail">
@@ -665,7 +744,17 @@ const fmtMin = sec => `${Math.round(n(sec) / 60)} min`;
 let trips = [];
 let currentDriverId = '';
 let selectedTripIndex = 0;
-let map = null, routeLayer = null, eventLayer = null, startEnd = null, streetTiles = null, satTiles = null, isSat = false;
+let map = null, routeLayer = null, baseRouteLayer = null, eventLayer = null, startEnd = null, streetTiles = null, satTiles = null, isSat = false;
+
+/* Variables de animación Playback */
+let animTimer = null;
+let isPlaying = false;
+let animPts = [];
+let animRawPts = [];
+let animEvents = [];
+let animIdx = 0;
+let animSpeed = 2;
+let carMarker = null;
 
 function ensureMap() {
   if (map) {
@@ -713,6 +802,7 @@ function scoreClass(s) {
   return s >= 80 ? '' : s >= 60 ? 'warn' : 'bad';
 }
 
+/* ================= CONDUCTORES ================= */
 function renderDriverView() {
   if (!trips.length && !currentDriverId) {
     $('emptyState').style.display = 'block';
@@ -814,24 +904,114 @@ function inspectTrip(i) {
     </div>`;
 }
 
+/* ================= PLAYBACK ANIMACIÓN EN MAPA ================= */
+function stopAnimation() {
+  isPlaying = false;
+  if (animTimer) {
+    clearInterval(animTimer);
+    animTimer = null;
+  }
+  const btn = $('btnPlayPause');
+  if (btn) btn.textContent = '▶ Reproducir';
+}
+
+function updateCarFrame(idx) {
+  if (!animPts.length || !carMarker || !routeLayer) return;
+  animIdx = Math.max(0, Math.min(idx, animPts.length - 1));
+
+  const currentPt = animPts[animIdx];
+  const rawPt = animRawPts[animIdx] || {};
+  carMarker.setLatLng(currentPt);
+  routeLayer.setLatLngs(animPts.slice(0, animIdx + 1));
+
+  $('playSlider').value = animIdx;
+  const pct = Math.round((animIdx / Math.max(1, animPts.length - 1)) * 100);
+  const spd = Number.isFinite(Number(rawPt.speedKmh)) ? `${Math.round(Number(rawPt.speedKmh))} km/h` : '';
+  const tm = rawPt.time ? ` · ${rawPt.time}` : '';
+  $('playTelemetry').textContent = `${pct}% ${spd ? '· ' + spd : ''}${tm}`;
+
+  const nearEv = animEvents.find(e => {
+    if (!n(e.lat) || !n(e.lon)) return false;
+    return map.distance(currentPt, [n(e.lat), n(e.lon)]) < 45;
+  });
+
+  const toast = $('eventToast');
+  if (nearEv) {
+    toast.style.display = 'block';
+    toast.style.background = eventColor(nearEv.type);
+    toast.textContent = `⚠️ ${nearEv.type}: ${nearEv.detail || ''} (${n(nearEv.speedKmh).toFixed(0)} km/h)`;
+  } else {
+    toast.style.display = 'none';
+  }
+}
+
+function togglePlay() {
+  if (!animPts.length) return;
+  if (isPlaying) {
+    stopAnimation();
+    return;
+  }
+  if (animIdx >= animPts.length - 1) animIdx = 0;
+  isPlaying = true;
+  $('btnPlayPause').textContent = '⏸ Pausar';
+
+  const intervalMs = Math.max(25, Math.round(180 / animSpeed));
+  animTimer = setInterval(() => {
+    if (animIdx >= animPts.length - 1) {
+      stopAnimation();
+      return;
+    }
+    updateCarFrame(animIdx + 1);
+  }, intervalMs);
+}
+
+$('btnPlayPause').onclick = togglePlay;
+$('btnRestart').onclick = () => {
+  stopAnimation();
+  updateCarFrame(0);
+};
+$('playSlider').oninput = e => {
+  stopAnimation();
+  updateCarFrame(Number(e.target.value));
+};
+$('btnSpeed').onclick = () => {
+  const speeds = [1, 2, 5, 10];
+  animSpeed = speeds[(speeds.indexOf(animSpeed) + 1) % speeds.length];
+  $('btnSpeed').textContent = `${animSpeed}x`;
+  if (isPlaying) {
+    stopAnimation();
+    togglePlay();
+  }
+};
+
 function drawTripOnMap(i) {
   ensureMap();
+  stopAnimation();
   const t = trips[i];
   if (!t) return;
 
-  const pts = (t.points || []).map(p => [n(p.lat), n(p.lon)]).filter(p => p[0] && p[1]);
+  animRawPts = (t.points || []).filter(p => n(p.lat) && n(p.lon));
+  animPts = animRawPts.map(p => [n(p.lat), n(p.lon)]);
+  animEvents = t.events || [];
+
   if (routeLayer) map.removeLayer(routeLayer);
+  if (baseRouteLayer) map.removeLayer(baseRouteLayer);
   eventLayer.clearLayers();
   startEnd.clearLayers();
+  carMarker = null;
 
-  if (pts.length > 1) {
-    routeLayer = L.polyline(pts, { color: '#16a34a', weight: 6, opacity: 0.92 }).addTo(map);
-    map.fitBounds(routeLayer.getBounds(), { padding: [40, 40] });
+  if (animPts.length > 1) {
+    baseRouteLayer = L.polyline(animPts, { color: '#64748b', weight: 5, opacity: 0.45, dashArray: '6,6' }).addTo(map);
+    routeLayer = L.polyline(animPts, { color: '#16a34a', weight: 6, opacity: 0.95 }).addTo(map);
+    map.fitBounds(baseRouteLayer.getBounds(), { padding: [50, 50] });
 
-    L.circleMarker(pts[0], { radius: 8, color: '#fff', weight: 2, fillColor: '#22c55e', fillOpacity: 1 })
+    L.circleMarker(animPts[0], { radius: 8, color: '#fff', weight: 2, fillColor: '#22c55e', fillOpacity: 1 })
       .bindPopup('<b>Inicio de viaje</b>').addTo(startEnd);
+    L.circleMarker(animPts.at(-1), { radius: 8, color: '#fff', weight: 2, fillColor: '#ef4444', fillOpacity: 1 })
+      .bindPopup('<b>Fin de viaje</b>').addTo(startEnd);
 
-    L.marker(pts.at(-1), {
+    carMarker = L.marker(animPts.at(-1), {
+      zIndexOffset: 1000,
       icon: L.divIcon({
         className: '',
         html: `<div class="car-marker">🚘</div>`,
@@ -839,10 +1019,17 @@ function drawTripOnMap(i) {
         iconAnchor: [18, 18]
       })
     }).bindPopup(`<b>Vehículo · ${esc(t.tripLabel || t.tripId || 'En ruta')}</b>`).addTo(startEnd);
+
+    $('playbackBar').style.display = 'flex';
+    $('playSlider').max = animPts.length - 1;
+    $('playSlider').value = animPts.length - 1;
+    $('playTelemetry').textContent = `100% · Listo`;
+    $('eventToast').style.display = 'none';
+  } else {
+    $('playbackBar').style.display = 'none';
   }
 
-  const evs = t.events || [];
-  evs.forEach(e => {
+  animEvents.forEach(e => {
     if (!n(e.lat) || !n(e.lon)) return;
     const c = eventColor(e.type);
     L.marker([e.lat, e.lon], {
@@ -866,7 +1053,7 @@ function drawTripOnMap(i) {
       ['Duración', fmtMin(t.durationSec)],
       ['Vel. Media', n(t.avgSpeedKmh).toFixed(0) + ' km/h'],
       ['Vel. Máxima', n(t.maxSpeedKmh).toFixed(0) + ' km/h'],
-      ['Eventos', evs.length]
+      ['Eventos', animEvents.length]
     ].map(x => `<div class="kpi" style="margin:0;padding:8px 10px"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}`;
 }
 
@@ -876,6 +1063,7 @@ function openTripOnMap(i) {
   drawTripOnMap(i);
 }
 
+/* ================= CARGA DE DATOS Y API ================= */
 function loadData(data) {
   const driver = data.driver || {};
   currentDriverId = driver.driverId || data.driverId || $('driverId').value.trim() || 'Conductor';
@@ -913,8 +1101,9 @@ $('fileInput').onchange = async e => {
   }
 };
 
-/* Navegación entre vistas */
+/* ================= NAVEGACIÓN ENTRE VISTAS ================= */
 function hideAll() {
+  stopAnimation();
   $('cover').style.display = 'none';
   $('hub').style.display = 'none';
   $('driversView').style.display = 'none';
