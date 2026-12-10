@@ -2403,6 +2403,27 @@ async function refreshAllFleetLive() {
     }
     const results = await Promise.all(units.map(u => pollLiveVehicle(u.unitId)));
     const visible = results.filter(x => x?.available);
+    const movingNow = visible.filter(x => x.status === 'EN MOVIMIENTO');
+    const stoppedNow = visible.filter(x => x.status === 'DETENIDO');
+
+    const banner = $('moveAlertBanner');
+    const bannerText = $('moveAlertText');
+    if (banner && bannerText) {
+      if (movingNow.length) {
+        banner.style.display = 'flex';
+        banner.classList.remove('stopped');
+        bannerText.textContent = movingNow.map(x => `${x.unit.unitId} · EN MOVIMIENTO · ${x.speed} km/h`).join('   |   ');
+      } else if (stoppedNow.length) {
+        banner.style.display = 'flex';
+        banner.classList.add('stopped');
+        bannerText.textContent = stoppedNow.map(x => `${x.unit.unitId} · DETENIDO`).join('   |   ');
+      } else {
+        banner.style.display = 'flex';
+        banner.classList.add('stopped');
+        bannerText.textContent = 'FLOTA · SIN POSICIÓN GPS ACTIVA';
+      }
+    }
+
     const bounds = visible.map(x => x.point);
     if (bounds.length > 1) map.fitBounds(bounds, { padding: [70,70], maxZoom: 15 });
     else if (bounds.length === 1) map.setView(bounds[0], Math.max(map.getZoom(), 14));
