@@ -2301,6 +2301,8 @@ syncAllFromD1();
 /* ===== TERRITORIA: seguimiento simultaneo de toda la flota ===== */
 const multiLiveStates = new Map();
 let fleetLiveRefreshBusy = false;
+let fleetInitialFitDone = false;
+let fleetUserViewportLocked = false;
 
 function stopLivePolling() {
   if (livePollTimer) {
@@ -2425,8 +2427,13 @@ async function refreshAllFleetLive() {
     }
 
     const bounds = visible.map(x => x.point);
-    if (bounds.length > 1) map.fitBounds(bounds, { padding: [70,70], maxZoom: 15 });
-    else if (bounds.length === 1) map.setView(bounds[0], Math.max(map.getZoom(), 14));
+    // Encuadra la flota solamente al entrar por primera vez.
+    // Después respeta exactamente el zoom y la posición elegidos por el usuario.
+    if (!fleetInitialFitDone && !fleetUserViewportLocked && bounds.length > 0) {
+      fleetInitialFitDone = true;
+      if (bounds.length > 1) map.fitBounds(bounds, { padding: [70,70], maxZoom: 15 });
+      else map.setView(bounds[0], Math.max(map.getZoom(), 14));
+    }
     $('mapTitle').textContent = `SEGUIMIENTO · ${visible.length} de ${units.length} unidad(es) con posición GPS`;
     $('detail').innerHTML = `
       <div>
@@ -2451,6 +2458,14 @@ function startLivePolling() {
   hideEventDescription();
   const playback = $('playbackBar');
   if (playback) playback.style.display = 'none';
+  fleetInitialFitDone = false;
+  fleetUserViewportLocked = false;
+  if (map && !map._territoriaViewportLockInstalled) {
+    map._territoriaViewportLockInstalled = true;
+    map.on('dragstart zoomstart', () => {
+      if (fleetInitialFitDone) fleetUserViewportLocked = true;
+    });
+  }
   refreshAllFleetLive();
   livePollTimer = setInterval(refreshAllFleetLive, 4000);
 }
