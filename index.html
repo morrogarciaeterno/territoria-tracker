@@ -2356,6 +2356,13 @@ async function pollLiveVehicle(vehicleId) {
       state.data = { unitKey, unit, available: false, status: finished ? 'FINALIZADO' : 'SIN GPS', raw: d };
       return state.data;
     }
+    const liveTripKey = String(d.tripId || d.trip_id || d.startedAt || '').trim();
+    if (liveTripKey && state.tripKey && liveTripKey !== state.tripKey) {
+      if (state.route && map) { map.removeLayer(state.route); state.route = null; }
+      state.points = [];
+      state.lastPt = null;
+    }
+    if (liveTripKey) state.tripKey = liveTripKey;
     const pt = [lat, lon];
     const spd = Math.round(Number(d.speedKmh || 0));
     const moved = state.lastPt ? map.distance(state.lastPt, pt) : 0;
@@ -2413,6 +2420,16 @@ async function refreshAllFleetLive() {
 
 function startLivePolling() {
   clearLiveMapObjects();
+  stopAnimation();
+  if (routeLayer && map) { map.removeLayer(routeLayer); routeLayer = null; }
+  if (baseRouteLayer && map) { map.removeLayer(baseRouteLayer); baseRouteLayer = null; }
+  if (eventLayer) eventLayer.clearLayers();
+  if (startEnd) startEnd.clearLayers();
+  eventMarkersByKey.clear();
+  triggeredEventKeys.clear();
+  hideEventDescription();
+  const playback = $('playbackBar');
+  if (playback) playback.style.display = 'none';
   refreshAllFleetLive();
   livePollTimer = setInterval(refreshAllFleetLive, 4000);
 }
