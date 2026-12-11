@@ -2447,9 +2447,11 @@ async function pollLiveVehicle(vehicleId) {
     const pt = [lat, lon];
     const origin = liveLatLon(d.originLat, d.originLon);
     const destination = liveLatLon(d.destinationLat, d.destinationLon);
-    let planned = normalizeLiveRoutePoints(d.routePoints);
-    if (planned.length < 2 && destination) planned = [pt, destination];
-    if (planned.length < 2 && origin && destination) planned = [origin, destination];
+    const realPlanned = normalizeLiveRoutePoints(d.routePoints);
+    const hasRealPlannedRoute = realPlanned.length >= 2;
+    let planned = realPlanned;
+    if (!hasRealPlannedRoute && destination) planned = [pt, destination];
+    if (!hasRealPlannedRoute && planned.length < 2 && origin && destination) planned = [origin, destination];
     if (origin) {
       if (!state.originMarker) state.originMarker = L.marker(origin, {icon:L.divIcon({className:'',html:'<div style="font-size:22px;filter:drop-shadow(0 2px 3px #000)">🟢</div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map);
       else state.originMarker.setLatLng(origin);
@@ -2461,8 +2463,15 @@ async function pollLiveVehicle(vehicleId) {
       state.destinationMarker.bindPopup(`<b>DESTINO · ${esc(unitKey)}</b><br>${esc(d.destinationName || 'Destino')}`);
     }
     if (planned.length >= 2) {
-      if (!state.plannedRoute) state.plannedRoute = L.polyline(planned,{color:'#fbbf24',weight:6,opacity:.95,dashArray:'12 8'}).addTo(map);
-      else state.plannedRoute.setLatLngs(planned);
+      const plannedStyle = hasRealPlannedRoute
+        ? {color:'#fbbf24', weight:6, opacity:.95, dashArray:null}
+        : {color:'#fbbf24', weight:6, opacity:.95, dashArray:'12 8'};
+      if (!state.plannedRoute) {
+        state.plannedRoute = L.polyline(planned, plannedStyle).addTo(map);
+      } else {
+        state.plannedRoute.setLatLngs(planned);
+        state.plannedRoute.setStyle(plannedStyle);
+      }
       state.routeVersion = Number(d.routeVersion || 0);
     }
     const spd = Math.round(Number(d.speedKmh || 0));
