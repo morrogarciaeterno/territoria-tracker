@@ -1329,21 +1329,23 @@ function updateLivePlannedRoute(d, vehiclePoint) {
     liveDestinationMarker.setLatLng(destination).bindPopup(`<b>DESTINO</b><br>${esc(d.destinationName || 'Destino')}`);
   }
 
-  let planned = routePoints;
-  if (planned.length < 2 && destination && vehiclePoint) planned = [vehiclePoint, destination];
-  if (planned.length < 2 && origin && destination) planned = [origin, destination];
+  const planned = routePoints;
+  if (planned.length < 2) {
+    if (livePlannedRouteLine && map) map.removeLayer(livePlannedRouteLine);
+    livePlannedRouteLine = null;
+    return;
+  }
 
-  if (planned.length >= 2) {
-    if (!livePlannedRouteLine) {
-      livePlannedRouteLine = L.polyline(planned, { color:'#fbbf24', weight:6, opacity:0.95, dashArray:'12 8' }).addTo(map);
-    } else {
-      livePlannedRouteLine.setLatLngs(planned);
-    }
-    if (routeVersion !== liveRouteVersion) {
-      liveRouteVersion = routeVersion;
-      livePlannedRouteLine.setStyle({ color:'#f59e0b', weight:7, opacity:1 });
-      setTimeout(() => livePlannedRouteLine?.setStyle({ color:'#fbbf24', weight:6, opacity:0.95 }), 1200);
-    }
+  if (!livePlannedRouteLine) {
+    livePlannedRouteLine = L.polyline(planned, { color:'#fbbf24', weight:6, opacity:0.95, dashArray:null }).addTo(map);
+  } else {
+    livePlannedRouteLine.setLatLngs(planned);
+    livePlannedRouteLine.setStyle({ color:'#fbbf24', weight:6, opacity:0.95, dashArray:null });
+  }
+  if (routeVersion !== liveRouteVersion) {
+    liveRouteVersion = routeVersion;
+    livePlannedRouteLine.setStyle({ color:'#f59e0b', weight:7, opacity:1, dashArray:null });
+    setTimeout(() => livePlannedRouteLine?.setStyle({ color:'#fbbf24', weight:6, opacity:0.95, dashArray:null }), 1200);
   }
 }
 
