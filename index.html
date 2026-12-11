@@ -2385,6 +2385,9 @@ function clearLiveMapObjects() {
   stopLivePolling();
   for (const state of multiLiveStates.values()) {
     if (state.route && map) map.removeLayer(state.route);
+    if (state.plannedRoute && map) map.removeLayer(state.plannedRoute);
+    if (state.originMarker && map) map.removeLayer(state.originMarker);
+    if (state.destinationMarker && map) map.removeLayer(state.destinationMarker);
     if (state.marker && map) map.removeLayer(state.marker);
   }
   multiLiveStates.clear();
@@ -2405,7 +2408,7 @@ async function pollLiveVehicle(vehicleId) {
   const unit = fleet[unitKey] || { unitId: unitKey, plate: '', model: '', assignedDriverId: '' };
   let state = multiLiveStates.get(unitKey);
   if (!state) {
-    state = { points: [], marker: null, route: null, lastPt: null, data: null };
+    state = { points: [], marker: null, route: null, plannedRoute: null, originMarker: null, destinationMarker: null, routeVersion: -1, lastPt: null, data: null };
     multiLiveStates.set(unitKey, state);
   }
   try {
@@ -2429,11 +2432,34 @@ async function pollLiveVehicle(vehicleId) {
     const liveTripKey = String(d.tripId || d.trip_id || d.startedAt || '').trim();
     if (liveTripKey && state.tripKey && liveTripKey !== state.tripKey) {
       if (state.route && map) { map.removeLayer(state.route); state.route = null; }
+      if (state.plannedRoute && map) { map.removeLayer(state.plannedRoute); state.plannedRoute = null; }
+      if (state.originMarker && map) { map.removeLayer(state.originMarker); state.originMarker = null; }
+      if (state.destinationMarker && map) { map.removeLayer(state.destinationMarker); state.destinationMarker = null; }
       state.points = [];
       state.lastPt = null;
     }
     if (liveTripKey) state.tripKey = liveTripKey;
     const pt = [lat, lon];
+    const origin = liveLatLon(d.originLat, d.originLon);
+    const destination = liveLatLon(d.destinationLat, d.destinationLon);
+    let planned = normalizeLiveRoutePoints(d.routePoints);
+    if (planned.length < 2 && destination) planned = [pt, destination];
+    if (planned.length < 2 && origin && destination) planned = [origin, destination];
+    if (origin) {
+      if (!state.originMarker) state.originMarker = L.marker(origin, {icon:L.divIcon({className:'',html:'<div style="font-size:22px;filter:drop-shadow(0 2px 3px #000)">🟢</div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map);
+      else state.originMarker.setLatLng(origin);
+      state.originMarker.bindPopup(`<b>ORIGEN · ${esc(unitKey)}</b><br>${esc(d.originName || 'Origen GPS')}`);
+    }
+    if (destination) {
+      if (!state.destinationMarker) state.destinationMarker = L.marker(destination, {icon:L.divIcon({className:'',html:'<div style="font-size:27px;filter:drop-shadow(0 2px 3px #000)">🏁</div>',iconSize:[30,30],iconAnchor:[15,26]})}).addTo(map);
+      else state.destinationMarker.setLatLng(destination);
+      state.destinationMarker.bindPopup(`<b>DESTINO · ${esc(unitKey)}</b><br>${esc(d.destinationName || 'Destino')}`);
+    }
+    if (planned.length >= 2) {
+      if (!state.plannedRoute) state.plannedRoute = L.polyline(planned,{color:'#fbbf24',weight:6,opacity:.95,dashArray:'12 8'}).addTo(map);
+      else state.plannedRoute.setLatLngs(planned);
+      state.routeVersion = Number(d.routeVersion || 0);
+    }
     const spd = Math.round(Number(d.speedKmh || 0));
     const moved = state.lastPt ? map.distance(state.lastPt, pt) : 0;
     const moving = spd > 2 || moved >= 3;
@@ -2452,7 +2478,7 @@ async function pollLiveVehicle(vehicleId) {
         icon: L.divIcon({ className: '', html: `<div class="car-marker">🚘</div>`, iconSize: [32,32], iconAnchor: [16,16] })
       }).addTo(map);
     } else state.marker.setLatLng(pt);
-    state.marker.bindPopup(`<b>${esc(status)} · ${esc(vehicleLabel)}</b><br>👤 ${esc(driverLabel)}<br>⚡ ${spd} km/h · ${esc(d.time || '')}`);
+    state.marker.bindPopup(`<b>${esc(status)} · ${esc(vehicleLabel)}</b><br>👤 ${esc(driverLabel)}<br>⚡ ${spd} km/h · ${esc(d.time || '')}${d.destinationName ? '<br>🏁 ' + esc(d.destinationName) + ' · Ruta v' + Number(d.routeVersion || 0) : ''}`);
     state.data = { unitKey, unit, available: true, status, speed: spd, driverLabel, vehicleLabel, point: pt, raw: d };
     return state.data;
   } catch (e) {
