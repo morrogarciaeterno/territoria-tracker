@@ -2423,9 +2423,14 @@ async function pollLiveVehicle(vehicleId) {
     const finished = !d || d.active === false || d.ended === true || ['FINALIZADO','FINISHED','ENDED','CLOSED'].includes(stUpper);
     if (finished || !Number.isFinite(lat) || !Number.isFinite(lon)) {
       if (state.route && map) { map.removeLayer(state.route); state.route = null; }
+      if (state.plannedRoute && map) { map.removeLayer(state.plannedRoute); state.plannedRoute = null; }
+      if (state.originMarker && map) { map.removeLayer(state.originMarker); state.originMarker = null; }
+      if (state.destinationMarker && map) { map.removeLayer(state.destinationMarker); state.destinationMarker = null; }
       if (state.marker && map) { map.removeLayer(state.marker); state.marker = null; }
       state.points = [];
       state.lastPt = null;
+      state.tripKey = '';
+      state.routeVersion = -1;
       state.data = { unitKey, unit, available: false, status: finished ? 'FINALIZADO' : 'SIN GPS', raw: d };
       return state.data;
     }
