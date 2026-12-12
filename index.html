@@ -2426,6 +2426,22 @@ function fleetUnitLabel(unit) {
   return `${unit.unitId}${unit.plate ? ' · ' + unit.plate : ''}${unit.model ? ' · ' + unit.model : ''}`;
 }
 
+function fleetRouteColor(unitId) {
+  const id = String(unitId || '').toUpperCase();
+  const colors = {
+    'FLOTA-01':'#fbbf24',
+    'FLOTA-02':'#2563eb',
+    'FLOTA-03':'#22c55e',
+    'FLOTA-04':'#8b5cf6',
+    'FLOTA-05':'#ef4444'
+  };
+  if (colors[id]) return colors[id];
+  const palette = ['#06b6d4','#f97316','#ec4899','#84cc16','#14b8a6','#a855f7'];
+  let hash = 0;
+  for (let i=0; i<id.length; i++) hash = ((hash << 5) - hash + id.charCodeAt(i)) | 0;
+  return palette[Math.abs(hash) % palette.length];
+}
+
 async function pollLiveVehicle(vehicleId) {
   const unitKey = String(vehicleId || '').trim().toUpperCase();
   if (!unitKey) return null;
@@ -2489,9 +2505,10 @@ async function pollLiveVehicle(vehicleId) {
       state.destinationMarker.bindPopup(`<b>DESTINO · ${esc(unitKey)}</b><br>${esc(d.destinationName || 'Destino')}`);
     }
     if (planned.length >= 2) {
+      const unitColor = fleetRouteColor(unitKey);
       const plannedStyle = hasRealPlannedRoute
-        ? {color:'#fbbf24', weight:6, opacity:.95, dashArray:null}
-        : {color:'#fbbf24', weight:6, opacity:.95, dashArray:'12 8'};
+        ? {color:unitColor, weight:6, opacity:.95, dashArray:null}
+        : {color:unitColor, weight:6, opacity:.95, dashArray:'12 8'};
       if (!state.plannedRoute) {
         state.plannedRoute = L.polyline(planned, plannedStyle).addTo(map);
       } else {
@@ -2506,8 +2523,8 @@ async function pollLiveVehicle(vehicleId) {
     state.lastPt = pt;
     const last = state.points.at(-1);
     if (!last || map.distance(last, pt) >= 2) state.points.push(pt);
-    if (!state.route) state.route = L.polyline(state.points, { color: '#22c55e', weight: 4, opacity: .8 }).addTo(map);
-    else state.route.setLatLngs(state.points);
+    if (!state.route) state.route = L.polyline(state.points, { color: fleetRouteColor(unitKey), weight: 4, opacity: .8 }).addTo(map);
+    else { state.route.setLatLngs(state.points); state.route.setStyle({color:fleetRouteColor(unitKey)}); }
     const driverId = String(d.driverId || unit.assignedDriverId || '').toUpperCase();
     const driverLabel = resolveDriverLabel(driverId);
     const vehicleLabel = fleetUnitLabel(unit);
