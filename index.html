@@ -928,6 +928,11 @@
         </div>
       </div>
 
+      <div id="fleetKmSummary" class="crudFormBox" style="display:block;margin-bottom:10px">
+        <div style="font-weight:900;margin-bottom:7px">🚗 Kilometraje de flota</div>
+        <div id="fleetKmCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;color:var(--muted);font-size:11px">Cargando kilometraje...</div>
+      </div>
+
       <form id="fleetCrudForm" class="crudFormBox">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
           <strong id="fleetFormTitle" style="color:var(--accent-bright);font-size:11.5px">ALTA DE UNIDAD</strong>
@@ -1091,7 +1096,9 @@
   </div>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+loadFleetKilometers();
+</script>
 <script>
 const API_BASE = 'https://territoria-tracker-api.elexpreso17.workers.dev';
 const DRIVERS_DB_KEY = 'territoria_tracker_drivers_v2';
@@ -1720,6 +1727,23 @@ function populateDriverSelectInFleet(selectedVal = '') {
     drivers.map(d => `<option value="${esc(d.driverId)}" ${d.driverId === selectedVal ? 'selected' : ''}>${esc(d.driverId)} · ${esc(d.name)}</option>`).join('');
 }
 
+async function loadFleetKilometers() {
+  const box = $('fleetKmCards');
+  if (!box) return;
+  try {
+    const r = await fetch(`${API_BASE}/api/fleet/kilometers`, { cache: 'no-store' });
+    const data = await r.json();
+    if (!r.ok || !data.ok) throw new Error(data.error || `HTTP ${r.status}`);
+    const list = Array.isArray(data.fleet) ? data.fleet : [];
+    box.innerHTML = list.length ? list.map(u => `
+      <div style="border:1px solid var(--border);border-radius:10px;padding:9px;background:rgba(15,23,42,.45)">
+        <div style="font-weight:900;color:var(--text)">${esc(u.unitId)} · ${esc(u.plate || '')}</div>
+        <div style="font-size:18px;font-weight:900;color:var(--accent-bright);margin:3px 0">${Number(u.totalKm || 0).toFixed(2)} km</div>
+        <div>Hoy ${Number(u.todayKm || 0).toFixed(2)} km · Mes ${Number(u.monthKm || 0).toFixed(2)} km · ${Number(u.tripsCount || 0)} viajes</div>
+      </div>`).join('') : 'Sin datos de kilometraje.';
+  } catch (err) { box.textContent = `No se pudo cargar kilometraje: ${err.message}`; }
+}
+
 function renderFleetTable() {
   const list = Object.values(getFleetDb());
   const drivers = getDriversDb();
@@ -1805,7 +1829,7 @@ async function deleteFleetRow(id) {
 
 $('btnSyncFleet').onclick = async () => { await syncAllFromD1(); $('fleetCrudMsg').textContent = 'Flota sincronizada con D1.'; };
 $('btnFleetAlta').onclick = openFleetAlta;
-$('btnFleetMod').onclick = () => openFleetMod(selectedFleetRowId);
+$('btnFleetMod').onclick = () => { const id = selectedFleetRowId || Object.keys(getFleetDb())[0] || null; openFleetMod(id); };
 $('btnFleetBaja').onclick = () => deleteFleetRow(selectedFleetRowId);
 $('btnCancelFleetForm').onclick = () => { $('fleetCrudForm').style.display = 'none'; editingOriginalUnitId = null; };
 
