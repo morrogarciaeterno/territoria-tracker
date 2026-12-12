@@ -1097,7 +1097,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
-loadFleetKilometers();
 </script>
 <script>
 const API_BASE = 'https://territoria-tracker-api.elexpreso17.workers.dev';
@@ -1827,7 +1826,8 @@ async function deleteFleetRow(id) {
   } catch (e) { $('fleetCrudMsg').textContent = `Error: ${e.message}`; }
 }
 
-$('btnSyncFleet').onclick = async () => { await syncAllFromD1(); $('fleetCrudMsg').textContent = 'Flota sincronizada con D1.'; };
+$('btnSyncFleet').onclick = async () => { await syncAllFromD1(); await loadFleetKilometers(); $('fleetCrudMsg').textContent = 'Flota y kilometraje sincronizados con D1.'; };
+setTimeout(loadFleetKilometers, 300);
 $('btnFleetAlta').onclick = openFleetAlta;
 $('btnFleetMod').onclick = () => { const id = selectedFleetRowId || Object.keys(getFleetDb())[0] || null; openFleetMod(id); };
 $('btnFleetBaja').onclick = () => deleteFleetRow(selectedFleetRowId);
