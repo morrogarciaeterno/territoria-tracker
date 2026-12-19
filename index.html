@@ -2444,7 +2444,7 @@ async function trkLoadWeather(key,coords,token){
       const wx=entry?.current,p=pts[i];if(!wx||!p)return;
       const [icon,label]=trkWeatherKind(Number(wx.weather_code),Number(wx.cloud_cover),Number(wx.precipitation));
       const fmt=(value,unit)=>Number.isFinite(Number(value))?Number(value).toFixed(1)+' '+unit:'Sin dato';
-      L.marker(p,{icon:L.divIcon({className:'',html:'<div class="trk-weather-icon">'+icon+'</div>',iconSize:[32,32],iconAnchor:[16,16]}),zIndexOffset:250})
+      L.marker(p,{icon:L.divIcon({className:'',html:'<div class="trk-weather-icon">'+icon+'</div>',iconSize:[62,62],iconAnchor:[31,31],popupAnchor:[0,-32]}),zIndexOffset:250})
        .bindPopup('<b>'+icon+' '+label+'</b><br>🌡️ '+fmt(wx.temperature_2m,'°C')+'<br>🌧️ '+fmt(wx.precipitation,'mm')+'<br>💨 '+fmt(wx.wind_speed_10m,'km/h')+'<br><small>Clima actual · '+esc(wx.time||'')+' · Open-Meteo</small>').addTo(group);
     });
   }catch(e){console.warn('Clima en ruta no disponible:',e.message);}
