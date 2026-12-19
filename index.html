@@ -2404,12 +2404,14 @@ syncAllFromD1();
 /* TERRITORIA TRACKER: modulo adicional independiente */
 const trkWeatherGroups = new Map();
 const trkWeatherJobs = new Map();
+const trkWeatherMarkers = new Map();
+let trkZoomListenerInstalled=false;
 const trkDeviation = new Map();
 let trkAlertTimeout = null;
 function trkClearWeather(key){
   const job=trkWeatherJobs.get(key); if(job){clearInterval(job.timer);trkWeatherJobs.delete(key);}
   const layer=trkWeatherGroups.get(key); if(layer&&map)map.removeLayer(layer);
-  trkWeatherGroups.delete(key);
+  trkWeatherGroups.delete(key);trkWeatherMarkers.delete(key);
 }
 function trkClearAllWeather(){for(const key of [...trkWeatherGroups.keys(),...trkWeatherJobs.keys()])trkClearWeather(key);trkDeviation.clear();const el=$('trkRouteAlert');if(el)el.style.display='none';}
 function trkSampleRoute(coords){
@@ -2439,6 +2441,34 @@ function trkWeatherKind(code,cloud,precip){
   if(code===1||code===2||cloud>=30)return ['🌤️','Parcialmente nublado'];
   return ['☀️','Despejado'];
 }
+function trkRefreshWeatherVisibility(){
+  if(!map)return;
+  const zoom=map.getZoom();
+  const maxMarkers=zoom<=6?6:zoom<=8?12:zoom<=10?24:60;
+  const minPixels=zoom<=6?95:zoom<=8?75:zoom<=10?58:42;
+  const candidates=[];
+  for(const [key,markers] of trkWeatherMarkers){
+    const group=trkWeatherGroups.get(key);if(group)group.clearLayers();
+    for(const marker of markers)candidates.push({key,marker});
+  }
+  const placed=[];let shown=0;
+  // Repartir los marcadores entre flotas en lugar de concentrarlos en una sola.
+  const keys=[...new Set(candidates.map(c=>c.key))];
+  const buckets=keys.map(k=>candidates.filter(c=>c.key===k));
+  let pending=true;
+  while(pending&&shown<maxMarkers){
+    pending=false;
+    for(const bucket of buckets){
+      if(!bucket.length||shown>=maxMarkers)continue;
+      pending=true;
+      const item=bucket.shift(),pt=map.latLngToLayerPoint(item.marker.getLatLng());
+      if(placed.every(q=>q.distanceTo(pt)>=minPixels)){
+        const group=trkWeatherGroups.get(item.key);
+        if(group){item.marker.addTo(group);placed.push(pt);shown++;}
+      }
+    }
+  }
+}
 async function trkLoadWeather(key,coords,token){
   const group=trkWeatherGroups.get(key);if(!group)return;
   const pts=trkSampleRoute(coords);if(!pts.length)return;
@@ -2447,14 +2477,24 @@ async function trkLoadWeather(key,coords,token){
     const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);
     const json=await response.json();
     if(trkWeatherJobs.get(key)?.token!==token)return;
-    const entries=Array.isArray(json)?json:[json];group.clearLayers();
+    const entries=Array.isArray(json)?json:[json];const markers=[];
     entries.forEach((entry,i)=>{
       const wx=entry?.current,p=pts[i];if(!wx||!p)return;
       const [icon,label]=trkWeatherKind(Number(wx.weather_code),Number(wx.cloud_cover),Number(wx.precipitation));
       const fmt=(value,unit)=>Number.isFinite(Number(value))?Number(value).toFixed(1)+' '+unit:'Sin dato';
-      L.marker(p,{icon:L.divIcon({className:'',html:'<div style="width:46px;height:46px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:#12344d;border:2.5px solid white;outline:2px solid #ffbf32;box-shadow:0 5px 22px #000c;text-align:center;color:white"><span style="display:block;font-size:23px;line-height:1">'+icon+'</span><span style="display:block;font-size:7px;line-height:1.1;font-weight:900;color:white;text-shadow:0 1px 3px black">'+(label==='Parcialmente nublado'?'Nubes':label)+'</span></div>',iconSize:[46,46],iconAnchor:[23,46],popupAnchor:[0,-44]}),zIndexOffset:250})
-       .bindPopup('<b>'+icon+' '+label+'</b><br>🌡️ '+fmt(wx.temperature_2m,'°C')+'<br>🌧️ '+fmt(wx.precipitation,'mm')+'<br>💨 '+fmt(wx.wind_speed_10m,'km/h')+'<br><small>Clima actual · '+esc(wx.time||'')+' · Open-Meteo</small>').addTo(group);
+      const marker=L.marker(p,{icon:L.divIcon({className:'',html:'<div style="width:28px;height:28px;box-sizing:border-box;display:grid;place-items:center;border-radius:50%;background:#12344de8;border:1.5px solid #fff;box-shadow:0 2px 6px #0008;font-size:19px;line-height:1">'+icon+'</div>',iconSize:[28,28],iconAnchor:[14,28],popupAnchor:[0,-25]}),zIndexOffset:250})
+       .bindPopup('<b>'+icon+' '+label+'</b><br><b id="trkPlace">📍 Tocá para consultar localidad...</b><br>🌡️ '+fmt(wx.temperature_2m,'°C')+'<br>🌧️ '+fmt(wx.precipitation,'mm')+'<br>💨 '+fmt(wx.wind_speed_10m,'km/h')+'<br><small>Clima actual · '+esc(wx.time||'')+' · Open-Meteo</small>');
+      marker.on('popupopen',async()=>{
+        const popup=marker.getPopup(),node=popup?.getElement()?.querySelector('#trkPlace');
+        if(!node)return;
+        node.textContent='📍 Consultando localidad...';
+        const addr=await getExactAddress(p[0],p[1]);
+        if(node.isConnected)node.textContent='📍 '+addr;
+      });
+      markers.push(marker);
     });
+    trkWeatherMarkers.set(key,markers);
+    trkRefreshWeatherVisibility();
   }catch(e){console.warn('Clima en ruta no disponible:',e.message);}
 }
 function trkSetWeatherRoute(key,coords,version){
@@ -2463,6 +2503,7 @@ function trkSetWeatherRoute(key,coords,version){
   if(trkWeatherJobs.get(key)?.signature===signature)return;
   trkClearWeather(key);
   const group=L.layerGroup().addTo(map);trkWeatherGroups.set(key,group);
+  if(!trkZoomListenerInstalled){map.on('zoomend',trkRefreshWeatherVisibility);trkZoomListenerInstalled=true;}
   const token=Symbol(key);
   const timer=setInterval(()=>trkLoadWeather(key,coords,token),15*60*1000);
   trkWeatherJobs.set(key,{signature,token,timer});trkLoadWeather(key,coords,token);
