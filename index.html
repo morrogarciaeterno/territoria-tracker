@@ -2406,17 +2406,20 @@ function trkClearWeather(key){
 function trkClearAllWeather(){for(const key of [...trkWeatherGroups.keys(),...trkWeatherJobs.keys()])trkClearWeather(key);trkDeviation.clear();const el=$('trkRouteAlert');if(el)el.style.display='none';}
 function trkSampleRoute(coords){
   if(!map||coords.length<2)return [];
+  const total=coords.slice(1).reduce((sum,p,i)=>sum+map.distance(coords[i],p),0);
+  const interval=total<=50000?10000:total<=200000?25000:50000;
   const samples=[coords[0]];let since=0;
   for(let i=1;i<coords.length;i++){
-    let a=coords[i-1],b=coords[i],length=map.distance(a,b),used=0;
+    const a=coords[i-1],b=coords[i],length=map.distance(a,b);let used=0;
     if(!Number.isFinite(length)||length<=0)continue;
-    while(since+length-used>=50000 && samples.length<30){
-      const step=50000-since, f=(used+step)/length;
-      samples.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);used+=step;since=0;
+    while(since+length-used>=interval&&samples.length<29){
+      const step=interval-since, f=(used+step)/length;
+      samples.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);
+      used+=step;since=0;
     }
     since+=length-used;
   }
-  if(samples.length===1)samples.push(coords.at(-1));
+  if(map.distance(samples.at(-1),coords.at(-1))>100)samples.push(coords.at(-1));
   return samples;
 }
 function trkWeatherKind(code,cloud,precip){
@@ -2448,7 +2451,7 @@ async function trkLoadWeather(key,coords,token){
 }
 function trkSetWeatherRoute(key,coords,version){
   if(!map||coords.length<2){trkClearWeather(key);return;}
-  const signature=String(version)+'|'+coords.length+'|'+coords[0].join(',')+'|'+coords.at(-1).join(',');
+  const signature=String(version)+'|'+coords.length+'|'+(String(version).startsWith('respaldo-')?'':coords[0].join(','))+'|'+coords.at(-1).join(',');
   if(trkWeatherJobs.get(key)?.signature===signature)return;
   trkClearWeather(key);
   const group=L.layerGroup().addTo(map);trkWeatherGroups.set(key,group);
@@ -2583,11 +2586,16 @@ async function pollLiveVehicle(vehicleId) {
     const destination = liveLatLon(d.destinationLat, d.destinationLon);
     const realPlanned = normalizeLiveRoutePoints(d.routePoints);
     const hasRealPlannedRoute = realPlanned.length >= 2;
-      if(hasRealPlannedRoute){trkSetWeatherRoute(unitKey,realPlanned,d.routeVersion||0);trkCheckDeviation(unitKey,pt,realPlanned);}
-      else {trkClearWeather(unitKey);trkDeviation.delete(unitKey);}
     let planned = realPlanned;
-    if (!hasRealPlannedRoute && destination) planned = [pt, destination];
-    if (!hasRealPlannedRoute && planned.length < 2 && origin && destination) planned = [origin, destination];
+    if (!hasRealPlannedRoute && origin && destination) planned = [origin, destination];
+    else if (!hasRealPlannedRoute && destination) planned = [pt, destination];
+    if (planned.length >= 2) {
+      // Clima tambien en trazado de respaldo. Desvio solo sobre ruta vial real.
+      const weatherVersion=hasRealPlannedRoute?(d.routeVersion||0):('respaldo-'+(d.tripId||d.startedAt||'')+'-'+(destination||[]).join(','));
+      trkSetWeatherRoute(unitKey,planned,weatherVersion);
+      if(hasRealPlannedRoute)trkCheckDeviation(unitKey,pt,realPlanned);
+      else trkDeviation.delete(unitKey);
+    } else {trkClearWeather(unitKey);trkDeviation.delete(unitKey);}
     if (origin) {
       if (!state.originMarker) state.originMarker = L.marker(origin, {icon:L.divIcon({className:'',html:'<div style="font-size:22px;filter:drop-shadow(0 2px 3px #000)">🟢</div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map);
       else state.originMarker.setLatLng(origin);
