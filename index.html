@@ -728,7 +728,14 @@
       .playbackBar { flex-wrap: wrap; justify-content: center; }
       .statsSummaryGrid { grid-template-columns: repeat(2, 1fr); }
     }
-  </style>
+  
+/* TERRITORIA TRACKER - burbujas meteorologicas visibles */
+.trk-wx-bubble{width:92px;height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:linear-gradient(145deg,#152e45,#07131f);border:5px solid #fff;outline:4px solid #ffbf32;box-shadow:0 5px 22px #000c;color:white;text-align:center;cursor:pointer;position:relative;isolation:isolate}
+.trk-wx-bubble:after{content:'';position:absolute;left:50%;bottom:-19px;transform:translateX(-50%);width:5px;height:15px;background:#fff;border-radius:4px;box-shadow:0 0 0 2px #ffbf32}
+.trk-wx-symbol{font-size:43px;line-height:1.05;display:block}
+.trk-wx-label{font-size:12px;font-weight:900;line-height:1.1;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap}
+.trk-route-alert{position:absolute;z-index:850;top:82px;left:50%;transform:translateX(-50%);background:#991b1b;color:#fff;border:2px solid #fecaca;border-radius:10px;padding:10px 16px;font-weight:900;font-size:14px;box-shadow:0 6px 20px #0008;max-width:90%;text-align:center;display:none;pointer-events:none}
+</style>
 </head>
 <body>
 
@@ -1048,6 +1055,7 @@
 
   <div class="mapCanvasWrap">
     <div id="map"></div>
+    <div id="trkRouteAlert" class="trk-route-alert" role="status" aria-live="polite"></div>
     <div class="mapFloatingPill" id="mapTitle">Sin viaje seleccionado · 🟢 Inicio · 🚘 Vehículo · 🔴 Fin</div>
     <div class="moveAlertBanner" id="moveAlertBanner"><span class="dotLive"></span> <span id="moveAlertText">Vehículo en movimiento</span></div>
 
@@ -2444,7 +2452,7 @@ async function trkLoadWeather(key,coords,token){
       const wx=entry?.current,p=pts[i];if(!wx||!p)return;
       const [icon,label]=trkWeatherKind(Number(wx.weather_code),Number(wx.cloud_cover),Number(wx.precipitation));
       const fmt=(value,unit)=>Number.isFinite(Number(value))?Number(value).toFixed(1)+' '+unit:'Sin dato';
-      L.marker(p,{icon:L.divIcon({className:'',html:'<div class="trk-weather-icon">'+icon+'</div>',iconSize:[62,62],iconAnchor:[31,31],popupAnchor:[0,-32]}),zIndexOffset:250})
+      L.marker(p,{icon:L.divIcon({className:'',html:'<div style="width:116px;height:116px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:#12344d;border:6px solid white;outline:5px solid #ffbf32;box-shadow:0 5px 22px #000c;text-align:center;color:white"><span style="display:block;font-size:58px;line-height:1">'+icon+'</span><span style="display:block;font-size:14px;line-height:1.1;font-weight:900;color:white;text-shadow:0 1px 3px black">'+(label==='Parcialmente nublado'?'Nubes':label)+'</span></div>',iconSize:[116,116],iconAnchor:[58,116],popupAnchor:[0,-110]}),zIndexOffset:250})
        .bindPopup('<b>'+icon+' '+label+'</b><br>🌡️ '+fmt(wx.temperature_2m,'°C')+'<br>🌧️ '+fmt(wx.precipitation,'mm')+'<br>💨 '+fmt(wx.wind_speed_10m,'km/h')+'<br><small>Clima actual · '+esc(wx.time||'')+' · Open-Meteo</small>').addTo(group);
     });
   }catch(e){console.warn('Clima en ruta no disponible:',e.message);}
