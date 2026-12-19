@@ -2392,7 +2392,97 @@ document.querySelectorAll('[data-go-map]').forEach(btn => {
 $('statsMonthPicker').value = new Date().toISOString().slice(0, 7);
 syncAllFromD1();
 
-/* ===== TERRITORIA: seguimiento simultaneo de toda la flota ===== */
+
+/* TERRITORIA TRACKER: modulo adicional independiente */
+const trkWeatherGroups = new Map();
+const trkWeatherJobs = new Map();
+const trkDeviation = new Map();
+let trkAlertTimeout = null;
+function trkClearWeather(key){
+  const job=trkWeatherJobs.get(key); if(job){clearInterval(job.timer);trkWeatherJobs.delete(key);}
+  const layer=trkWeatherGroups.get(key); if(layer&&map)map.removeLayer(layer);
+  trkWeatherGroups.delete(key);
+}
+function trkClearAllWeather(){for(const key of [...trkWeatherGroups.keys(),...trkWeatherJobs.keys()])trkClearWeather(key);trkDeviation.clear();const el=$('trkRouteAlert');if(el)el.style.display='none';}
+function trkSampleRoute(coords){
+  if(!map||coords.length<2)return [];
+  const samples=[coords[0]];let since=0;
+  for(let i=1;i<coords.length;i++){
+    let a=coords[i-1],b=coords[i],length=map.distance(a,b),used=0;
+    if(!Number.isFinite(length)||length<=0)continue;
+    while(since+length-used>=50000 && samples.length<30){
+      const step=50000-since, f=(used+step)/length;
+      samples.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);used+=step;since=0;
+    }
+    since+=length-used;
+  }
+  if(samples.length===1)samples.push(coords.at(-1));
+  return samples;
+}
+function trkWeatherKind(code,cloud,precip){
+  if([95,96,99].includes(code))return ['⛈️','Tormenta'];
+  if([71,73,75,77,85,86].includes(code))return ['❄️','Nieve'];
+  if([45,48].includes(code))return ['🌫️','Niebla'];
+  if(precip>0.1||[51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code))return ['🌧️','Lluvia'];
+  if(code===3||cloud>=75)return ['☁️','Nublado'];
+  if(code===1||code===2||cloud>=30)return ['🌤️','Parcialmente nublado'];
+  return ['☀️','Despejado'];
+}
+async function trkLoadWeather(key,coords,token){
+  const group=trkWeatherGroups.get(key);if(!group)return;
+  const pts=trkSampleRoute(coords);if(!pts.length)return;
+  try{
+    const url='https://api.open-meteo.com/v1/forecast?latitude='+pts.map(p=>p[0].toFixed(5)).join(',')+'&longitude='+pts.map(p=>p[1].toFixed(5)).join(',')+'&current=temperature_2m,precipitation,weather_code,cloud_cover,wind_speed_10m&timezone=auto&forecast_days=1';
+    const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);
+    const json=await response.json();
+    if(trkWeatherJobs.get(key)?.token!==token)return;
+    const entries=Array.isArray(json)?json:[json];group.clearLayers();
+    entries.forEach((entry,i)=>{
+      const wx=entry?.current,p=pts[i];if(!wx||!p)return;
+      const [icon,label]=trkWeatherKind(Number(wx.weather_code),Number(wx.cloud_cover),Number(wx.precipitation));
+      const fmt=(value,unit)=>Number.isFinite(Number(value))?Number(value).toFixed(1)+' '+unit:'Sin dato';
+      L.marker(p,{icon:L.divIcon({className:'',html:'<div class="trk-weather-icon">'+icon+'</div>',iconSize:[32,32],iconAnchor:[16,16]}),zIndexOffset:250})
+       .bindPopup('<b>'+icon+' '+label+'</b><br>🌡️ '+fmt(wx.temperature_2m,'°C')+'<br>🌧️ '+fmt(wx.precipitation,'mm')+'<br>💨 '+fmt(wx.wind_speed_10m,'km/h')+'<br><small>Clima actual · '+esc(wx.time||'')+' · Open-Meteo</small>').addTo(group);
+    });
+  }catch(e){console.warn('Clima en ruta no disponible:',e.message);}
+}
+function trkSetWeatherRoute(key,coords,version){
+  if(!map||coords.length<2){trkClearWeather(key);return;}
+  const signature=String(version)+'|'+coords.length+'|'+coords[0].join(',')+'|'+coords.at(-1).join(',');
+  if(trkWeatherJobs.get(key)?.signature===signature)return;
+  trkClearWeather(key);
+  const group=L.layerGroup().addTo(map);trkWeatherGroups.set(key,group);
+  const token=Symbol(key);
+  const timer=setInterval(()=>trkLoadWeather(key,coords,token),15*60*1000);
+  trkWeatherJobs.set(key,{signature,token,timer});trkLoadWeather(key,coords,token);
+}
+function trkDistanceToRoute(pt,coords){
+  // Distancia aproximada al segmento mas cercano en proyeccion Web Mercator (metros).
+  const R=6371000, lat0=pt[0]*Math.PI/180, xScale=Math.cos(lat0)*Math.PI/180*R,yScale=Math.PI/180*R;
+  let best=Infinity;
+  for(let i=1;i<coords.length;i++){
+    const a=coords[i-1],b=coords[i],ax=(a[1]-pt[1])*xScale,ay=(a[0]-pt[0])*yScale,bx=(b[1]-pt[1])*xScale,by=(b[0]-pt[0])*yScale;
+    const dx=bx-ax,dy=by-ay,den=dx*dx+dy*dy;
+    const t=den?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/den)):0;
+    best=Math.min(best,Math.hypot(ax+t*dx,ay+t*dy));
+  }
+  return best;
+}
+function trkCheckDeviation(key,pt,coords){
+  if(!Array.isArray(coords)||coords.length<2){trkDeviation.delete(key);return;}
+  const dist=trkDistanceToRoute(pt,coords),now=Date.now();
+  let st=trkDeviation.get(key)||{since:0,alerted:false};
+  if(dist>100){
+    if(!st.since)st.since=now;
+    if(!st.alerted&&now-st.since>=10000){
+      st.alerted=true;const el=$('trkRouteAlert');
+      if(el){el.textContent='⚠️ DESVÍO DE RUTA · '+key+' · '+Math.round(dist)+' m fuera del recorrido';el.style.display='block';clearTimeout(trkAlertTimeout);trkAlertTimeout=setTimeout(()=>el.style.display='none',10000);}
+    }
+  }else{st={since:0,alerted:false};}
+  trkDeviation.set(key,st);
+}
+
+  /* ===== TERRITORIA: seguimiento simultaneo de toda la flota ===== */
 const multiLiveStates = new Map();
 let fleetLiveRefreshBusy = false;
 let fleetInitialFitDone = false;
@@ -2416,7 +2506,8 @@ function clearLiveMapObjects() {
     if (state.destinationMarker && map) map.removeLayer(state.destinationMarker);
     if (state.marker && map) map.removeLayer(state.marker);
   }
-  multiLiveStates.clear();
+    multiLiveStates.clear();
+    trkClearAllWeather();
   liveTrackPts = [];
   lastLivePt = null;
   wasLiveMoving = false;
@@ -2473,7 +2564,8 @@ async function pollLiveVehicle(vehicleId) {
       state.lastPt = null;
       state.tripKey = '';
       state.routeVersion = -1;
-      state.data = { unitKey, unit, available: false, status: finished ? 'FINALIZADO' : 'SIN GPS', raw: d };
+        trkClearWeather(unitKey);trkDeviation.delete(unitKey);
+        state.data = { unitKey, unit, available: false, status: finished ? 'FINALIZADO' : 'SIN GPS', raw: d };
       return state.data;
     }
     const liveTripKey = String(d.tripId || d.trip_id || d.startedAt || '').trim();
@@ -2491,6 +2583,8 @@ async function pollLiveVehicle(vehicleId) {
     const destination = liveLatLon(d.destinationLat, d.destinationLon);
     const realPlanned = normalizeLiveRoutePoints(d.routePoints);
     const hasRealPlannedRoute = realPlanned.length >= 2;
+      if(hasRealPlannedRoute){trkSetWeatherRoute(unitKey,realPlanned,d.routeVersion||0);trkCheckDeviation(unitKey,pt,realPlanned);}
+      else {trkClearWeather(unitKey);trkDeviation.delete(unitKey);}
     let planned = realPlanned;
     if (!hasRealPlannedRoute && destination) planned = [pt, destination];
     if (!hasRealPlannedRoute && planned.length < 2 && origin && destination) planned = [origin, destination];
@@ -2696,7 +2790,8 @@ async function planEnergyRoute(index){
         coords=rj.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);distance=rj.routes[0].distance;duration=rj.routes[0].duration;mode='RUTA VIAL';
       }
     }catch(_){ }
-    energyRouteLayer=L.polyline(coords,{color:mode==='RUTA VIAL'?'#ffb000':'#ff6b35',weight:6,opacity:.9,dashArray:mode==='RUTA VIAL'?null:'10 8'}).addTo(map);
+      trkSetWeatherRoute('ENERGY',coords,Date.now());
+      energyRouteLayer=L.polyline(coords,{color:mode==='RUTA VIAL'?'#ffb000':'#ff6b35',weight:6,opacity:.9,dashArray:mode==='RUTA VIAL'?null:'10 8'}).addTo(map);
     energyDestinationMarker=L.marker([dest.coords.lat,dest.coords.lon],{icon:L.divIcon({className:'',html:`<div style="width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#ffb000;color:#181411;border:3px solid white;font-size:19px">${dest.type==='pozos'?'🛢':'🏭'}</div>`,iconSize:[38,38],iconAnchor:[19,19]})}).addTo(map).bindPopup(`<b>${esc(dest.name)}</b><br>${esc(dest.operator)}`).openPopup();
     L.circleMarker([origin.lat,origin.lon],{radius:8,color:'#fff',weight:2,fillColor:'#22c55e',fillOpacity:1}).addTo(map).bindTooltip(origin.vehicleId);
     map.fitBounds(energyRouteLayer.getBounds(),{padding:[50,50]});
