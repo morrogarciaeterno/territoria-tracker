@@ -776,7 +776,8 @@
       <span class="hubIcon">🚙</span>
       <div><b>FLOTA</b><small>ABM de vehículos, patentes y asignación</small></div>
     </button>
-    <button class="hubBtn" data-go-map="VIAJES">
+          <button class="hubBtn" id="openFuelModule"><span class="hubIcon">⛽</span><div><b>COMBUSTIBLE</b><small>Cargas, importes y edición</small></div></button>
+<button class="hubBtn" data-go-map="VIAJES">
       <span class="hubIcon">🛣️</span>
       <div><b>VIAJES</b><small>Trazas completas y recorridos en mapa</small></div>
     </button>
@@ -980,6 +981,17 @@
   </div>
 </section>
 
+  <section id="fuelView" class="moduleView">
+    <div class="topBarView"><div class="brandInline">TERRITORIA <span>FUEL</span><span class="tagPill">CONTROL DE COMBUSTIBLE</span></div>
+      <div class="topActions"><button class="btn secondary" id="fuelRefresh">↻ Actualizar</button><button class="btn ghost" id="fuelBack">⌂ Módulos</button></div></div>
+    <div class="containerBox"><section class="abmPanel">
+      <div class="abmTop"><div><h3>⛽ Historial de cargas</h3><small>Importes, litros y odómetro por unidad</small></div>
+        <select id="fuelUnit" class="monthInput" style="width:240px"></select></div>
+      <div id="fuelSummary" style="padding:10px;color:#a7d6d4"></div>
+      <div id="fuelMsg" role="status" style="padding:8px;color:#f5c57b"></div>
+      <div class="dbTableWrap"><table class="dbTable"><thead><tr><th>Fecha y hora</th><th>Unidad</th><th>Litros</th><th>Odómetro</th><th>Importe</th><th>Depósito</th><th>Acciones</th></tr></thead><tbody id="fuelRows"></tbody></table></div>
+    </section></div>
+  </section>
 <!-- MÓDULO ESTADÍSTICAS Y RANKING MENSUAL -->
 <section id="statsView" class="moduleView">
   <div class="topBarView">
@@ -2400,6 +2412,64 @@ document.querySelectorAll('[data-go-map]').forEach(btn => {
 $('statsMonthPicker').value = new Date().toISOString().slice(0, 7);
 syncAllFromD1();
 
+
+  /* Territoria Fuel: módulo aislado */
+  let fuelRecords=[];
+  const fuelMoney=v=>v==null?'Sin importe':new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:2}).format(Number(v));
+  function fuelSelectUnits(){
+    const units=Object.values(getFleetDb());
+    const el=$('fuelUnit'),previous=el.value;
+    el.innerHTML=units.map(u=>`<option value="${esc(u.unitId)}">${esc(u.unitId)} · ${esc(u.plate||'')} · ${esc(u.model||'')}</option>`).join('');
+    if(units.some(u=>u.unitId===previous))el.value=previous;
+  }
+  async function showFuelView(){hideAll();$('fuelView').style.display='block';await syncAllFromD1();fuelSelectUnits();await fuelLoad();window.scrollTo(0,0);}
+  async function fuelLoad(){
+    const unit=$('fuelUnit').value;
+    $('fuelMsg').textContent='Consultando cargas...';
+    if(!unit){$('fuelRows').innerHTML='';$('fuelMsg').textContent='No hay unidades registradas.';return;}
+    try{
+      const res=await fetch(`${API_BASE}/api/fuel/loads?unitId=${encodeURIComponent(unit)}`,{cache:'no-store'});
+      const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||`HTTP ${res.status}`);
+      fuelRecords=Array.isArray(data.loads)?data.loads:[];
+      const totalLiters=fuelRecords.reduce((a,r)=>a+Number(r.liters||0),0);
+      const totalCost=fuelRecords.reduce((a,r)=>a+Number(r.totalCost||0),0);
+      $('fuelSummary').textContent=`${fuelRecords.length} cargas · ${totalLiters.toFixed(2)} litros · ${fuelMoney(totalCost)} de importe total`;
+      $('fuelRows').innerHTML=fuelRecords.length?fuelRecords.map((r,i)=>`<tr>
+        <td>${esc(r.loadedAt?new Date(r.loadedAt).toLocaleString('es-AR'):'Sin fecha')}</td><td>${esc(r.unitId)}</td>
+        <td>${Number(r.liters).toFixed(2)} L</td><td>${Number(r.odometerKm).toFixed(1)} km</td>
+        <td><b>${esc(fuelMoney(r.totalCost))}</b></td><td>${r.fullTank?'Lleno':'Parcial'}</td>
+        <td><button class="btn secondary sm" onclick="fuelEdit(${i})">✏️ Editar</button> <button class="btn red sm" onclick="fuelDelete(${i})">🗑️ Borrar</button></td>
+      </tr>`).join(''):'<tr><td colspan="7">Sin cargas para esta unidad.</td></tr>';
+      $('fuelMsg').textContent='Historial actualizado desde D1.';
+    }catch(e){$('fuelMsg').textContent='Error al consultar: '+e.message;}
+  }
+  async function fuelEdit(i){
+    const r=fuelRecords[i];if(!r)return;
+    const liters=prompt('Litros cargados',r.liters);if(liters===null)return;
+    const km=prompt('Odómetro en km',r.odometerKm);if(km===null)return;
+    const cost=prompt('Importe total (vacío = sin importe)',r.totalCost??'');if(cost===null)return;
+    const l=Number(liters.replace(',','.')),k=Number(km.replace(',','.')),c=cost.trim()===''?null:Number(cost.replace(',','.'));
+    if(!Number.isFinite(l)||l<=0||l>1000||!Number.isFinite(k)||k<0||(c!==null&&(!Number.isFinite(c)||c<0))){alert('Revisá litros, kilómetros e importe.');return;}
+    if(!confirm('¿Guardar estos cambios en D1?'))return;
+    try{
+      const res=await fetch(`${API_BASE}/api/fuel/loads/${encodeURIComponent(r.id)}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({liters:l,odometerKm:k,totalCost:c,fullTank:r.fullTank})});
+      const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||`HTTP ${res.status}`);
+      await fuelLoad();$('fuelMsg').textContent='Carga modificada correctamente.';
+    }catch(e){$('fuelMsg').textContent='No se pudo editar: '+e.message;}
+  }
+  async function fuelDelete(i){
+    const r=fuelRecords[i];if(!r)return;
+    if(!confirm(`¿Borrar definitivamente la carga de ${r.liters} L de ${r.unitId}? Esta acción no se puede deshacer.`))return;
+    try{
+      const res=await fetch(`${API_BASE}/api/fuel/loads/${encodeURIComponent(r.id)}`,{method:'DELETE'});
+      const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||`HTTP ${res.status}`);
+      await fuelLoad();$('fuelMsg').textContent='Carga eliminada de D1. Si sigue en Android, debe limpiarse allí por separado.';
+    }catch(e){$('fuelMsg').textContent='No se pudo borrar: '+e.message;}
+  }
+  $('openFuelModule').onclick=showFuelView;
+  $('fuelBack').onclick=showHub;
+  $('fuelRefresh').onclick=fuelLoad;
+  $('fuelUnit').onchange=fuelLoad;
 
 /* TERRITORIA TRACKER: modulo adicional independiente */
 const trkWeatherGroups = new Map();
