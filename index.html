@@ -989,7 +989,7 @@
         <select id="fuelUnit" class="monthInput" style="width:240px"></select></div>
       <div id="fuelSummary" style="padding:10px;color:#a7d6d4"></div>
       <div id="fuelMsg" role="status" style="padding:8px;color:#f5c57b"></div>
-      <div class="dbTableWrap"><table class="dbTable"><thead><tr><th>Fecha y hora</th><th>Unidad</th><th>Litros</th><th>Odómetro</th><th>Importe</th><th>Depósito</th><th>Acciones</th></tr></thead><tbody id="fuelRows"></tbody></table></div>
+      <div class="dbTableWrap"><table class="dbTable"><thead><tr><th>Fecha y hora</th><th>Unidad</th><th>Litros</th><th>Odómetro</th><th>Importe</th><th>Estación / localidad</th><th>Depósito</th><th>Acciones</th></tr></thead><tbody id="fuelRows"></tbody></table></div>
     </section></div>
   </section>
 <!-- MÓDULO ESTADÍSTICAS Y RANKING MENSUAL -->
@@ -2435,11 +2435,11 @@ syncAllFromD1();
       const totalCost=fuelRecords.reduce((a,r)=>a+Number(r.totalCost||0),0);
       $('fuelSummary').textContent=`${fuelRecords.length} cargas · ${totalLiters.toFixed(2)} litros · ${fuelMoney(totalCost)} de importe total`;
       $('fuelRows').innerHTML=fuelRecords.length?fuelRecords.map((r,i)=>`<tr>
-        <td>${esc(r.loadedAt?new Date(r.loadedAt).toLocaleString('es-AR'):'Sin fecha')}</td><td>${esc(r.unitId)}</td>
+        <td>${esc(r.loadedAt?new Date(r.loadedAt).toLocaleString('es-AR',{timeZone:'America/Argentina/Mendoza',hour12:false}):'Sin fecha')}</td><td>${esc(r.unitId)}</td>
         <td>${Number(r.liters).toFixed(2)} L</td><td>${Number(r.odometerKm).toFixed(1)} km</td>
-        <td><b>${esc(fuelMoney(r.totalCost))}</b></td><td>${r.fullTank?'Lleno':'Parcial'}</td>
+        <td><b>${esc(fuelMoney(r.totalCost))}</b></td><td>${esc([r.station||'Sin estación registrada',r.locality||''].filter(Boolean).join(' · '))}</td><td>${r.fullTank?'Lleno':'Parcial'}</td>
         <td><button class="btn secondary sm" onclick="fuelEdit(${i})">✏️ Editar</button> <button class="btn red sm" onclick="fuelDelete(${i})">🗑️ Borrar</button></td>
-      </tr>`).join(''):'<tr><td colspan="7">Sin cargas para esta unidad.</td></tr>';
+      </tr>`).join(''):'<tr><td colspan="8">Sin cargas para esta unidad.</td></tr>';
       $('fuelMsg').textContent='Historial actualizado desde D1.';
     }catch(e){$('fuelMsg').textContent='Error al consultar: '+e.message;}
   }
@@ -2448,11 +2448,13 @@ syncAllFromD1();
     const liters=prompt('Litros cargados',r.liters);if(liters===null)return;
     const km=prompt('Odómetro en km',r.odometerKm);if(km===null)return;
     const cost=prompt('Importe total (vacío = sin importe)',r.totalCost??'');if(cost===null)return;
+    const station=prompt('Estación de servicio',r.station||'');if(station===null)return;
+    const locality=prompt('Localidad',r.locality||'');if(locality===null)return;
     const l=Number(liters.replace(',','.')),k=Number(km.replace(',','.')),c=cost.trim()===''?null:Number(cost.replace(',','.'));
     if(!Number.isFinite(l)||l<=0||l>1000||!Number.isFinite(k)||k<0||(c!==null&&(!Number.isFinite(c)||c<0))){alert('Revisá litros, kilómetros e importe.');return;}
     if(!confirm('¿Guardar estos cambios en D1?'))return;
     try{
-      const res=await fetch(`${API_BASE}/api/fuel/loads/${encodeURIComponent(r.id)}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({liters:l,odometerKm:k,totalCost:c,fullTank:r.fullTank})});
+      const res=await fetch(`${API_BASE}/api/fuel/loads/${encodeURIComponent(r.id)}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({liters:l,odometerKm:k,totalCost:c,station:station.trim(),locality:locality.trim(),fullTank:r.fullTank})});
       const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||`HTTP ${res.status}`);
       await fuelLoad();$('fuelMsg').textContent='Carga modificada correctamente.';
     }catch(e){$('fuelMsg').textContent='No se pudo editar: '+e.message;}
