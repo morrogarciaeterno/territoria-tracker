@@ -992,6 +992,21 @@
       <div class="dbTableWrap"><table class="dbTable"><thead><tr><th>Fecha y hora</th><th>Unidad</th><th>Litros</th><th>Odómetro</th><th>Importe</th><th>Estación / localidad</th><th>Depósito</th><th>Acciones</th></tr></thead><tbody id="fuelRows"></tbody></table></div>
     </section></div>
   </section>
+<div id="fuelEditModal" role="dialog" aria-modal="true" aria-labelledby="fuelEditTitle" style="display:none;position:fixed;inset:0;z-index:9500;background:#000b;padding:20px;overflow:auto">
+ <div style="max-width:520px;margin:7vh auto;background:#1b292e;border:1px solid #42636b;border-radius:18px;padding:24px;color:#f2f7f8;box-shadow:0 20px 60px #0009">
+  <h2 id="fuelEditTitle" style="margin:0 0 6px;font-size:22px">⛽ Editar carga</h2>
+  <p id="fuelEditUnit" style="color:#9fc5c8;margin:0 0 18px"></p>
+  <form id="fuelEditForm" style="display:grid;gap:12px">
+   <label>Litros cargados<input id="fuelEditLiters" type="number" min="0.01" max="1000" step="0.01" required class="monthInput" style="display:block;width:100%;margin-top:5px"></label>
+   <label>Odómetro (km)<input id="fuelEditKm" type="number" min="0" step="0.1" required class="monthInput" style="display:block;width:100%;margin-top:5px"></label>
+   <label>Importe ($)<input id="fuelEditCost" type="number" min="0" step="0.01" class="monthInput" style="display:block;width:100%;margin-top:5px"></label>
+   <label>Estación de servicio<input id="fuelEditStation" type="text" maxlength="120" class="monthInput" style="display:block;width:100%;margin-top:5px"></label>
+   <label>Localidad<input id="fuelEditLocality" type="text" maxlength="120" class="monthInput" style="display:block;width:100%;margin-top:5px"></label>
+   <div id="fuelEditError" role="alert" style="color:#ffb3a7"></div>
+   <div style="display:flex;justify-content:flex-end;gap:10px"><button type="button" class="btn secondary" id="fuelEditCancel">Cancelar</button><button class="btn green" id="fuelEditSave" type="submit">💾 Guardar cambios</button></div>
+  </form>
+ </div>
+</div>
 <!-- MÓDULO ESTADÍSTICAS Y RANKING MENSUAL -->
 <section id="statsView" class="moduleView">
   <div class="topBarView">
@@ -2443,22 +2458,39 @@ syncAllFromD1();
       $('fuelMsg').textContent='Historial actualizado desde D1.';
     }catch(e){$('fuelMsg').textContent='Error al consultar: '+e.message;}
   }
-  async function fuelEdit(i){
+  let fuelEditingIndex=-1;
+  function fuelEdit(i){
     const r=fuelRecords[i];if(!r)return;
-    const liters=prompt('Litros cargados',r.liters);if(liters===null)return;
-    const km=prompt('Odómetro en km',r.odometerKm);if(km===null)return;
-    const cost=prompt('Importe total (vacío = sin importe)',r.totalCost??'');if(cost===null)return;
-    const station=prompt('Estación de servicio',r.station||'');if(station===null)return;
-    const locality=prompt('Localidad',r.locality||'');if(locality===null)return;
-    const l=Number(liters.replace(',','.')),k=Number(km.replace(',','.')),c=cost.trim()===''?null:Number(cost.replace(',','.'));
-    if(!Number.isFinite(l)||l<=0||l>1000||!Number.isFinite(k)||k<0||(c!==null&&(!Number.isFinite(c)||c<0))){alert('Revisá litros, kilómetros e importe.');return;}
-    if(!confirm('¿Guardar estos cambios en D1?'))return;
-    try{
-      const res=await fetch(`${API_BASE}/api/fuel/loads/${encodeURIComponent(r.id)}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({liters:l,odometerKm:k,totalCost:c,station:station.trim(),locality:locality.trim(),fullTank:r.fullTank})});
-      const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||`HTTP ${res.status}`);
-      await fuelLoad();$('fuelMsg').textContent='Carga modificada correctamente.';
-    }catch(e){$('fuelMsg').textContent='No se pudo editar: '+e.message;}
+    fuelEditingIndex=i;
+    $('fuelEditUnit').textContent=`${r.unitId} · ${new Date(r.loadedAt).toLocaleString('es-AR',{timeZone:'America/Argentina/Mendoza'})}`;
+    $('fuelEditLiters').value=r.liters;
+    $('fuelEditKm').value=r.odometerKm;
+    $('fuelEditCost').value=r.totalCost??'';
+    $('fuelEditStation').value=r.station||'';
+    $('fuelEditLocality').value=r.locality||'';
+    $('fuelEditError').textContent='';
+    $('fuelEditModal').style.display='block';
+    $('fuelEditLiters').focus();
   }
+  function closeFuelEdit(){ $('fuelEditModal').style.display='none';fuelEditingIndex=-1; }
+  $('fuelEditCancel').onclick=closeFuelEdit;
+  $('fuelEditModal').addEventListener('click',e=>{if(e.target.id==='fuelEditModal')closeFuelEdit();});
+  $('fuelEditForm').onsubmit=async e=>{
+    e.preventDefault();
+    const r=fuelRecords[fuelEditingIndex];if(!r)return;
+    const liters=Number($('fuelEditLiters').value),km=Number($('fuelEditKm').value);
+    const cost=$('fuelEditCost').value.trim()===''?null:Number($('fuelEditCost').value);
+    if(!Number.isFinite(liters)||liters<=0||liters>1000||!Number.isFinite(km)||km<0||(cost!==null&&(!Number.isFinite(cost)||cost<0))){$('fuelEditError').textContent='Revisá litros, kilometraje e importe.';return;}
+    const save=$('fuelEditSave');save.disabled=true;save.textContent='Guardando...';
+    try{
+      const res=await fetch(`${API_BASE}/api/fuel/loads/${encodeURIComponent(r.id)}`,{
+        method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({liters,odometerKm:km,totalCost:cost,station:$('fuelEditStation').value.trim(),locality:$('fuelEditLocality').value.trim(),fullTank:r.fullTank})
+      });
+      const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||`HTTP ${res.status}`);
+      closeFuelEdit();await fuelLoad();$('fuelMsg').textContent='Carga actualizada correctamente.';
+    }catch(err){$('fuelEditError').textContent='No se pudo guardar: '+err.message;}
+    finally{save.disabled=false;save.textContent='💾 Guardar cambios';}
+  };
   async function fuelDelete(i){
     const r=fuelRecords[i];if(!r)return;
     if(!confirm(`¿Borrar definitivamente la carga de ${r.liters} L de ${r.unitId}? Esta acción no se puede deshacer.`))return;
