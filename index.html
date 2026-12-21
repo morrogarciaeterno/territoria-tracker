@@ -852,7 +852,15 @@
             <option value="INACTIVO">INACTIVO (BAJA)</option>
           </select>
           <div style="color:var(--muted);font-size:10.5px;padding:0 4px">La unidad se asigna desde <b>Flota</b>.</div>
-          <button type="submit" class="btn">GUARDAR EN D1</button>
+          <div style="grid-column:1/-1;border-top:1px solid #66532c;padding-top:12px;color:#e9b542;font-weight:bold">⚙️ Datos técnicos y combustible</div><label>Año<input id="techYear" type="number" min="1950" max="2100" class="monthInput"></label>
+ <label>Motor<input id="techEngine" placeholder="2.0 16V" class="monthInput"></label>
+ <label>Combustible<select id="techFuel" class="monthInput"><option value="">Sin especificar</option><option>Nafta</option><option>Diésel</option><option>GNC</option><option>Híbrido</option><option>Eléctrico</option></select></label>
+ <label>Transmisión<input id="techTransmission" placeholder="Manual" class="monthInput"></label>
+ <label>Tanque (L)<input id="techTank" type="number" min="1" max="1000" step="0.1" class="monthInput"></label>
+ <label>Ciudad (L/100 km)<input id="techCity" type="number" min="0.1" max="100" step="0.1" class="monthInput"></label>
+ <label>Ruta (L/100 km)<input id="techHighway" type="number" min="0.1" max="100" step="0.1" class="monthInput"></label>
+ <label>Fuente de consumos<input id="techSource" placeholder="Ficha oficial / manual" class="monthInput"></label>
+ <div id="techMsg" role="status" style="grid-column:1/-1;color:#9fd6cf"></div><button type="submit" class="btn">GUARDAR TODO EN D1</button>
         </div>
       </form>
 
@@ -966,22 +974,8 @@
         </div>
       </form>
 
-<section class="abmPanel" id="fuelTechPanel" style="border-color:#42636b">
- <div class="abmTop"><div><h3>⚙️ Ficha técnica de combustible</h3><small>Seleccioná una unidad de Flota. Se guarda en D1 y la consulta Android.</small></div>
- <select id="techUnit" class="monthInput" style="width:240px"></select></div>
- <form id="techForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
- <label>Año<input id="techYear" type="number" min="1950" max="2100" class="monthInput"></label>
- <label>Motor<input id="techEngine" placeholder="2.0 16V" class="monthInput"></label>
- <label>Combustible<select id="techFuel" class="monthInput"><option value="">Sin especificar</option><option>Nafta</option><option>Diésel</option><option>GNC</option><option>Híbrido</option><option>Eléctrico</option></select></label>
- <label>Transmisión<input id="techTransmission" placeholder="Manual" class="monthInput"></label>
- <label>Tanque (L)<input id="techTank" type="number" min="1" max="1000" step="0.1" class="monthInput"></label>
- <label>Ciudad (L/100 km)<input id="techCity" type="number" min="0.1" max="100" step="0.1" class="monthInput"></label>
- <label>Ruta (L/100 km)<input id="techHighway" type="number" min="0.1" max="100" step="0.1" class="monthInput"></label>
- <label>Fuente de consumos<input id="techSource" placeholder="Ficha oficial / manual" class="monthInput"></label>
- <button class="btn green" type="submit">💾 Guardar ficha técnica</button>
- </form><p id="techMsg" role="status" style="color:#9fd6cf"></p>
-</section>
-      <div id="fleetCrudMsg" style="font-size:11px;color:var(--accent-bright);margin-bottom:8px"></div>
+
+      <select id="techUnit" hidden></select><div id="fleetCrudMsg" style="font-size:11px;color:var(--accent-bright);margin-bottom:8px"></div>
 
       <div class="dbTableWrap">
         <table class="dbTable">
@@ -1842,6 +1836,7 @@ function openFleetAlta() {
   $('crudUnitModel').value = 'Renault Mégane III';
   populateDriverSelectInFleet(selectedDriverRowId || Object.keys(getDriversDb())[0] || '');
   $('crudUnitStatus').value = 'OPERATIVO';
+  clearTechFields();
   $('crudUnitPlate').focus();
 }
 
@@ -1860,6 +1855,7 @@ function openFleetMod(id) {
   $('crudUnitPlate').value = u.plate;
   $('crudUnitModel').value = u.model;
   populateDriverSelectInFleet(u.assignedDriverId || '');
+  techLoadFor(target);
   $('crudUnitStatus').value = u.status || 'OPERATIVO';
   renderFleetTable();
 }
@@ -1908,6 +1904,7 @@ $('fleetCrudForm').onsubmit = async (e) => {
     const resData = await r.json();
     if (!r.ok) throw new Error(resData.error || `HTTP ${r.status}`);
     selectedFleetRowId = unitId;
+    await saveTechFor(unitId);
     editingOriginalUnitId = null;
     $('fleetCrudForm').style.display = 'none'; $('fleetModalShade').style.display = 'none';
     await syncAllFromD1();
@@ -2394,7 +2391,7 @@ async function showFleetView() {
   renderFleetTable();
   window.scrollTo(0, 0);
   await syncAllFromD1();
-  techUnits(); await techLoad();
+
 }
 async function showStatsView(tag = 'NODO · ESTADÍSTICAS Y RANKING MENSUAL') {
   hideAll();
@@ -2467,18 +2464,26 @@ syncAllFromD1();
       $('techMsg').textContent='Ficha de '+id+' cargada. Los campos vacíos no tienen datos verificados.';
     }catch(e){$('techMsg').textContent='Error: '+e.message;}
   }
-  $('techUnit').onchange=techLoad;
-  $('techForm').onsubmit=async e=>{
-    e.preventDefault();const id=$('techUnit').value;if(!id)return;
+  function clearTechFields(){
+    for(const id of ['techYear','techEngine','techFuel','techTransmission','techTank','techCity','techHighway','techSource']) $(id).value='';
+    $('techMsg').textContent='';
+  }
+  async function techLoadFor(id){
+    clearTechFields();
+    try {
+      const res=await fetch(`${API_BASE}/api/fleet/${encodeURIComponent(id)}/fuel-profile`,{cache:'no-store'});
+      if(!res.ok) throw Error(`HTTP ${res.status}`);
+      const data=await res.json(); const x=data.profile||data.data||data;
+      if(editingOriginalUnitId!==id || $('fleetCrudForm').style.display==='none') return;
+      for(const [field,value] of Object.entries({techYear:x.year,techEngine:x.engine,techFuel:x.fuelType,techTransmission:x.transmission,techTank:x.tankLiters,techCity:x.cityL100,techHighway:x.highwayL100,techSource:x.referenceSource}))$(field).value=value??'';
+    }catch(err){$('techMsg').textContent='No se pudo cargar la ficha técnica: '+err.message;}
+  }
+  async function saveTechFor(id){
     const val=k=>$(k).value.trim();
     const payload={year:val('techYear'),engine:val('techEngine'),fuelType:val('techFuel'),transmission:val('techTransmission'),tankLiters:val('techTank'),cityL100:val('techCity'),highwayL100:val('techHighway'),referenceSource:val('techSource')};
-    $('techMsg').textContent='Guardando ficha...';
-    try{
-      const res=await fetch(`${API_BASE}/api/fleet/${encodeURIComponent(id)}/fuel-profile`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-      const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||`HTTP ${res.status}`);
-      $('techMsg').textContent='✅ Ficha técnica guardada en D1 para '+id;
-    }catch(err){$('techMsg').textContent='Error: '+err.message;}
-  };
+    const res=await fetch(`${API_BASE}/api/fleet/${encodeURIComponent(id)}/fuel-profile`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const data=await res.json(); if(!res.ok||!data.ok)throw Error(data.error||`HTTP ${res.status}`);
+  }
   /* Territoria Fuel: módulo aislado */
   let fuelRecords=[];
   const fuelMoney=v=>v==null?'Sin importe':new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:2}).format(Number(v));
