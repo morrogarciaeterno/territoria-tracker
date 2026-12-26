@@ -418,6 +418,48 @@
       margin-bottom: 14px;
     }
 
+    /* Calendario mensual en Estadísticas */
+    #statsMonthCalendar {
+      background: #1c1816;
+      border: 1px solid #5a4531;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .statsCalTop {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .statsCalTop strong { color: var(--accent-bright); font-size: 13.5px; }
+    .statsCalGrid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    .statsCalMonthBtn {
+      cursor: pointer;
+      border: 1px solid #5b483a;
+      border-radius: 8px;
+      background: #30251f;
+      color: var(--text);
+      padding: 8px 6px;
+      font: inherit;
+      font-weight: 700;
+      font-size: 11.5px;
+      text-transform: capitalize;
+      transition: 0.15s;
+    }
+    .statsCalMonthBtn:hover { border-color: var(--accent); background: #3f3026; }
+    .statsCalMonthBtn.active {
+      background: var(--accent);
+      color: #1c1206;
+      border-color: #ffe2a0;
+      font-weight: 900;
+    }
+
     .searchPanel {
       background: var(--bg-soft);
       border: 1px solid var(--line);
@@ -734,6 +776,7 @@
       .driverGrid { grid-template-columns: 1fr; }
       .searchPanel, .crudFormGrid { grid-template-columns: 1fr; }
       .statsSummaryGrid { grid-template-columns: repeat(3, 1fr); }
+      .statsCalGrid { grid-template-columns: repeat(4, 1fr); }
     }
 
     @media (max-width: 640px) {
@@ -744,6 +787,7 @@
       .mapBottomBar > div:first-child { grid-column: 1 / -1; }
       .playbackBar { flex-wrap: wrap; justify-content: center; }
       .statsSummaryGrid { grid-template-columns: repeat(2, 1fr); }
+      .statsCalGrid { grid-template-columns: repeat(3, 1fr); }
     }
   
 .trk-wx-bubble .trk-wx-label{font-size:10px;line-height:1;font-weight:900}
@@ -1187,16 +1231,31 @@
     <section class="abmPanel">
       <div class="abmTop">
         <div>
-          <span class="tagPill">PERFORMANCE POR FALTAS EN RUTA</span>
-          <h3 style="margin:5px 0 2px;font-size:15px">Ranking Mensual de Conductores</h3>
+          <span class="tagPill">EVALUACIÓN MENSUAL · PREMIOS Y RIESGO</span>
+          <h3 style="margin:5px 0 2px;font-size:15px">Estadísticas Mensuales de Conductores</h3>
           <div style="color:var(--muted);font-size:11px">
-            Puntaje según faltas en ruta: <b>Frenada brusca (-4)</b> · <b>Aceleración brusca (-3)</b> · <b>Giro brusco (-3)</b> · <b>Zona escolar (-10)</b> · <b>Exceso velocidad (-6)</b>.
+            Evaluación con mínimo de <b>3 viajes o 10 km</b> en el mes. Ponderación: <b>Zona escolar (10)</b> · <b>Exceso vel. (6)</b> · <b>Frenada (4)</b> · <b>Aceleración (3)</b> · <b>Giro (3)</b>.
           </div>
         </div>
         <div class="crudToolbar">
           <input id="statsMonthPicker" type="month" class="monthInput" style="width:155px">
           <button type="button" class="btn" id="btnRefreshStats">↻ Actualizar</button>
         </div>
+      </div>
+
+      <!-- Calendario mensual de Estadísticas -->
+      <div id="statsMonthCalendar"></div>
+
+      <!-- Premio / Riesgo -->
+      <div id="statsAwardsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:14px"></div>
+
+      <!-- Destacados del mes -->
+      <div id="statsHighlightsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px"></div>
+
+      <!-- Buscador individual (evita mostrar datos crudos de todos) -->
+      <div class="searchPanel" style="margin-bottom:12px;grid-template-columns:1fr auto">
+        <input id="statsSearchInput" placeholder="Buscar conductor por ID, nombre o unidad (ej. FLOTA-01)...">
+        <button type="button" class="btn secondary" id="btnStatsClearSearch">Limpiar</button>
       </div>
 
       <div id="statsSummaryGrid" class="statsSummaryGrid"></div>
@@ -1207,7 +1266,7 @@
         <table class="dbTable">
           <thead>
             <tr>
-              <th>Ranking</th>
+              <th>Pos.</th>
               <th>Conductor</th>
               <th>Unidad</th>
               <th>Viajes</th>
@@ -1217,7 +1276,7 @@
               <th>↩️ Giros</th>
               <th>🏫 Escuela</th>
               <th>🚀 Exceso Vel.</th>
-              <th>Performance</th>
+              <th>Tasa / Score</th>
               <th>Detalle</th>
             </tr>
           </thead>
@@ -1416,7 +1475,12 @@ function resolveVehicleLabel(trip) {
   return match ? `${match.unitId} · ${match.plate}${match.model ? ' · ' + match.model : ''}` : (rawId || 'Sin unidad asignada');
 }
 
-/* ================= RANKING MENSUAL Y ESTADÍSTICAS ================= */
+/* ================= RANKING MENSUAL, CALENDARIO Y PREMIOS/RIESGO ================= */
+const MIN_KM_EVAL = 10;
+const MIN_TRIPS_EVAL = 3;
+let lastStatsRanking = [];
+let statsCalYear = new Date().getFullYear();
+
 function scoreTrip(t) {
   if (Number.isFinite(Number(t.performance))) return Math.max(0, Math.min(100, Math.round(Number(t.performance))));
   const brk = n(t.brakings) * 4, acc = n(t.accelerations) * 3, trn = n(t.turns) * 3, sch = n(t.schoolSpeeding) * 10, spd = n(t.speeding) * 6;
@@ -1427,28 +1491,173 @@ function scoreLevel(s) { return s >= 90 ? 'Excelente' : s >= 75 ? 'Buena' : s >=
 function scoreClass(s) { return s >= 80 ? '' : s >= 60 ? 'warn' : 'bad'; }
 function scoreBadgeClass(s) { return s >= 80 ? 'ok' : s >= 60 ? 'warn' : 'off'; }
 
-async function loadMonthlyStats(monthStr) {
-  const month = (monthStr || $('statsMonthPicker').value || new Date().toISOString().slice(0, 7)).trim();
-  $('statsMonthPicker').value = month;
-  $('statsStatusMsg').textContent = `Calculando ranking mensual para ${month}...`;
-  if (!Object.keys(getDriversDb()).length) await syncAllFromD1();
+function getTotalFaults(r) {
+  return n(r.brakings) + n(r.accelerations) + n(r.turns) + n(r.schoolSpeeding) + n(r.speeding);
+}
+function getWeightedFaults(r) {
+  return (n(r.schoolSpeeding) * 10) +
+         (n(r.speeding) * 6) +
+         (n(r.brakings) * 4) +
+         (n(r.accelerations) * 3) +
+         (n(r.turns) * 3);
+}
+function getFaultRatePerTrip(r) {
+  return getTotalFaults(r) / Math.max(1, n(r.tripsCount));
+}
 
-  let ranking = [];
-  try {
-    const r = await fetch(`${API_BASE}/api/stats/monthly?month=${encodeURIComponent(month)}`);
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const data = await r.json();
-    ranking = Array.isArray(data.ranking) ? data.ranking : [];
-  } catch {}
+function renderStatsMonthCalendar() {
+  const root = $('statsMonthCalendar');
+  if (!root) return;
+  const selected = ($('statsMonthPicker').value || new Date().toISOString().slice(0, 7)).trim();
+  const months = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  root.innerHTML = `
+    <div class="statsCalTop">
+      <strong>📅 Seleccioná el mes · ${statsCalYear}</strong>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="btn secondary sm" onclick="changeStatsCalYear(-1)">◀ ${statsCalYear - 1}</button>
+        <button type="button" class="btn secondary sm" onclick="changeStatsCalYear(1)">${statsCalYear + 1} ▶</button>
+      </div>
+    </div>
+    <div class="statsCalGrid">
+      ${months.map((m, i) => {
+        const val = `${statsCalYear}-${String(i + 1).padStart(2, '0')}`;
+        return `<button type="button" class="statsCalMonthBtn ${selected === val ? 'active' : ''}" onclick="pickStatsMonth('${val}')">${m} ${statsCalYear}</button>`;
+      }).join('')}
+    </div>
+  `;
+}
 
-  const totTrips = ranking.reduce((a, r) => a + n(r.tripsCount), 0);
-  const totKm = ranking.reduce((a, r) => a + n(r.distanceKm), 0);
-  const totBrk = ranking.reduce((a, r) => a + n(r.brakings), 0);
-  const totAcc = ranking.reduce((a, r) => a + n(r.accelerations), 0);
-  const totTrn = ranking.reduce((a, r) => a + n(r.turns), 0);
-  const totSch = ranking.reduce((a, r) => a + n(r.schoolSpeeding), 0);
+function changeStatsCalYear(delta) {
+  statsCalYear += delta;
+  renderStatsMonthCalendar();
+}
 
-  $('statsSummaryGrid').innerHTML = `
+function pickStatsMonth(monthStr) {
+  $('statsMonthPicker').value = monthStr;
+  statsCalYear = Number(monthStr.slice(0, 4)) || statsCalYear;
+  loadMonthlyStats(monthStr);
+}
+
+function renderStatsAwards() {
+  const box = $('statsAwardsGrid');
+  if (!box) return;
+
+  const eligible = lastStatsRanking.filter(r =>
+    n(r.distanceKm) >= MIN_KM_EVAL || n(r.tripsCount) >= MIN_TRIPS_EVAL
+  );
+
+  if (!eligible.length) {
+    box.innerHTML = `
+      <div class="kpi" style="grid-column:1/-1;border-left:4px solid var(--muted)">
+        <span>Evaluación mensual (mín. ${MIN_TRIPS_EVAL} viajes o ${MIN_KM_EVAL} km)</span>
+        <b>Sin conductores que alcancen el mínimo este mes</b>
+      </div>`;
+    return;
+  }
+
+  const best = [...eligible].sort((a, b) => {
+    const diffRate = getFaultRatePerTrip(a) - getFaultRatePerTrip(b);
+    if (Math.abs(diffRate) > 0.001) return diffRate;
+    const diffKm = n(b.distanceKm) - n(a.distanceKm);
+    if (Math.abs(diffKm) > 0.001) return diffKm;
+    return n(b.tripsCount) - n(a.tripsCount);
+  })[0];
+
+  const worst = [...eligible]
+    .filter(r => getTotalFaults(r) > 0)
+    .sort((a, b) => {
+      const rateA = getWeightedFaults(a) / Math.max(1, n(a.tripsCount));
+      const rateB = getWeightedFaults(b) / Math.max(1, n(b.tripsCount));
+      if (Math.abs(rateB - rateA) > 0.001) return rateB - rateA;
+      return getFaultRatePerTrip(b) - getFaultRatePerTrip(a);
+    })[0];
+
+  box.innerHTML = `
+    <div class="kpi" style="border-left:4px solid var(--green);background:rgba(16,60,40,.45)">
+      <span>🏆 Mejor conductor del mes (Premiado)</span>
+      <b style="color:#4ade80">${esc(best.name)}</b>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">
+        ${getFaultRatePerTrip(best).toFixed(1)} faltas/viaje · ${n(best.tripsCount)} viajes · ${n(best.distanceKm).toFixed(1)} km
+      </div>
+    </div>
+    <div class="kpi" style="border-left:4px solid var(--red);background:rgba(75,21,27,.45)">
+      <span>⚠️ Mayor riesgo del mes (Atención / Sanción)</span>
+      <b style="color:#fca5a5">${worst ? esc(worst.name) : 'Sin infracciones'}</b>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">${
+        worst
+          ? `${getFaultRatePerTrip(worst).toFixed(1)} faltas/viaje (${getTotalFaults(worst)} en ${n(worst.tripsCount)} viajes · ${n(worst.distanceKm).toFixed(1)} km)`
+          : 'Ningún conductor elegible registró faltas'
+      }</div>
+    </div>
+  `;
+}
+
+function renderStatsHighlights() {
+  const box = $('statsHighlightsGrid');
+  if (!box) return;
+  if (!lastStatsRanking.length) {
+    box.innerHTML = '';
+    return;
+  }
+
+  const mostTrips = [...lastStatsRanking].sort((a, b) => n(b.tripsCount) - n(a.tripsCount))[0];
+  const mostKm = [...lastStatsRanking].sort((a, b) => n(b.distanceKm) - n(a.distanceKm))[0];
+  const worstRate = [...lastStatsRanking]
+    .filter(r => getTotalFaults(r) > 0)
+    .sort((a, b) => getFaultRatePerTrip(b) - getFaultRatePerTrip(a))[0];
+
+  box.innerHTML = `
+    <div class="kpi" style="border-left:4px solid var(--accent)">
+      <span>🛣️ Mayor cantidad de viajes</span>
+      <b>${esc(mostTrips.name)}</b>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">${n(mostTrips.tripsCount)} viajes · ${n(mostTrips.distanceKm).toFixed(1)} km</div>
+    </div>
+    <div class="kpi" style="border-left:4px solid var(--green)">
+      <span>📏 Mayor km recorrido</span>
+      <b>${esc(mostKm.name)}</b>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">${n(mostKm.distanceKm).toFixed(1)} km · ${n(mostKm.tripsCount)} viajes</div>
+    </div>
+    <div class="kpi" style="border-left:4px solid var(--red)">
+      <span>🚨 Mayor tasa de infracciones</span>
+      <b>${worstRate ? esc(worstRate.name) : 'Sin infracciones'}</b>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">${
+        worstRate
+          ? `${getFaultRatePerTrip(worstRate).toFixed(1)} faltas/viaje (${getTotalFaults(worstRate)} en ${n(worstRate.tripsCount)} viajes)`
+          : '0 infracciones este mes'
+      }</div>
+    </div>
+  `;
+}
+
+function renderStatsFiltered() {
+  renderStatsMonthCalendar();
+  renderStatsAwards();
+  renderStatsHighlights();
+
+  const q = ($('statsSearchInput')?.value || '').trim().toLowerCase();
+  const tbody = $('rankingTableBody');
+  const grid = $('statsSummaryGrid');
+
+  if (!q) {
+    grid.innerHTML = '';
+    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:16px">Escribí un ID, nombre o unidad para ver el detalle individual (no se muestran datos crudos de todos).</td></tr>';
+    $('statsStatusMsg').textContent = `Mes ${$('statsMonthPicker').value} · ${lastStatsRanking.length} conductor(es) evaluado(s).`;
+    return;
+  }
+
+  const sorted = [...lastStatsRanking].sort((a, b) => getFaultRatePerTrip(b) - getFaultRatePerTrip(a));
+  const filtered = sorted.filter(r =>
+    `${r.driverId || ''} ${r.name || ''} ${r.unitLabel || ''}`.toLowerCase().includes(q)
+  );
+
+  const totTrips = filtered.reduce((a, r) => a + n(r.tripsCount), 0);
+  const totKm = filtered.reduce((a, r) => a + n(r.distanceKm), 0);
+  const totBrk = filtered.reduce((a, r) => a + n(r.brakings), 0);
+  const totAcc = filtered.reduce((a, r) => a + n(r.accelerations), 0);
+  const totTrn = filtered.reduce((a, r) => a + n(r.turns), 0);
+  const totSch = filtered.reduce((a, r) => a + n(r.schoolSpeeding), 0);
+
+  grid.innerHTML = `
     <div class="kpi"><span>Viajes del mes</span><b>${totTrips}</b></div>
     <div class="kpi"><span>Km recorridos</span><b>${totKm.toFixed(1)} km</b></div>
     <div class="kpi"><span>🛑 Frenadas bruscas</span><b>${totBrk}</b></div>
@@ -1457,20 +1666,19 @@ async function loadMonthlyStats(monthStr) {
     <div class="kpi"><span>🏫 Excesos escuela</span><b>${totSch}</b></div>
   `;
 
-  const tbody = $('rankingTableBody');
-  if (!ranking.length) {
-    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:14px">Sin conductores registrados para este mes.</td></tr>';
-    $('statsStatusMsg').textContent = `Sin registros en ${month}.`;
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:14px">Sin resultados para "${esc(q)}".</td></tr>`;
+    $('statsStatusMsg').textContent = `Sin coincidencias para "${q}".`;
     return;
   }
 
-  tbody.innerHTML = ranking.map((r, idx) => {
-    const pos = idx + 1;
-    const medalClass = pos === 1 ? 'r1' : pos === 2 ? 'r2' : pos === 3 ? 'r3' : '';
+  tbody.innerHTML = filtered.map(r => {
+    const pos = sorted.indexOf(r) + 1;
+    const rate = getFaultRatePerTrip(r).toFixed(1);
     const bClass = scoreBadgeClass(r.avgScore);
     return `
       <tr>
-        <td><span class="rankMedal ${medalClass}">#${pos}</span></td>
+        <td><span class="rankMedal">#${pos}</span></td>
         <td><b>${esc(r.name)}</b><div style="color:var(--muted);font-size:10.5px">ID: ${esc(r.driverId)}</div></td>
         <td>${esc(r.unitLabel || 'Sin asignar')}</td>
         <td><b>${n(r.tripsCount)}</b></td>
@@ -1480,13 +1688,34 @@ async function loadMonthlyStats(monthStr) {
         <td>${n(r.turns)}</td>
         <td>${n(r.schoolSpeeding)}</td>
         <td>${n(r.speeding)}</td>
-        <td><span class="badgeState ${bClass}">${n(r.avgScore)}/100 · ${esc(r.level || scoreLevel(r.avgScore))}</span></td>
+        <td><span class="badgeState ${bClass}">${rate} faltas/viaje · ${n(r.avgScore)}/100</span></td>
         <td><button type="button" class="btn secondary sm" onclick="openDriverFromRanking('${esc(r.driverId)}')">Viajes</button></td>
       </tr>`;
   }).join('');
 
-  $('statsStatusMsg').textContent = `Ranking actualizado para ${month} · ${ranking.length} conductor(es) evaluado(s).`;
+  $('statsStatusMsg').textContent = `Mostrando ${filtered.length} resultado(s) · ordenado por mayor tasa de infracciones por viaje.`;
 }
+
+async function loadMonthlyStats(monthStr) {
+  const month = (monthStr || $('statsMonthPicker').value || new Date().toISOString().slice(0, 7)).trim();
+  $('statsMonthPicker').value = month;
+  statsCalYear = Number(month.slice(0, 4)) || statsCalYear;
+  $('statsStatusMsg').textContent = `Calculando estadísticas de ${month}...`;
+  if (!Object.keys(getDriversDb()).length) await syncAllFromD1();
+
+  try {
+    const r = await fetch(`${API_BASE}/api/stats/monthly?month=${encodeURIComponent(month)}`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = await r.json();
+    lastStatsRanking = Array.isArray(data.ranking) ? data.ranking : [];
+  } catch {
+    lastStatsRanking = [];
+  }
+  renderStatsFiltered();
+}
+
+$('statsSearchInput').addEventListener('input', renderStatsFiltered);
+$('btnStatsClearSearch').onclick = () => { $('statsSearchInput').value = ''; renderStatsFiltered(); };
 
 async function openDriverFromRanking(driverId) {
   await showDriversView('NODO · CONDUCTORES');
@@ -2247,6 +2476,7 @@ async function showFleetView() {
 }
 async function showStatsView(tag = 'NODO · ESTADÍSTICAS Y RANKING MENSUAL') {
   hideAll(); $('statsView').style.display = 'block'; $('statsSubTag').textContent = tag; window.scrollTo(0, 0);
+  $('statsSearchInput').value = '';
   await loadMonthlyStats($('statsMonthPicker').value || new Date().toISOString().slice(0, 7));
 }
 async function showMapView(tag = 'SEGUIMIENTO EN MAPA') {
