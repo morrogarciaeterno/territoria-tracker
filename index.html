@@ -748,6 +748,20 @@
 .tripStatsInline span{font-size:12px;padding:8px 10px;border-radius:8px;background:#1b1715;border-color:#514236}
 .tripActions{gap:10px;min-width:130px}.tripActions button{padding:10px 12px;font-size:12px}
 @media(max-width:640px){.tripItem{grid-template-columns:1fr;padding:15px;gap:12px}.tripActions{display:grid;grid-template-columns:1fr 1fr}.tripActions .red{grid-column:1/-1}.tripDateBadge{font-size:13px}}
+
+/* Calendario de viajes: filtro visual, sin modificar D1 */
+#tripCalendar{background:#1c1816;border:1px solid #5a4531;border-radius:12px;padding:13px;margin:0 0 16px}
+.trkCalTop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.trkCalTop strong{font-size:15px;color:#ffcc70;text-transform:capitalize}
+.trkCalTop button,.trkCalDay{cursor:pointer;border:1px solid #5b483a;border-radius:8px;background:#30251f;color:#fff;padding:8px;font:inherit}
+.trkCalTop button:focus-visible,.trkCalDay:focus-visible{outline:2px solid #ffbf24;outline-offset:2px}
+.trkCalGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.trkCalWeek{text-align:center;color:#c4b5a5;font-size:10px;font-weight:800;padding:5px 0}
+.trkCalDay{min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px}
+.trkCalDay.hasTrips{border-color:#d38b12;background:#45300d}
+.trkCalDay.selected{background:#f59e0b;color:#211306;border-color:#ffe2a0;font-weight:900}
+.trkCalDay small{font-size:10px;color:#ffe2a0}.trkCalDay.selected small{color:#211306}
+.trkCalInfo{color:#cfbfaf;font-size:11px;margin:9px 0 0}
 </style>
 <style id="fleetPopupStyle">
 #fleetCrudForm{display:none;position:fixed!important;z-index:8999;top:50%;left:50%;transform:translate(-50%,-50%);width:min(680px,calc(100vw - 28px));max-height:88vh;overflow:auto;background:#1d1b1a;border:1px solid #bd8c19;border-radius:18px;padding:24px;box-shadow:0 20px 80px #000b}
@@ -917,6 +931,7 @@
             <h3>Historial de viajes del conductor</h3>
             <span id="tripsCountBadge" class="tagPill">0 VIAJES</span>
           </div>
+          <div id="tripCalendar"></div>
           <div id="tripsList"></div>
           <div id="selectedTripDetail"></div>
         </div>
@@ -2034,6 +2049,43 @@ function trackerTripDate(value) {
     time:new Intl.DateTimeFormat('es-AR',{timeZone:'America/Argentina/Mendoza',hour:'2-digit',minute:'2-digit',hour12:false}).format(dt)+' hs'
   };
 }
+let trkCalendarMonth = '';
+let trkCalendarSelectedDay = '';
+function trkTripDay(t) {
+  const d=new Date(t?.startedAt||'');
+  if(!Number.isFinite(d.getTime())) return '';
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Argentina/Mendoza',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
+  const get=x=>parts.find(p=>p.type===x)?.value||'';
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+function trkCalendarChange(delta) {
+  const [y,m]=(trkCalendarMonth||new Date().toISOString().slice(0,7)).split('-').map(Number);
+  const d=new Date(Date.UTC(y,m-1+delta,1));
+  trkCalendarMonth=d.toISOString().slice(0,7);
+  trkCalendarSelectedDay='';renderDriverTripsSection();
+}
+function trkCalendarPick(day) {
+  trkCalendarSelectedDay=trkCalendarSelectedDay===day?'':day;
+  renderDriverTripsSection();
+}
+function trkCalendarAll() {trkCalendarSelectedDay='';renderDriverTripsSection();}
+function trkRenderCalendar() {
+  const root=$('tripCalendar');if(!root)return;
+  const days=trips.map(trkTripDay).filter(Boolean);
+  if(!trkCalendarMonth) trkCalendarMonth=(days.slice().sort().at(-1)||new Date().toISOString().slice(0,7)).slice(0,7);
+  const [y,m]=trkCalendarMonth.split('-').map(Number);
+  const first=new Date(Date.UTC(y,m-1,1));
+  const count=new Date(Date.UTC(y,m,0)).getUTCDate();
+  const offset=(first.getUTCDay()+6)%7;
+  const counts={};days.forEach(d=>{counts[d]=(counts[d]||0)+1});
+  const title=new Intl.DateTimeFormat('es-AR',{timeZone:'UTC',month:'long',year:'numeric'}).format(first);
+  const cells=Array.from({length:offset},()=>'<span></span>');
+  for(let n=1;n<=count;n++){
+    const day=trkCalendarMonth+'-'+String(n).padStart(2,'0'),c=counts[day]||0;
+    cells.push(`<button type="button" class="trkCalDay ${c?'hasTrips':''} ${trkCalendarSelectedDay===day?'selected':''}" onclick="trkCalendarPick('${day}')" aria-label="${n} de ${title}, ${c} viajes" aria-pressed="${trkCalendarSelectedDay===day}">${n}${c?`<small>${c} viaje${c===1?'':'s'}</small>`:''}</button>`);
+  }
+  root.innerHTML=`<div class="trkCalTop"><strong>📅 ${title}</strong><div style="display:flex;gap:6px"><button type="button" onclick="trkCalendarChange(-1)" aria-label="Mes anterior">◀</button><button type="button" onclick="trkCalendarChange(1)" aria-label="Mes siguiente">▶</button><button type="button" onclick="trkCalendarAll()">Ver todos</button></div></div><div class="trkCalGrid">${['L','M','X','J','V','S','D'].map(x=>`<span class="trkCalWeek">${x}</span>`).join('')}${cells.join('')}</div><p class="trkCalInfo">${trkCalendarSelectedDay?'Filtrando: '+trkCalendarSelectedDay+' · ':''}${days.length} viajes con fecha registrada. Tocá un día para filtrar.</p>`;
+}
 function renderDriverTripsSection() {
   if (!trips.length && !currentDriverId) { $('driverContent').style.display = 'none'; return; }
   $('driverContent').style.display = 'grid';
@@ -2065,13 +2117,14 @@ function renderDriverTripsSection() {
     </div>`;
 
   $('tripsCountBadge').textContent = `${trips.length} ${trips.length === 1 ? 'VIAJE' : 'VIAJES'}`;
+  trkRenderCalendar();
   if (!trips.length) {
     $('tripsList').innerHTML = '<div style="color:var(--muted);padding:10px 0;font-size:12px">Este conductor aún no tiene viajes cerrados en D1.</div>';
     $('selectedTripDetail').innerHTML = '';
     return;
   }
 
-  $('tripsList').innerHTML = trips.map((t, i) => {
+  $('tripsList').innerHTML = trips.map((t, i) => ({t,i})).filter(({t}) => !trkCalendarSelectedDay || trkTripDay(t)===trkCalendarSelectedDay).map(({t,i}) => {
     const sc = scoreTrip(t);
     const evCount = (t.events || []).length;
     const vehLabel = resolveVehicleLabel(t);
@@ -2103,7 +2156,12 @@ function renderDriverTripsSection() {
       </div>`;
   }).join('');
 
-  inspectTrip(selectedTripIndex);
+  if(trkCalendarSelectedDay && !trips.some(t=>trkTripDay(t)===trkCalendarSelectedDay)) $('tripsList').innerHTML='<div style="padding:14px;color:var(--muted)">No hay viajes registrados este día.</div>';
+  if (trkCalendarSelectedDay) {
+    const firstIndex=trips.findIndex(t=>trkTripDay(t)===trkCalendarSelectedDay);
+    if(firstIndex>=0) inspectTrip(firstIndex);
+    else $('selectedTripDetail').innerHTML='';
+  } else inspectTrip(selectedTripIndex);
 }
 
 function inspectTrip(i) {
@@ -2362,6 +2420,8 @@ function loadData(data) {
   currentDriverId = (driver.driverId || data.driverId || $('driverId').value.trim() || 'Conductor').toUpperCase();
   trips = Array.isArray(data.trips) ? data.trips : (data.trip ? [data.trip] : []);
   selectedTripIndex = 0;
+  trkCalendarMonth = '';
+  trkCalendarSelectedDay = '';
   renderDriverTripsSection();
   saveDriverSessionCache();
   $('status').textContent = `${trips.length} viaje(s) cargado(s) para ${currentDriverId}.`;
