@@ -2390,8 +2390,8 @@ function trkActiveUpdate(unit,d,pt,spd,planned){
   if(dt>0){if(spd>3)st.drivingMs+=dt;else st.stopMs+=dt;}
   st.lastPt=pt;st.lastAt=now;st.maxSpeed=Math.max(st.maxSpeed,spd);
   if(planned.length>=3){
-    let off=Infinity;for(let i=1;i<planned.length;i++)off=Math.min(off,trkActiveDistanceToSegment(pt,planned[i-1],planned[i]));
-    if(off>200){if(!st.outSince)st.outSince=now;if(!st.outside&&now-st.outSince>=15000){st.outside=true;st.deviations++;}}
+    let off=Infinity;for(let i=1;i<planned.length;i++){if(map.distance(planned[i-1],planned[i])>2500)continue;off=Math.min(off,trkActiveDistanceToSegment(pt,planned[i-1],planned[i]));}
+    if(Number.isFinite(off)&&off>200){if(!st.outSince)st.outSince=now;if(!st.outside&&now-st.outSince>=15000){st.outside=true;st.deviations++;}}
     else if(off<100){st.outSince=0;st.outside=false;}
   }
   st.origin=String(d.origin||d.originName||d.originLocality||'Origen no informado');
@@ -2412,6 +2412,21 @@ function trkActiveHtml(id,status){
 const trkActiveBar=document.getElementById('detail');
 trkActiveBar.addEventListener('pointerover',e=>{const c=e.target.closest('.trkActiveCard');if(c&&trkActiveBar.contains(c))c.classList.add('trkActiveHover');});
 trkActiveBar.addEventListener('click',e=>{const c=e.target.closest('.trkActiveCard');if(!c||!trkActiveBar.contains(c))return;trkActivePinned=trkActivePinned===c.dataset.unit?'':c.dataset.unit;trkActiveBar.querySelectorAll('.trkActiveCard').forEach(x=>x.classList.toggle('trkPinned',x.dataset.unit===trkActivePinned));});
+/* Solo rutas largas: cortar segmentos sin detalle vial, sin alterar rutas cortas. */
+function trkLongRouteGeometry(points){
+  if(points.length<3)return points;
+  let total=0;
+  for(let i=1;i<points.length;i++)total+=map.distance(points[i-1],points[i]);
+  if(total<80000)return points;
+  const segments=[];let current=[points[0]];
+  for(let i=1;i<points.length;i++){
+    const gap=map.distance(points[i-1],points[i]);
+    if(gap>2500){if(current.length>=2)segments.push(current);current=[points[i]];}
+    else current.push(points[i]);
+  }
+  if(current.length>=2)segments.push(current);
+  return segments;
+}
 async function pollLiveVehicle(vehicleId) {
   const unitKey = String(vehicleId || '').trim().toUpperCase(); if (!unitKey) return null; ensureMap();
   const unit = getFleetDb()[unitKey] || { unitId: unitKey, plate: '', model: '', assignedDriverId: '' };
@@ -2426,9 +2441,10 @@ async function pollLiveVehicle(vehicleId) {
     }
     const pt = [lat, lon], origin = liveLatLon(d.originLat, d.originLon), destination = liveLatLon(d.destinationLat, d.destinationLon), realPlanned = normalizeLiveRoutePoints(d.routePoints);
     const planned = realPlanned.length >= 3 ? realPlanned : [], unitColor = fleetRouteColor(unitKey);
+    state.weatherRoute=planned;
     if (origin) { if (!state.originMarker) state.originMarker = L.marker(origin, {icon:L.divIcon({className:'',html:'<div style="font-size:22px">🟢</div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map); else state.originMarker.setLatLng(origin); }
     if (destination) { if (!state.destinationMarker) state.destinationMarker = L.marker(destination, {icon:L.divIcon({className:'',html:'<div style="font-size:27px">🏁</div>',iconSize:[30,30],iconAnchor:[15,26]})}).addTo(map); else state.destinationMarker.setLatLng(destination); }
-    if (planned.length >= 3) { const style = {color:unitColor,weight:6,opacity:.95,dashArray:null}; if (!state.plannedRoute) state.plannedRoute = L.polyline(planned, style).addTo(map); else { state.plannedRoute.setLatLngs(planned); state.plannedRoute.setStyle(style); } } else if (state.plannedRoute) { map.removeLayer(state.plannedRoute); state.plannedRoute=null; }
+    if (planned.length >= 3) { const style = {color:unitColor,weight:6,opacity:.95,dashArray:null}; const geometry=trkLongRouteGeometry(planned); if (!state.plannedRoute) state.plannedRoute = L.polyline(geometry, style).addTo(map); else { state.plannedRoute.setLatLngs(geometry); state.plannedRoute.setStyle(style); } } else if (state.plannedRoute) { map.removeLayer(state.plannedRoute); state.plannedRoute=null; }
     const spd = Math.round(Number(d.speedKmh || 0)), moved = state.lastPt ? map.distance(state.lastPt, pt) : 0, moving = spd > 2 || moved >= 3;
     state.lastPt = pt; const last = state.points.at(-1); if (!last) state.points.push(pt); else { const jump=map.distance(last,pt); if(jump>500) { state.points=[pt]; } else if(jump>=2) state.points.push(pt); }
     if (!state.route) state.route = L.polyline(state.points, { color: unitColor, weight: 4, opacity: .8 }).addTo(map); else state.route.setLatLngs(state.points);
@@ -2462,7 +2478,7 @@ function trkWxSamples(results){
   const samples=[],spacing=50000,limit=16;
   for(const x of results.filter(r=>r?.available)){
     const state=multiLiveStates.get(x.unitKey);
-    const raw=state?.plannedRoute?.getLatLngs?.()||[];
+    const raw=state?.weatherRoute||state?.plannedRoute?.getLatLngs?.()||[];
     const route=raw.map(p=>[Number(p.lat??p[0]),Number(p.lng??p[1])]).filter(p=>p.every(Number.isFinite));
     if(!route.length)route.push(x.point);
     const add=pt=>{if(samples.length>=limit||!pt)return;if(samples.some(p=>map.distance([p.lat,p.lon],pt)<15000))return;samples.push({lat:pt[0],lon:pt[1],unit:x.unitKey});};
