@@ -2412,20 +2412,9 @@ function trkActiveHtml(id,status){
 const trkActiveBar=document.getElementById('detail');
 trkActiveBar.addEventListener('pointerover',e=>{const c=e.target.closest('.trkActiveCard');if(c&&trkActiveBar.contains(c))c.classList.add('trkActiveHover');});
 trkActiveBar.addEventListener('click',e=>{const c=e.target.closest('.trkActiveCard');if(!c||!trkActiveBar.contains(c))return;trkActivePinned=trkActivePinned===c.dataset.unit?'':c.dataset.unit;trkActiveBar.querySelectorAll('.trkActiveCard').forEach(x=>x.classList.toggle('trkPinned',x.dataset.unit===trkActivePinned));});
-/* Solo rutas largas: cortar segmentos sin detalle vial, sin alterar rutas cortas. */
+/* Mantener la ruta continua sin cortar segmentos. */
 function trkLongRouteGeometry(points){
-  if(points.length<3)return points;
-  let total=0;
-  for(let i=1;i<points.length;i++)total+=map.distance(points[i-1],points[i]);
-  if(total<80000)return points;
-  const segments=[];let current=[points[0]];
-  for(let i=1;i<points.length;i++){
-    const gap=map.distance(points[i-1],points[i]);
-    if(gap>2500){if(current.length>=2)segments.push(current);current=[points[i]];}
-    else current.push(points[i]);
-  }
-  if(current.length>=2)segments.push(current);
-  return segments;
+  return points;
 }
 async function pollLiveVehicle(vehicleId) {
   const unitKey = String(vehicleId || '').trim().toUpperCase(); if (!unitKey) return null; ensureMap();
@@ -2446,7 +2435,11 @@ async function pollLiveVehicle(vehicleId) {
     if (destination) { if (!state.destinationMarker) state.destinationMarker = L.marker(destination, {icon:L.divIcon({className:'',html:'<div style="font-size:27px">🏁</div>',iconSize:[30,30],iconAnchor:[15,26]})}).addTo(map); else state.destinationMarker.setLatLng(destination); }
     if (planned.length >= 3) { const style = {color:unitColor,weight:6,opacity:.95,dashArray:null}; const geometry=trkLongRouteGeometry(planned); if (!state.plannedRoute) state.plannedRoute = L.polyline(geometry, style).addTo(map); else { state.plannedRoute.setLatLngs(geometry); state.plannedRoute.setStyle(style); } } else if (state.plannedRoute) { map.removeLayer(state.plannedRoute); state.plannedRoute=null; }
     const spd = Math.round(Number(d.speedKmh || 0)), moved = state.lastPt ? map.distance(state.lastPt, pt) : 0, moving = spd > 2 || moved >= 3;
-    state.lastPt = pt; const last = state.points.at(-1); if (!last) state.points.push(pt); else { const jump=map.distance(last,pt); if(jump>500) { state.points=[pt]; } else if(jump>=2) state.points.push(pt); }
+    state.lastPt = pt;
+    const last = state.points.at(-1);
+    if (!last || map.distance(last, pt) >= 2) {
+      state.points.push(pt);
+    }
     if (!state.route) state.route = L.polyline(state.points, { color: unitColor, weight: 4, opacity: .8 }).addTo(map); else state.route.setLatLngs(state.points);
     const status = moving ? 'EN MOVIMIENTO' : 'DETENIDO';
     trkActiveUpdate(unit,d,pt,spd,planned);
