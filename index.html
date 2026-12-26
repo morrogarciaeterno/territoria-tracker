@@ -2412,95 +2412,41 @@ function trkActiveHtml(id,status){
 const trkActiveBar=document.getElementById('detail');
 trkActiveBar.addEventListener('pointerover',e=>{const c=e.target.closest('.trkActiveCard');if(c&&trkActiveBar.contains(c))c.classList.add('trkActiveHover');});
 trkActiveBar.addEventListener('click',e=>{const c=e.target.closest('.trkActiveCard');if(!c||!trkActiveBar.contains(c))return;trkActivePinned=trkActivePinned===c.dataset.unit?'':c.dataset.unit;trkActiveBar.querySelectorAll('.trkActiveCard').forEach(x=>x.classList.toggle('trkPinned',x.dataset.unit===trkActivePinned));});
-/* Solo rutas largas: cortar segmentos sin detalle vial, sin alterar rutas cortas. */
-function trkLongRouteGeometry(points){
-  if(points.length<3)return points;
-  let total=0;
-  for(let i=1;i<points.length;i++)total+=map.distance(points[i-1],points[i]);
-  if(total<80000)return points;
-  const segments=[];let current=[points[0]];
-  for(let i=1;i<points.length;i++){
-    const gap=map.distance(points[i-1],points[i]);
-    if(gap>2500){if(current.length>=2)segments.push(current);current=[points[i]];}
-    else current.push(points[i]);
+/* Ajuste de ruta a calles reales (OSRM) con caché y sin cortar segmentos. */
+const trkRoadRouteCache = new Map();
+function trkLongRouteGeometry(points) {
+  return points;
+}
+
+async function trkSnapRouteToRoads(points) {
+  if (!Array.isArray(points) || points.length < 2) return points;
+  let totalDist = 0;
+  for (let i = 1; i < points.length; i++) totalDist += map.distance(points[i - 1], points[i]);
+  if (points.length >= 25 && (totalDist / (points.length - 1)) < 180) return points;
+
+  const cacheKey = points.map(p => `${p[0].toFixed(4)},${p[1].toFixed(4)}`).join('|');
+  if (trkRoadRouteCache.has(cacheKey)) return trkRoadRouteCache.get(cacheKey);
+
+  const step = points.length > 25 ? Math.ceil(points.length / 25) : 1;
+  const sampled = points.filter((_, i) => i === 0 || i === points.length - 1 || i % step === 0);
+  const coords = sampled.map(p => `${p[1]},${p[0]}`).join(';');
+
+  try {
+    const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`);
+    if (!r.ok) return points;
+    const j = await r.json();
+    const geom = j?.routes?.[0]?.geometry?.coordinates;
+    if (Array.isArray(geom) && geom.length >= 2) {
+      const snapped = geom.map(c => [c[1], c[0]]);
+      trkRoadRouteCache.set(cacheKey, snapped);
+      return snapped;
+    }
+  } catch (e) {
+    console.warn('No se pudo ajustar ruta a calles:', e.message);
   }
-  if(current.length>=2)segments.push(current);
-  return segments;
+  return points;
 }
-/* OSRM: solo reconstruye los huecos de rutas largas, nunca modifica rutas cortas. */
-const trkRoadCache = new Map();
-const trkRoadInFlight = new Map();
-const trkRoadRetryAt = new Map();
-function trkRoadIsLong(points){
-  if(points.length<3)return false;
-  let length=0;for(let i=1;i<points.length;i++)length+=map.distance(points[i-1],points[i]);
-  return length>=80000;
-}
-function trkRoadKey(points){return points.map(p=>p.map(v=>Number(v).toFixed(4)).join(',')).join('|');}
-async function trkRoadFetchGap(a,b){
-  const key=trkRoadKey([a,b]);
-  if(trkRoadCache.has(key))return trkRoadCache.get(key);
-  if(trkRoadInFlight.has(key))return trkRoadInFlight.get(key);
-  if(Date.now()<(trkRoadRetryAt.get(key)||0))return null;
-  const task=(async()=>{
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
-    try{
-      const coords=`${a[1]},${a[0]};${b[1]},${b[0]}`;
-      const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`,{signal:controller.signal});
-      if(!r.ok)throw Error('OSRM HTTP '+r.status);
-      const data=await r.json(),raw=data?.routes?.[0]?.geometry?.coordinates;
-      if(data?.code!=='Ok'||!Array.isArray(raw)||raw.length<2)throw Error('Ruta vial no disponible');
-      const path=raw.map(c=>[Number(c[1]),Number(c[0])]).filter(p=>p.every(Number.isFinite));
-      if(path.length<2)throw Error('Geometría inválida');
-      // Rechazar respuestas que no correspondan a los extremos solicitados.
-      if(map.distance(a,path[0])>800||map.distance(b,path.at(-1))>800)throw Error('Ajuste vial demasiado lejano');
-      const direct=map.distance(a,b),routeDistance=Number(data.routes[0].distance);
-      if(!Number.isFinite(routeDistance)||routeDistance>Math.max(direct*4,direct+20000))throw Error('Desvío vial excesivo');
-      trkRoadCache.set(key,path);
-      if(trkRoadCache.size>120)trkRoadCache.delete(trkRoadCache.keys().next().value);
-      return path;
-    }catch(e){console.warn('Territoria ruta vial:',e.message);trkRoadRetryAt.set(key,Date.now()+300000);return null;}
-    finally{clearTimeout(timer);}
-  })();
-  trkRoadInFlight.set(key,task);
-  try{return await task;}finally{trkRoadInFlight.delete(key);}
-}
-async function trkRoadRepairLongRoute(points){
-  if(!trkRoadIsLong(points))return points;
-  const segments=[],pending=[];let segment=[points[0]];
-  for(let i=1;i<points.length;i++){
-    const a=points[i-1],b=points[i],gap=map.distance(a,b);
-    if(gap<=2500){segment.push(b);continue;}
-    // Mantener un tramo separado si la reconstrucción no está disponible.
-    if(segment.length>=2)segments.push(segment);
-    segment=[b];
-    pending.push({index:segments.length,a,b});
-    segments.push(null);
-  }
-  if(segment.length>=2)segments.push(segment);
-  // Limitar consultas simultáneas: una reconstrucción por hueco, máximo seis por ruta.
-  for(const item of pending.slice(0,6)){
-    const route=await trkRoadFetchGap(item.a,item.b);
-    if(route)segments[item.index]=route;
-  }
-  return segments.filter(part=>Array.isArray(part)&&part.length>=2);
-}
-const trkRoadRouteJobs=new Map();
-function trkRoadRender(state,points,unitColor,unitKey){
-  const style={color:unitColor,weight:6,opacity:.95,dashArray:null};
-  const raw=trkLongRouteGeometry(points);
-  const key=trkRoadKey(points);
-  const current=state.roadGeometryKey===key&&state.roadGeometry?state.roadGeometry:raw;
-  if(!state.plannedRoute)state.plannedRoute=L.polyline(current,style).addTo(map);
-  else{state.plannedRoute.setLatLngs(current);state.plannedRoute.setStyle(style);}
-  if(!trkRoadIsLong(points)||state.roadGeometryKey===key||trkRoadRouteJobs.has(unitKey))return;
-  const job=trkRoadRepairLongRoute(points).then(geometry=>{
-    if(multiLiveStates.get(unitKey)!==state||trkRoadKey(state.weatherRoute||[])!==key)return;
-    state.roadGeometryKey=key;state.roadGeometry=geometry;
-    if(state.plannedRoute)state.plannedRoute.setLatLngs(geometry);
-  }).finally(()=>trkRoadRouteJobs.delete(unitKey));
-  trkRoadRouteJobs.set(unitKey,job);
-}
+
 async function pollLiveVehicle(vehicleId) {
   const unitKey = String(vehicleId || '').trim().toUpperCase(); if (!unitKey) return null; ensureMap();
   const unit = getFleetDb()[unitKey] || { unitId: unitKey, plate: '', model: '', assignedDriverId: '' };
@@ -2514,13 +2460,25 @@ async function pollLiveVehicle(vehicleId) {
       state.points = []; state.lastPt = null; trkActiveStats.delete(unitKey); return { unitKey, unit, available: false, status: finished ? 'FINALIZADO' : 'SIN GPS' };
     }
     const pt = [lat, lon], origin = liveLatLon(d.originLat, d.originLon), destination = liveLatLon(d.destinationLat, d.destinationLon), realPlanned = normalizeLiveRoutePoints(d.routePoints);
-    const planned = realPlanned.length >= 3 ? realPlanned : [], unitColor = fleetRouteColor(unitKey);
+    const planned = realPlanned.length >= 2 ? realPlanned : [], unitColor = fleetRouteColor(unitKey);
     state.weatherRoute=planned;
     if (origin) { if (!state.originMarker) state.originMarker = L.marker(origin, {icon:L.divIcon({className:'',html:'<div style="font-size:22px">🟢</div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map); else state.originMarker.setLatLng(origin); }
     if (destination) { if (!state.destinationMarker) state.destinationMarker = L.marker(destination, {icon:L.divIcon({className:'',html:'<div style="font-size:27px">🏁</div>',iconSize:[30,30],iconAnchor:[15,26]})}).addTo(map); else state.destinationMarker.setLatLng(destination); }
-    if (planned.length >= 3) { trkRoadRender(state,planned,unitColor,unitKey); } else if (state.plannedRoute) { map.removeLayer(state.plannedRoute); state.plannedRoute=null; state.roadGeometry=null; state.roadGeometryKey=''; }
+    if (planned.length >= 2) {
+      const style = { color: unitColor, weight: 6, opacity: 0.95, dashArray: null };
+      const geometry = await trkSnapRouteToRoads(planned);
+      if (!state.plannedRoute) state.plannedRoute = L.polyline(geometry, style).addTo(map);
+      else { state.plannedRoute.setLatLngs(geometry); state.plannedRoute.setStyle(style); }
+    } else if (state.plannedRoute) {
+      map.removeLayer(state.plannedRoute);
+      state.plannedRoute = null;
+    }
     const spd = Math.round(Number(d.speedKmh || 0)), moved = state.lastPt ? map.distance(state.lastPt, pt) : 0, moving = spd > 2 || moved >= 3;
-    state.lastPt = pt; const last = state.points.at(-1); if (!last) state.points.push(pt); else { const jump=map.distance(last,pt); if(jump>500) { state.points=[pt]; } else if(jump>=2) state.points.push(pt); }
+    state.lastPt = pt;
+    const last = state.points.at(-1);
+    if (!last || map.distance(last, pt) >= 2) {
+      state.points.push(pt);
+    }
     if (!state.route) state.route = L.polyline(state.points, { color: unitColor, weight: 4, opacity: .8 }).addTo(map); else state.route.setLatLngs(state.points);
     const status = moving ? 'EN MOVIMIENTO' : 'DETENIDO';
     trkActiveUpdate(unit,d,pt,spd,planned);
