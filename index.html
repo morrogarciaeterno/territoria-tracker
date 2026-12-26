@@ -806,6 +806,22 @@
 #driversView #tripCalendar .trkCalTop button{padding:5px 7px;font-size:10px}
 #driversView #tripCalendar .trkCalWeek{font-size:9px}
 #driversView #tripCalendar .trkCalInfo{font-size:10px;line-height:1.4}
+
+.trkTacho{margin-top:14px;border:1px solid #a36b1b;background:#1b1715;border-radius:11px;padding:12px}
+.trkTachoHead{font-weight:900;color:#fbbf24;font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.trkTachoHead span{font-size:9px;color:#f8d28a}
+.trkTachoGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+.trkTachoGrid>div{background:#2b2421;border:1px solid #514236;border-radius:8px;padding:8px;min-width:0}
+.trkTachoGrid small{display:block;font-size:10px;color:#c7beb6}
+.trkTachoGrid strong{display:block;font-size:13px;color:#f5f2ef;margin-top:3px}
+.trkTacho p{font-size:10px;line-height:1.5;color:#c7beb6;margin:9px 0 0}
+
+#detail .trkFleetCard{position:relative;cursor:pointer;outline-offset:2px}
+#detail .trkFleetCard:focus-visible{outline:2px solid #fbbf24}
+#detail .trkFleetTooltip{display:none;position:absolute;bottom:calc(100% + 8px);left:0;width:min(290px,80vw);z-index:1200;background:#171b21;color:#fff;border:1px solid #f59e0b;border-radius:10px;padding:12px;box-shadow:0 8px 25px #0009;font-size:12px;line-height:1.6;text-align:left;white-space:normal}
+#detail .trkFleetTooltip b{color:#fbbf24}
+#detail .trkFleetTooltip small{display:block;color:#c7beb6;margin-top:6px}
+#detail .trkFleetCard:hover .trkFleetTooltip,#detail .trkFleetCard:focus-visible .trkFleetTooltip,#detail .trkFleetCard.trkPinned .trkFleetTooltip{display:block}
 </style>
 <style id="fleetPopupStyle">
 #fleetCrudForm{display:none;position:fixed!important;z-index:8999;top:50%;left:50%;transform:translate(-50%,-50%);width:min(680px,calc(100vw - 28px));max-height:88vh;overflow:auto;background:#1d1b1a;border:1px solid #bd8c19;border-radius:18px;padding:24px;box-shadow:0 20px 80px #000b}
@@ -1963,6 +1979,58 @@ function trkRenderCalendar() {
   }
   root.innerHTML=`<div class="trkCalTop"><strong>📅 ${title}</strong><div style="display:flex;gap:6px"><button type="button" onclick="trkCalendarChange(-1)">◀</button><button type="button" onclick="trkCalendarChange(1)">▶</button><button type="button" onclick="trkCalendarAll()">Ver todos</button></div></div><div class="trkCalGrid">${['L','M','X','J','V','S','D'].map(x=>`<span class="trkCalWeek">${x}</span>`).join('')}${cells.join('')}</div><p class="trkCalInfo">${trkCalendarSelectedDay?'Filtrando: '+trkCalendarSelectedDay+' · ':''}${days.length} viajes con fecha registrada. Tocá un día para filtrar.</p>`;
 }
+/* Tacógrafo informativo basado únicamente en telemetría con hora válida. */
+function trkTachoMinutes(mins){const m=Math.max(0,Math.round(mins));return `${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min`;}
+function trkTachoTime(p){
+  const v=p?.timestamp??p?.recordedAt??p?.timeIso??p?.datetime??p?.time;
+  if(v==null)return NaN;
+  if(typeof v==='number')return v>1e12?v:v>1e9?v*1000:NaN;
+  if(typeof v==='string' && /^\d{4}-\d\d-\d\dT/.test(v))return Date.parse(v);
+  return NaN;
+}
+function trkTachoStats(){
+  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Mendoza',year:'numeric',month:'2-digit',day:'2-digit'});
+  const today=day.format(new Date()), weeklyStart=new Date();
+  weeklyStart.setHours(0,0,0,0);weeklyStart.setDate(weeklyStart.getDate()-((weeklyStart.getDay()+6)%7));
+  const weekMs=weeklyStart.getTime();
+  let dayMin=0,weekMin=0,continuous=0,stopped=0,valid=0,rests=0,unknown=0;
+  const ordered=trips.flatMap(t=>(Array.isArray(t.points)?t.points:[]).map(p=>({...p,trip:t.tripId||t.id||t.startedAt||''}))).filter(p=>Number.isFinite(trkTachoTime(p))).sort((a,b)=>trkTachoTime(a)-trkTachoTime(b));
+  if(ordered.length<2)return {valid:0,dayMin:0,weekMin:0,continuous:0,stopped:0,rests:0,unknown:0};
+  for(let i=1;i<ordered.length;i++){
+    const a=ordered[i-1],b=ordered[i],start=trkTachoTime(a),end=trkTachoTime(b),min=(end-start)/60000;
+    if(a.trip!==b.trip || min<=0 || min>10){unknown++;continuous=0;stopped=0;continue;}
+    const speed=Number(b.speedKmh??b.speed??a.speedKmh??a.speed);
+    if(!Number.isFinite(speed)){unknown++;continue;}
+    valid++;
+    if(speed>3){
+      if(day.format(new Date(end))===today)dayMin+=min;
+      if(end>=weekMs)weekMin+=min;
+      continuous+=min;stopped=0;
+    }else{
+      stopped+=min;
+      if(stopped>=45){if(stopped-min<45)rests++;continuous=0;}
+    }
+  }
+  return {valid,dayMin,weekMin,continuous,stopped,rests,unknown};
+}
+function trkTachoPanel(){
+  const t=trkTachoStats(),enough=t.valid>0;
+  const left=Math.max(0,270-t.continuous);
+  const status=!enough?'SIN TELEMETRÍA HORARIA':t.continuous>=270?'REVISAR DESCANSO':t.continuous>=240?'PRÓXIMA PAUSA':'CONTROL INFORMATIVO';
+  return `<section class="trkTacho" aria-label="Tacógrafo del conductor">
+    <div class="trkTachoHead">⏱️ TACÓGRAFO DIGITAL <span>${status}</span></div>
+    <div class="trkTachoGrid">
+      <div><small>Conducción hoy</small><strong>${enough?trkTachoMinutes(t.dayMin):'Sin datos'}</strong></div>
+      <div><small>Conducción semanal</small><strong>${enough?trkTachoMinutes(t.weekMin):'Sin datos'}</strong></div>
+      <div><small>Conducción continua</small><strong>${enough?trkTachoMinutes(t.continuous):'Sin datos'}</strong></div>
+      <div><small>Hasta pausa orientativa</small><strong>${enough?trkTachoMinutes(left):'Sin datos'}</strong></div>
+      <div><small>Detención reciente observada</small><strong>${enough?trkTachoMinutes(t.stopped):'Sin datos'}</strong></div>
+      <div><small>Pausas de 45 min detectadas</small><strong>${enough?t.rests:'Sin datos'}</strong></div>
+    </div>
+    <p>${enough?'Cálculo aproximado según puntos GPS con fecha, hora y velocidad. Una detención no confirma descanso efectivo.':'Para calcular horas y pausas hacen falta puntos GPS históricos con fecha, hora y velocidad. No se inventan registros.'}</p>
+    <p>Referencia orientativa: pausa de 45 min tras 4 h 30 min de conducción. No es un tacógrafo homologado ni acredita cumplimiento legal.</p>
+  </section>`;
+}
 function renderDriverTripsSection() {
   if (!trips.length && !currentDriverId) { $('driverContent').style.display = 'none'; return; }
   $('driverContent').style.display = 'grid';
@@ -1989,7 +2057,8 @@ function renderDriverTripsSection() {
       <div class="kpi"><span>↩️ Giros bruscos</span><b>${totalTurns}</b></div>
       <div class="kpi"><span>🏫 Excesos escuela</span><b>${totalSchool}</b></div>
       <div class="kpi" style="grid-column:1/-1"><span>Eventos registrados</span><b>${totalEvents}</b></div>
-    </div>`;
+    </div>
+    ${trkTachoPanel()}`;
 
   $('tripsCountBadge').textContent = `${trips.length} ${trips.length === 1 ? 'VIAJE' : 'VIAJES'}`;
   trkRenderCalendar();
@@ -2528,6 +2597,46 @@ async function trkPoiUpdate(results){
   }catch(e){console.warn('Territoria POI:',e.message);trkPoiLastKey=key;trkPoiLastAt=Date.now();}
   finally{trkPoiBusy=false;}
 }
+/* Resumen de viajes bajo demanda para tarjetas de flota. */
+const trkFleetStatsCache=new Map();
+let trkFleetStatsPinned='';
+function trkFleetStatsHtml(unitId){
+  const c=trkFleetStatsCache.get(unitId);
+  if(!c)return 'Pasá el cursor o tocá para consultar los viajes.';
+  if(c.loading)return 'Consultando historial de viajes...';
+  if(c.error)return esc(c.error);
+  const v=c.data;
+  return `<b>📊 Estadísticas · ${esc(unitId)}</b><div>🛣️ ${v.count} viajes · ${v.km.toFixed(1)} km</div><div>⏱️ Tiempo de viaje: ${trkTachoMinutes(v.minutes)}</div><div>⚠️ Infracciones/eventos: ${v.events}</div><div>🛑 Frenadas: ${v.brakings} · 🚀 Excesos: ${v.speeding}</div><small>Tiempo de viaje, no conducción certificada. Historial disponible en D1.</small>`;
+}
+async function trkFleetLoadStats(unitId){
+  const c=trkFleetStatsCache.get(unitId);
+  if(c && (c.loading || Date.now()-c.at<300000))return;
+  const unit=getFleetDb()[unitId],driver=unit?.assignedDriverId;
+  if(!driver){trkFleetStatsCache.set(unitId,{at:Date.now(),error:'Sin conductor asignado para consultar historial.'});return;}
+  trkFleetStatsCache.set(unitId,{at:Date.now(),loading:true});
+  try{
+    const r=await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(driver)}/trips`);
+    if(!r.ok)throw Error('Historial no disponible (HTTP '+r.status+')');
+    const j=await r.json(), all=Array.isArray(j.trips)?j.trips:[];
+    const matching=all.filter(t=>!t.vehicleId&&!t.unitId||String(t.vehicleId||t.unitId).toUpperCase()===unitId);
+    const sum=(field)=>matching.reduce((a,t)=>a+Number(t[field]||0),0);
+    const data={count:matching.length,km:sum('distanceKm'),minutes:sum('durationSec')/60,events:matching.reduce((a,t)=>a+(Array.isArray(t.events)?t.events.length:0),0),brakings:sum('brakings'),speeding:sum('speeding')};
+    trkFleetStatsCache.set(unitId,{at:Date.now(),data});
+  }catch(e){trkFleetStatsCache.set(unitId,{at:Date.now(),error:e.message});}
+  document.querySelectorAll('#detail .trkFleetCard').forEach(el=>{
+    if(el.dataset.unit===unitId){const box=el.querySelector('.trkFleetTooltip');if(box)box.innerHTML=trkFleetStatsHtml(unitId);}
+  });
+}
+const trkDetail=document.getElementById('detail');
+trkDetail.addEventListener('pointerover',e=>{
+  const card=e.target.closest('.trkFleetCard');if(card&&trkDetail.contains(card))trkFleetLoadStats(card.dataset.unit);
+});
+trkDetail.addEventListener('click',e=>{
+  const card=e.target.closest('.trkFleetCard');if(!card||!trkDetail.contains(card))return;
+  trkFleetStatsPinned=trkFleetStatsPinned===card.dataset.unit?'':card.dataset.unit;
+  trkDetail.querySelectorAll('.trkFleetCard').forEach(el=>el.classList.toggle('trkPinned',el.dataset.unit===trkFleetStatsPinned));
+  trkFleetLoadStats(card.dataset.unit);
+});
 async function refreshAllFleetLive() {
   if (fleetLiveRefreshBusy) return; fleetLiveRefreshBusy = true;
   try {
@@ -2550,7 +2659,7 @@ async function refreshAllFleetLive() {
     }
     $('mapTitle').textContent = `SEGUIMIENTO · ${visible.length} de ${units.length} unidad(es) con posición GPS`;
     $('detail').classList.add('trkFleetSummary');
-    $('detail').innerHTML = `<div><h2 style="margin:0 0 2px;font-size:13px">FLOTA EN VIVO · <span style="color:var(--accent-bright)">${visible.length}/${units.length}</span></h2><span style="color:var(--muted);font-size:11px">Actualización cada 4 segundos</span></div>${results.map(x => { const st = String(x.status || '').toUpperCase(); const cls = st === 'EN MOVIMIENTO' ? 'trkFleetMoving' : st === 'FINALIZADO' ? 'trkFleetFinished' : st === 'DETENIDO' ? 'trkFleetStopped' : 'trkFleetUnavailable'; return `<div class="kpi ${cls}" style="margin:0;padding:6px 8px"><span>${esc(fleetUnitLabel(x.unit))}</span><b>${x.available ? esc(x.status + ' · ' + x.speed + ' km/h') : esc(x.status)}</b></div>`; }).join('')}`;
+    $('detail').innerHTML = `<div><h2 style="margin:0 0 2px;font-size:13px">FLOTA EN VIVO · <span style="color:var(--accent-bright)">${visible.length}/${units.length}</span></h2><span style="color:var(--muted);font-size:11px">Actualización cada 4 segundos</span></div>${results.map(x => { const st = String(x.status || '').toUpperCase(); const cls = st === 'EN MOVIMIENTO' ? 'trkFleetMoving' : st === 'FINALIZADO' ? 'trkFleetFinished' : st === 'DETENIDO' ? 'trkFleetStopped' : 'trkFleetUnavailable'; return `<div class="kpi ${cls} trkFleetCard ${trkFleetStatsPinned===x.unitKey?'trkPinned':''}" data-unit="${esc(x.unitKey)}" tabindex="0" role="button" aria-label="Estadísticas de ${esc(x.unitKey)}" style="margin:0;padding:6px 8px"><span>${esc(fleetUnitLabel(x.unit))}</span><b>${x.available ? esc(x.status + ' · ' + x.speed + ' km/h') : esc(x.status)}</b><div class="trkFleetTooltip">${trkFleetStatsHtml(x.unitKey)}</div></div>`; }).join('')}`;
   } finally { fleetLiveRefreshBusy = false; }
 }
 function startLivePolling() {
