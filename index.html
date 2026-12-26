@@ -2442,14 +2442,16 @@ function trkWxSymbol(code) {
     const key=lat.toFixed(3)+','+lon.toFixed(3);
     if (trkWxPlaceCache.has(key)) return trkWxPlaceCache.get(key);
     try {
-      const url=`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=10&addressdetails=1`;
+      const url=`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=14&addressdetails=1`;
       const r=await fetch(url,{headers:{'Accept-Language':'es'}});
       if (!r.ok) throw Error('Localidad no disponible');
       const a=(await r.json()).address||{};
-      const place=a.city||a.town||a.village||a.municipality||a.county||a.state||'En ruta';
+      const locality=a.city||a.town||a.village||a.hamlet||a.municipality||a.suburb||a.county||'Localidad no identificada';
+      const province=a.state||a.province||'Provincia no identificada';
+      const place={locality,province};
       trkWxPlaceCache.set(key,place);
       return place;
-    } catch { return 'En ruta'; }
+    } catch { return {locality:'Localidad no disponible',province:'Provincia no disponible'}; }
   }
 async function trkWxUpdate(results) {
   if ($('mapView').style.display !== 'grid' || $('mapModuleTag').textContent !== 'SEGUIMIENTO') return;
@@ -2476,7 +2478,7 @@ async function trkWxUpdate(results) {
         const marker=L.marker([p.lat,p.lon],{icon,zIndexOffset:600}).bindPopup(`<b>Territoria · Clima en ruta</b><br>${symbol} ${temp}°C · ${esc(condition)}<br><small>Consultando localidad...</small>`).addTo(trkWxLayer);
         marker.on('click', async () => {
           const place=await trkWxPlace(p.lat,p.lon);
-          marker.setPopupContent(`<b>${esc(place)} · ${temp}°C</b><br>${symbol} ${esc(condition)}<br><small>Territoria · Clima en ruta</small>`);
+          marker.setPopupContent(`<b>${esc(place.locality)} · ${esc(place.province)}</b><br>${symbol} ${temp}°C · ${esc(condition)}<br><small>Territoria · Clima en ruta</small>`);
           marker.openPopup();
         });
       });
