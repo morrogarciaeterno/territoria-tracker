@@ -746,6 +746,13 @@
       .statsSummaryGrid { grid-template-columns: repeat(2, 1fr); }
     }
   
+/* Colores de estado de flota en seguimiento */
+#detail .trkFleetMoving{background:#103c28;border-color:#22c55e;color:#dcfce7}
+#detail .trkFleetMoving b{color:#4ade80}
+#detail .trkFleetFinished{background:#49300f;border-color:#f59e0b;color:#fff3d6}
+#detail .trkFleetFinished b{color:#fbbf24}
+#detail .trkFleetStopped{background:#292521;border-color:#736459;color:#f5f2ef}
+#detail .trkFleetUnavailable{background:#342021;border-color:#9f4545;color:#ffe4e6}
 /* TERRITORIA TRACKER - burbujas meteorologicas visibles */
 .trk-wx-bubble{width:92px;height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:linear-gradient(145deg,#152e45,#07131f);border:5px solid #fff;outline:4px solid #ffbf32;box-shadow:0 5px 22px #000c;color:white;text-align:center;cursor:pointer;position:relative;isolation:isolate}
 .trk-wx-bubble:after{content:'';position:absolute;left:50%;bottom:-19px;transform:translateX(-50%);width:5px;height:15px;background:#fff;border-radius:4px;box-shadow:0 0 0 2px #ffbf32}
@@ -2392,7 +2399,7 @@ async function refreshAllFleetLive() {
       fleetInitialFitDone = true; if (bounds.length > 1) map.fitBounds(bounds, { padding: [70,70], maxZoom: 15 }); else map.setView(bounds[0], Math.max(map.getZoom(), 14));
     }
     $('mapTitle').textContent = `SEGUIMIENTO · ${visible.length} de ${units.length} unidad(es) con posición GPS`;
-    $('detail').innerHTML = `<div><h2 style="margin:0 0 2px;font-size:13px">FLOTA EN VIVO · <span style="color:var(--accent-bright)">${visible.length}/${units.length}</span></h2><span style="color:var(--muted);font-size:11px">Actualización cada 4 segundos</span></div>${results.map(x => `<div class="kpi" style="margin:0;padding:6px 8px"><span>${esc(fleetUnitLabel(x.unit))}</span><b>${x.available ? esc(x.status + ' · ' + x.speed + ' km/h') : esc(x.status)}</b></div>`).join('')}`;
+    $('detail').innerHTML = `<div><h2 style="margin:0 0 2px;font-size:13px">FLOTA EN VIVO · <span style="color:var(--accent-bright)">${visible.length}/${units.length}</span></h2><span style="color:var(--muted);font-size:11px">Actualización cada 4 segundos</span></div>${results.map(x => { const st = String(x.status || '').toUpperCase(); const cls = st === 'EN MOVIMIENTO' ? 'trkFleetMoving' : st === 'FINALIZADO' ? 'trkFleetFinished' : st === 'DETENIDO' ? 'trkFleetStopped' : 'trkFleetUnavailable'; return `<div class="kpi ${cls}" style="margin:0;padding:6px 8px"><span>${esc(fleetUnitLabel(x.unit))}</span><b>${x.available ? esc(x.status + ' · ' + x.speed + ' km/h') : esc(x.status)}</b></div>`; }).join('')}`;
   } finally { fleetLiveRefreshBusy = false; }
 }
 function startLivePolling() {
