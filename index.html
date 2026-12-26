@@ -735,6 +735,19 @@
 .trk-wx-symbol{font-size:43px;line-height:1.05;display:block}
 .trk-wx-label{font-size:12px;font-weight:900;line-height:1.1;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap}
 .trk-route-alert{position:absolute;z-index:850;top:82px;left:50%;transform:translateX(-50%);background:#991b1b;color:#fff;border:2px solid #fecaca;border-radius:10px;padding:10px 16px;font-weight:900;font-size:14px;box-shadow:0 6px 20px #0008;max-width:90%;text-align:center;display:none;pointer-events:none}
+
+/* Historial de viajes: lectura clara, sin alterar datos */
+.tripItem{grid-template-columns:minmax(0,1fr) auto;gap:20px;padding:20px;margin-bottom:15px;border:1px solid #66503c;border-left:5px solid var(--accent);background:#29211e}
+.tripItem h4{font-size:15px;line-height:1.5;margin:0 0 12px}
+.tripDateLine{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.tripDateBadge{display:inline-flex;align-items:center;gap:8px;background:#49310e;border:1px solid #bb7e15;border-radius:9px;padding:9px 12px;color:#ffe2a0;font-weight:900;font-size:14px}
+.tripDateBadge small{font-size:12px;color:#fff1d0}
+.tripMeta{font-size:12px;line-height:1.7;color:#e8dfd7;display:grid;gap:6px;margin-bottom:12px}
+.tripMetaRow{background:#1b1715;border:1px solid #483a32;border-radius:8px;padding:8px 10px;overflow-wrap:anywhere}
+.tripStatsInline{gap:8px;margin-top:10px}
+.tripStatsInline span{font-size:12px;padding:8px 10px;border-radius:8px;background:#1b1715;border-color:#514236}
+.tripActions{gap:10px;min-width:130px}.tripActions button{padding:10px 12px;font-size:12px}
+@media(max-width:640px){.tripItem{grid-template-columns:1fr;padding:15px;gap:12px}.tripActions{display:grid;grid-template-columns:1fr 1fr}.tripActions .red{grid-column:1/-1}.tripDateBadge{font-size:13px}}
 </style>
 <style id="fleetPopupStyle">
 #fleetCrudForm{display:none;position:fixed!important;z-index:8999;top:50%;left:50%;transform:translate(-50%,-50%);width:min(680px,calc(100vw - 28px));max-height:88vh;overflow:auto;background:#1d1b1a;border:1px solid #bd8c19;border-radius:18px;padding:24px;box-shadow:0 20px 80px #000b}
@@ -1003,7 +1016,6 @@
       <div class="abmTop"><div><h3>⛽ Historial de cargas</h3><small>Importes, litros y odómetro por unidad</small></div>
         <select id="fuelUnit" class="monthInput" style="width:240px"></select></div>
       <div id="fuelSummary" style="padding:10px;color:#a7d6d4"></div>
-      <div id="fuelKpiGrid" class="statsSummaryGrid" style="grid-template-columns:repeat(4,1fr);margin-top:8px"></div>
       <div id="fuelMsg" role="status" style="padding:8px;color:#f5c57b"></div>
       <div class="dbTableWrap"><table class="dbTable"><thead><tr><th>Fecha y hora</th><th>Unidad</th><th>Litros</th><th>Odómetro</th><th>Importe</th><th>Estación / localidad</th><th>Depósito</th><th>Acciones</th></tr></thead><tbody id="fuelRows"></tbody></table></div>
     </section></div>
@@ -2013,6 +2025,15 @@ async function deleteTrip(i) {
   $('status').textContent = `${label} eliminado · ${trips.length} viaje(s) restante(s) para ${currentDriverId}.`;
 }
 
+function trackerTripDate(value) {
+  if (!value) return {date:'Fecha sin registrar',time:'Hora sin registrar'};
+  const dt = new Date(value);
+  if (Number.isNaN(dt.getTime())) return {date:String(value),time:'Hora sin registrar'};
+  return {
+    date:new Intl.DateTimeFormat('es-AR',{timeZone:'America/Argentina/Mendoza',day:'2-digit',month:'long',year:'numeric'}).format(dt),
+    time:new Intl.DateTimeFormat('es-AR',{timeZone:'America/Argentina/Mendoza',hour:'2-digit',minute:'2-digit',hour12:false}).format(dt)+' hs'
+  };
+}
 function renderDriverTripsSection() {
   if (!trips.length && !currentDriverId) { $('driverContent').style.display = 'none'; return; }
   $('driverContent').style.display = 'grid';
@@ -2054,11 +2075,17 @@ function renderDriverTripsSection() {
     const sc = scoreTrip(t);
     const evCount = (t.events || []).length;
     const vehLabel = resolveVehicleLabel(t);
+    const tripWhen = trackerTripDate(t.startedAt);
     return `
       <div class="tripItem">
         <div>
           <h4>${esc(t.tripLabel || t.tripId || `VIAJE ${String(i + 1).padStart(2, '0')}`)} · <span style="color:var(--accent-bright)">${esc(vehLabel)}</span></h4>
-          <div class="tripMeta">👤 ${esc(resolveDriverLabel(t.driverId))} · ${esc(t.origin || 'Inicio')} → ${esc(t.destination || 'Fin')} · ${esc(t.startedAt || '')}</div>
+          <div class="tripDateLine"><span class="tripDateBadge">📅 ${esc(tripWhen.date)} <small>🕒 ${esc(tripWhen.time)}</small></span></div>
+          <div class="tripMeta">
+            <div class="tripMetaRow">👤 <b>Conductor:</b> ${esc(resolveDriverLabel(t.driverId))}</div>
+            <div class="tripMetaRow">🚙 <b>Unidad:</b> ${esc(vehLabel)}</div>
+            <div class="tripMetaRow">📍 <b>Origen:</b> ${esc(t.origin || 'Origen GPS')} &nbsp; → &nbsp; 🏁 <b>Destino:</b> ${esc(t.destination || 'Sin destino')}</div>
+          </div>
           <div class="tripStatsInline">
             <span>📏 ${n(t.distanceKm).toFixed(1)} km</span>
             <span>⏱️ ${fmtMin(t.durationSec)}</span>
@@ -2324,31 +2351,50 @@ function loadData(data) {
 }
 
 async function queryTripsFor(forcedId = '') {
-  const rawQuery = (forcedId || $('driverId').value).trim();
+  const rawQuery = String(forcedId || $('driverId').value || '').trim();
   if (!rawQuery) { $('status').textContent = 'Escribí un ID o nombre de conductor para consultar viajes.'; return; }
-  await syncAllFromD1();
-  const qUpper = rawQuery.toUpperCase();
-  const qLower = rawQuery.toLowerCase();
-  const matchedDriver = Object.values(getDriversDb()).find(d =>
-    String(d.driverId || '').toUpperCase() === qUpper ||
-    String(d.name || '').toLowerCase().includes(qLower)
-  );
-  const id = (matchedDriver ? matchedDriver.driverId : qUpper).toUpperCase();
-  $('driverId').value = id;
-  currentDriverId = id;
-  $('status').textContent = `Consultando viajes de ${id} en D1...`;
+  const btn = $('buscar');
+  btn.disabled = true;
+  btn.textContent = 'CONSULTANDO...';
   try {
-    const r = await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(id)}/trips`);
+    $('status').textContent = 'Sincronizando conductores...';
+    // La sincronización no debe bloquear indefinidamente la consulta de viajes.
+    await Promise.race([
+      syncAllFromD1(),
+      new Promise(resolve => setTimeout(resolve, 6000))
+    ]);
+    const qUpper = rawQuery.toUpperCase();
+    const qLower = rawQuery.toLowerCase();
+    const matchedDriver = Object.values(getDriversDb()).find(d =>
+      String(d.driverId || '').toUpperCase() === qUpper ||
+      String(d.name || '').toLowerCase().includes(qLower)
+    );
+    const id = (matchedDriver ? matchedDriver.driverId : qUpper).toUpperCase();
+    $('driverId').value = id;
+    currentDriverId = id;
+    $('status').textContent = `Consultando viajes de ${id} en D1...`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    let r;
+    try {
+      r = await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(id)}/trips`, {
+        cache: 'no-store', signal: controller.signal
+      });
+    } finally { clearTimeout(timer); }
+    if (!r.ok) throw new Error(`API HTTP ${r.status}`);
     const data = await r.json();
-    if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+    if (data.error) throw new Error(data.error);
     loadData(data);
   } catch (e) {
-    trips = [];
-    renderDriverTripsSection();
-    $('status').textContent = `Sin viajes cerrados en D1 para ${id} (${e.message}).`;
+    $('status').textContent = e.name === 'AbortError'
+      ? 'La API tardó más de 12 segundos en responder. Revisá la conexión o el Worker de Tracker.'
+      : `No se pudieron consultar los viajes: ${e.message}`;
+    // No borrar los viajes previamente cargados si falla la conexión.
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'BUSCAR VIAJES';
   }
 }
-
 function buscar() { queryTripsFor(); }
 $('buscar').onclick = buscar;
 $('driverId').addEventListener('keydown', e => { if (e.key === 'Enter') buscar(); });
@@ -2499,12 +2545,7 @@ syncAllFromD1();
   async function fuelLoad(){
     const unit=$('fuelUnit').value;
     $('fuelMsg').textContent='Consultando cargas...';
-    if(!unit){
-      $('fuelRows').innerHTML='';
-      $('fuelKpiGrid').innerHTML='';
-      $('fuelMsg').textContent='No hay unidades registradas.';
-      return;
-    }
+    if(!unit){$('fuelRows').innerHTML='';$('fuelMsg').textContent='No hay unidades registradas.';return;}
     try{
       const res=await fetch(`${API_BASE}/api/fuel/loads?unitId=${encodeURIComponent(unit)}`,{cache:'no-store'});
       const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||`HTTP ${res.status}`);
@@ -2512,34 +2553,6 @@ syncAllFromD1();
       const totalLiters=fuelRecords.reduce((a,r)=>a+Number(r.liters||0),0);
       const totalCost=fuelRecords.reduce((a,r)=>a+Number(r.totalCost||0),0);
       $('fuelSummary').textContent=`${fuelRecords.length} cargas · ${totalLiters.toFixed(2)} litros · ${fuelMoney(totalCost)} de importe total`;
-
-      // Tarjetas KPI
-      const avgPrice = totalLiters > 0 ? totalCost / totalLiters : 0;
-      const ordered = [...fuelRecords].sort((a, b) => Number(a.odometerKm || 0) - Number(b.odometerKm || 0));
-      const lastOdo = ordered.length ? Number(ordered.at(-1).odometerKm || 0) : 0;
-
-      let realCons = null;
-      let lastFull = null;
-      let litersSinceFull = 0;
-      for (const r of ordered) {
-        litersSinceFull += Number(r.liters || 0);
-        if (r.fullTank) {
-          if (lastFull) {
-            const dist = Number(r.odometerKm) - Number(lastFull.odometerKm);
-            if (dist > 0) realCons = (litersSinceFull * 100) / dist;
-          }
-          lastFull = r;
-          litersSinceFull = 0;
-        }
-      }
-
-      $('fuelKpiGrid').innerHTML = `
-        <div class="kpi"><span>💰 Gasto total</span><b>${esc(fuelMoney(totalCost))}</b></div>
-        <div class="kpi"><span>⛽ Precio promedio / L</span><b>${totalLiters > 0 ? esc(fuelMoney(avgPrice)) + '/L' : '--'}</b></div>
-        <div class="kpi"><span>🛣️ Último odómetro</span><b>${lastOdo > 0 ? lastOdo.toFixed(1) + ' km' : '--'}</b></div>
-        <div class="kpi"><span>📊 Consumo real</span><b>${realCons !== null ? realCons.toFixed(1) + ' L/100' : 'Esperando 2 llenos'}</b></div>
-      `;
-
       $('fuelRows').innerHTML=fuelRecords.length?fuelRecords.map((r,i)=>`<tr>
         <td>${esc(r.loadedAt?new Date(r.loadedAt).toLocaleString('es-AR',{timeZone:'America/Argentina/Mendoza',hour12:false}):'Sin fecha')}</td><td>${esc(r.unitId)}</td>
         <td>${Number(r.liters).toFixed(2)} L</td><td>${Number(r.odometerKm).toFixed(1)} km</td>
@@ -2924,6 +2937,8 @@ async function refreshAllFleetLive() {
     }
 
     const bounds = visible.map(x => x.point);
+    // Encuadra la flota solamente al entrar por primera vez.
+    // Después respeta exactamente el zoom y la posición elegidos por el usuario.
     if (!fleetInitialFitDone && !fleetUserViewportLocked && bounds.length > 0) {
       fleetInitialFitDone = true;
       if (bounds.length > 1) map.fitBounds(bounds, { padding: [70,70], maxZoom: 15 });
