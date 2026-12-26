@@ -2351,50 +2351,31 @@ function loadData(data) {
 }
 
 async function queryTripsFor(forcedId = '') {
-  const rawQuery = String(forcedId || $('driverId').value || '').trim();
+  const rawQuery = (forcedId || $('driverId').value).trim();
   if (!rawQuery) { $('status').textContent = 'Escribí un ID o nombre de conductor para consultar viajes.'; return; }
-  const btn = $('buscar');
-  btn.disabled = true;
-  btn.textContent = 'CONSULTANDO...';
+  await syncAllFromD1();
+  const qUpper = rawQuery.toUpperCase();
+  const qLower = rawQuery.toLowerCase();
+  const matchedDriver = Object.values(getDriversDb()).find(d =>
+    String(d.driverId || '').toUpperCase() === qUpper ||
+    String(d.name || '').toLowerCase().includes(qLower)
+  );
+  const id = (matchedDriver ? matchedDriver.driverId : qUpper).toUpperCase();
+  $('driverId').value = id;
+  currentDriverId = id;
+  $('status').textContent = `Consultando viajes de ${id} en D1...`;
   try {
-    $('status').textContent = 'Sincronizando conductores...';
-    // La sincronización no debe bloquear indefinidamente la consulta de viajes.
-    await Promise.race([
-      syncAllFromD1(),
-      new Promise(resolve => setTimeout(resolve, 6000))
-    ]);
-    const qUpper = rawQuery.toUpperCase();
-    const qLower = rawQuery.toLowerCase();
-    const matchedDriver = Object.values(getDriversDb()).find(d =>
-      String(d.driverId || '').toUpperCase() === qUpper ||
-      String(d.name || '').toLowerCase().includes(qLower)
-    );
-    const id = (matchedDriver ? matchedDriver.driverId : qUpper).toUpperCase();
-    $('driverId').value = id;
-    currentDriverId = id;
-    $('status').textContent = `Consultando viajes de ${id} en D1...`;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
-    let r;
-    try {
-      r = await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(id)}/trips`, {
-        cache: 'no-store', signal: controller.signal
-      });
-    } finally { clearTimeout(timer); }
-    if (!r.ok) throw new Error(`API HTTP ${r.status}`);
+    const r = await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(id)}/trips`);
     const data = await r.json();
-    if (data.error) throw new Error(data.error);
+    if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
     loadData(data);
   } catch (e) {
-    $('status').textContent = e.name === 'AbortError'
-      ? 'La API tardó más de 12 segundos en responder. Revisá la conexión o el Worker de Tracker.'
-      : `No se pudieron consultar los viajes: ${e.message}`;
-    // No borrar los viajes previamente cargados si falla la conexión.
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'BUSCAR VIAJES';
+    trips = [];
+    renderDriverTripsSection();
+    $('status').textContent = `Sin viajes cerrados en D1 para ${id} (${e.message}).`;
   }
 }
+
 function buscar() { queryTripsFor(); }
 $('buscar').onclick = buscar;
 $('driverId').addEventListener('keydown', e => { if (e.key === 'Enter') buscar(); });
