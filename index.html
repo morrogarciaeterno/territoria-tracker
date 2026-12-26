@@ -454,7 +454,7 @@
     .calCompactBox .trkCalWeek { font-size: 9px; }
     .calCompactBox .trkCalInfo { font-size: 10px; line-height: 1.4; }
 
-    /* Calendario mensual compacto (dentro de columna izquierda en Estadísticas) */
+    /* Calendario mensual compacto (columna izquierda en Estadísticas) */
     .statsCalTop {
       display: flex;
       justify-content: space-between;
@@ -960,7 +960,7 @@
   <button class="hubBack" id="backCover">← Volver a portada</button>
 </section>
 
-<!-- MÓDULO CONDUCTORES -->
+<!-- MÓDULO CONDUCTORES (ABM DIRECTO: BUSCADOR ARRIBA -> TABLA CON BM ABAJO) -->
 <section id="driversView" class="moduleView">
   <div class="topBarView">
     <div class="brandInline">
@@ -982,8 +982,8 @@
       <div class="abmTop">
         <div>
           <span class="tagPill">BASE DE DATOS · CONDUCTORES (D1)</span>
-          <h3 style="margin:5px 0 2px;font-size:15px">Gestión de Conductores</h3>
-          <div style="color:var(--muted);font-size:11px">Sincronizado con Cloudflare D1. Escribí un ID o nombre para ver su ficha y viajes.</div>
+          <h3 style="margin:5px 0 2px;font-size:15px">Gestión de Conductores (Alta, Baja y Modificación)</h3>
+          <div style="color:var(--muted);font-size:11px">Sincronizado con Cloudflare D1. Buscá por ID o nombre y usá los botones <b>Modificar</b>, <b>Baja</b> o <b>Viajes</b>.</div>
         </div>
         <div class="crudToolbar">
           <button type="button" class="btn secondary" id="btnSyncDrivers">↻ Sincronizar</button>
@@ -991,6 +991,14 @@
           <button type="button" class="btn amber" id="btnDriverMod">✏️ Modificar</button>
           <button type="button" class="btn red" id="btnDriverBaja">🗑️ Baja</button>
         </div>
+      </div>
+
+      <!-- Único buscador en Conductores -->
+      <div class="searchPanel" style="margin-bottom:12px;grid-template-columns:1fr auto auto">
+        <input id="driverId" placeholder="Buscar conductor por ID (ej. 27740505) o nombre...">
+        <button type="button" class="btn secondary" id="btnDriverClearSearch">Limpiar</button>
+        <button type="button" class="btn secondary" id="importar">IMPORTAR JSON</button>
+        <input id="fileInput" type="file" accept="application/json" hidden>
       </div>
 
       <form id="driverCrudForm" class="crudFormBox">
@@ -1029,15 +1037,8 @@
       </div>
     </section>
 
-    <div class="searchPanel">
-      <input id="driverId" placeholder="Buscar conductor por ID (ej. 27740505) o nombre...">
-      <button class="btn" id="buscar">BUSCAR VIAJES</button>
-      <button class="btn secondary" id="importar">IMPORTAR JSON</button>
-      <input id="fileInput" type="file" accept="application/json" hidden>
-    </div>
-
     <div class="statusBar">
-      <span id="status">Escribí un ID o nombre para buscar un conductor y ver sus viajes.</span>
+      <span id="status">Escribí un ID o nombre arriba para mostrar el conductor, dar de baja, modificar o ver sus viajes.</span>
       <span id="apiEndpointLabel">API: territoria-tracker-api · D1</span>
     </div>
 
@@ -1281,25 +1282,18 @@
       </div>
 
       <div class="calSplitGrid">
-        <!-- Columna izquierda: calendario mensual + premio/riesgo -->
         <div>
           <div id="statsMonthCalendar" class="calCompactBox"></div>
           <div id="statsAwardsGrid" style="display:grid;gap:10px;margin-top:14px"></div>
         </div>
-
-        <!-- Columna derecha: destacados + buscador + tabla filtrada -->
         <div>
           <div id="statsHighlightsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px"></div>
-
           <div class="searchPanel" style="margin-bottom:12px;grid-template-columns:1fr auto">
             <input id="statsSearchInput" placeholder="Buscar conductor por ID, nombre o unidad (ej. FLOTA-01)...">
             <button type="button" class="btn secondary" id="btnStatsClearSearch">Limpiar</button>
           </div>
-
           <div id="statsSummaryGrid" class="statsSummaryGrid"></div>
-
           <div id="statsStatusMsg" style="font-size:11px;color:var(--accent-bright);margin-bottom:8px"></div>
-
           <div class="dbTableWrap">
             <table class="dbTable">
               <thead>
@@ -1405,7 +1399,6 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': 
 const n = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
 const fmtMin = sec => `${Math.round(n(sec) / 60)} min`;
 
-/* ===== RELOJ EN VIVO (MENDOZA) ===== */
 function updateLiveClocks() {
   const text = new Intl.DateTimeFormat('es-AR', {
     timeZone: 'America/Argentina/Mendoza',
@@ -1418,80 +1411,43 @@ function updateLiveClocks() {
 updateLiveClocks();
 setInterval(updateLiveClocks, 1000);
 
-let trips = [];
-let currentDriverId = '';
-let selectedTripIndex = 0;
-let pendingFocusEvent = null;
-let selectedDriverRowId = null;
-let selectedFleetRowId = null;
-let editingOriginalDriverId = null;
-let editingOriginalUnitId = null;
-let driverCrudMode = 'ALTA';
-let fleetCrudMode = 'ALTA';
-let fleetKmCache = [];
+let trips = [], currentDriverId = '', selectedTripIndex = 0, pendingFocusEvent = null;
+let selectedDriverRowId = null, selectedFleetRowId = null, editingOriginalDriverId = null, editingOriginalUnitId = null;
+let driverCrudMode = 'ALTA', fleetCrudMode = 'ALTA', fleetKmCache = [];
 window.TerritoriaTripSession = null;
 
 let map = null, routeLayer = null, baseRouteLayer = null, eventLayer = null, startEnd = null, streetTiles = null, satTiles = null, isSat = false;
-let livePollTimer = null;
-let liveTrackPts = [];
-let lastLivePt = null;
-let wasLiveMoving = false;
+let livePollTimer = null, liveTrackPts = [], lastLivePt = null, wasLiveMoving = false;
+let animReq = null, isPlaying = false, animPts = [], animRawPts = [], animEvents = [], animFloatPos = 0, animSpeed = 0.5, carMarker = null, lastFrameTs = null;
+let holdTimer = null, isHoldingAtEvent = false, triggeredEventKeys = new Set(), eventMarkersByKey = new Map();
+const addressCache = new Map();
 
 function setEndedLiveMeta(vehicleId = 'FLOTA-01', meta = {}) {
-  try {
-    localStorage.setItem(LIVE_ENDED_PREFIX + String(vehicleId || 'FLOTA-01').toUpperCase(), JSON.stringify({
-      endedAtMs: Date.now(),
-      endedAtTime: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-      ...meta
-    }));
-  } catch {}
+  try { localStorage.setItem(LIVE_ENDED_PREFIX + String(vehicleId || 'FLOTA-01').toUpperCase(), JSON.stringify({ endedAtMs: Date.now(), endedAtTime: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), ...meta })); } catch {}
 }
 function clearEndedLiveMeta(vehicleId = 'FLOTA-01') {
   try { localStorage.removeItem(LIVE_ENDED_PREFIX + String(vehicleId || 'FLOTA-01').toUpperCase()); } catch {}
 }
 
-let animReq = null, isPlaying = false, animPts = [], animRawPts = [], animEvents = [], animFloatPos = 0, animSpeed = 0.5, carMarker = null, lastFrameTs = null;
-let holdTimer = null, isHoldingAtEvent = false, triggeredEventKeys = new Set(), eventMarkersByKey = new Map();
-const addressCache = new Map();
-
-function getDriversDb() {
-  try { const p = JSON.parse(localStorage.getItem(DRIVERS_DB_KEY) || 'null'); if (p && typeof p === 'object') return p; } catch {}
-  return {};
-}
+function getDriversDb() { try { const p = JSON.parse(localStorage.getItem(DRIVERS_DB_KEY) || 'null'); if (p && typeof p === 'object') return p; } catch {} return {}; }
 function saveDriversDb(db) { localStorage.setItem(DRIVERS_DB_KEY, JSON.stringify(db)); }
-
-function getFleetDb() {
-  try { const p = JSON.parse(localStorage.getItem(FLEET_DB_KEY) || 'null'); if (p && typeof p === 'object') return p; } catch {}
-  return {};
-}
+function getFleetDb() { try { const p = JSON.parse(localStorage.getItem(FLEET_DB_KEY) || 'null'); if (p && typeof p === 'object') return p; } catch {} return {}; }
 function saveFleetDb(db) { localStorage.setItem(FLEET_DB_KEY, JSON.stringify(db)); }
 
 async function syncAllFromD1() {
   try {
-    const [rDrv, rFlt] = await Promise.all([
-      fetch(`${API_BASE}/api/drivers`),
-      fetch(`${API_BASE}/api/fleet`)
-    ]);
+    const [rDrv, rFlt] = await Promise.all([fetch(`${API_BASE}/api/drivers`), fetch(`${API_BASE}/api/fleet`)]);
     if (rDrv.ok) {
-      const dData = await rDrv.json();
-      const mapD = {};
-      (dData.drivers || []).forEach(d => {
-        const id = String(d.driverId || '').toUpperCase();
-        if (id) mapD[id] = { driverId: id, name: d.name, pin: d.pin, status: d.status || 'ACTIVO' };
-      });
+      const dData = await rDrv.json(), mapD = {};
+      (dData.drivers || []).forEach(d => { const id = String(d.driverId || '').toUpperCase(); if (id) mapD[id] = { driverId: id, name: d.name, pin: d.pin, status: d.status || 'ACTIVO' }; });
       saveDriversDb(mapD);
     }
     if (rFlt.ok) {
-      const fData = await rFlt.json();
-      const mapF = {};
-      (fData.fleet || []).forEach(u => {
-        const id = String(u.unitId || '').toUpperCase();
-        if (id) mapF[id] = { unitId: id, plate: u.plate, model: u.model, assignedDriverId: u.assignedDriverId || '', status: u.status || 'OPERATIVO' };
-      });
+      const fData = await rFlt.json(), mapF = {};
+      (fData.fleet || []).forEach(u => { const id = String(u.unitId || '').toUpperCase(); if (id) mapF[id] = { unitId: id, plate: u.plate, model: u.model, assignedDriverId: u.assignedDriverId || '', status: u.status || 'OPERATIVO' }; });
       saveFleetDb(mapF);
     }
-    renderDriversTable();
-    renderFleetTable();
+    renderDriversTable(); renderFleetTable();
   } catch {}
 }
 
@@ -1499,27 +1455,20 @@ function getAssignedUnitForDriver(driverId) {
   const fleet = Object.values(getFleetDb());
   return fleet.find(u => u.assignedDriverId === driverId && u.status === 'OPERATIVO') || fleet.find(u => u.status === 'OPERATIVO') || null;
 }
-
 function resolveDriverLabel(driverId) {
-  const id = String(driverId || currentDriverId || '').trim().toUpperCase();
-  const rec = getDriversDb()[id];
+  const id = String(driverId || currentDriverId || '').trim().toUpperCase(), rec = getDriversDb()[id];
   if (rec?.name && id) return `${rec.name} (${id})`;
   return rec?.name || id || 'Conductor';
 }
-
 function resolveVehicleLabel(trip) {
   const rawId = String(trip?.vehicleId || trip?.unitId || trip?.plate || '').trim().toUpperCase();
-  const match = Object.values(getFleetDb()).find(u =>
-    String(u.unitId || '').toUpperCase() === rawId || String(u.plate || '').toUpperCase() === rawId
-  );
+  const match = Object.values(getFleetDb()).find(u => String(u.unitId || '').toUpperCase() === rawId || String(u.plate || '').toUpperCase() === rawId);
   return match ? `${match.unitId} · ${match.plate}${match.model ? ' · ' + match.model : ''}` : (rawId || 'Sin unidad asignada');
 }
 
 /* ================= RANKING MENSUAL, CALENDARIO Y PREMIOS/RIESGO ================= */
-const MIN_KM_EVAL = 10;
-const MIN_TRIPS_EVAL = 3;
-let lastStatsRanking = [];
-let statsCalYear = new Date().getFullYear();
+const MIN_KM_EVAL = 10, MIN_TRIPS_EVAL = 3;
+let lastStatsRanking = [], statsCalYear = new Date().getFullYear();
 
 function scoreTrip(t) {
   if (Number.isFinite(Number(t.performance))) return Math.max(0, Math.min(100, Math.round(Number(t.performance))));
@@ -1530,619 +1479,175 @@ function scoreTrip(t) {
 function scoreLevel(s) { return s >= 90 ? 'Excelente' : s >= 75 ? 'Buena' : s >= 60 ? 'Mejorable' : 'Riesgosa'; }
 function scoreClass(s) { return s >= 80 ? '' : s >= 60 ? 'warn' : 'bad'; }
 function scoreBadgeClass(s) { return s >= 80 ? 'ok' : s >= 60 ? 'warn' : 'off'; }
-
-function getTotalFaults(r) {
-  return n(r.brakings) + n(r.accelerations) + n(r.turns) + n(r.schoolSpeeding) + n(r.speeding);
-}
-function getWeightedFaults(r) {
-  return (n(r.schoolSpeeding) * 10) +
-         (n(r.speeding) * 6) +
-         (n(r.brakings) * 4) +
-         (n(r.accelerations) * 3) +
-         (n(r.turns) * 3);
-}
-function getFaultRatePerTrip(r) {
-  return getTotalFaults(r) / Math.max(1, n(r.tripsCount));
-}
+function getTotalFaults(r) { return n(r.brakings) + n(r.accelerations) + n(r.turns) + n(r.schoolSpeeding) + n(r.speeding); }
+function getWeightedFaults(r) { return (n(r.schoolSpeeding) * 10) + (n(r.speeding) * 6) + (n(r.brakings) * 4) + (n(r.accelerations) * 3) + (n(r.turns) * 3); }
+function getFaultRatePerTrip(r) { return getTotalFaults(r) / Math.max(1, n(r.tripsCount)); }
 
 function renderStatsMonthCalendar() {
-  const root = $('statsMonthCalendar');
-  if (!root) return;
+  const root = $('statsMonthCalendar'); if (!root) return;
   const selected = ($('statsMonthPicker').value || new Date().toISOString().slice(0, 7)).trim();
   const months = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-  root.innerHTML = `
-    <div class="statsCalTop">
-      <strong>📅 ${statsCalYear}</strong>
-      <div style="display:flex;gap:5px">
-        <button type="button" class="btn secondary sm" onclick="changeStatsCalYear(-1)">◀ ${statsCalYear - 1}</button>
-        <button type="button" class="btn secondary sm" onclick="changeStatsCalYear(1)">${statsCalYear + 1} ▶</button>
-      </div>
-    </div>
-    <div class="statsCalGrid">
-      ${months.map((m, i) => {
-        const val = `${statsCalYear}-${String(i + 1).padStart(2, '0')}`;
-        return `<button type="button" class="statsCalMonthBtn ${selected === val ? 'active' : ''}" onclick="pickStatsMonth('${val}')">${m}</button>`;
-      }).join('')}
-    </div>
-    <p class="trkCalInfo" style="margin:8px 0 0">Mes seleccionado: <b>${esc(selected)}</b>. Tocá un mes para consultar.</p>
-  `;
+  root.innerHTML = `<div class="statsCalTop"><strong>📅 ${statsCalYear}</strong><div style="display:flex;gap:5px"><button type="button" class="btn secondary sm" onclick="changeStatsCalYear(-1)">◀ ${statsCalYear - 1}</button><button type="button" class="btn secondary sm" onclick="changeStatsCalYear(1)">${statsCalYear + 1} ▶</button></div></div><div class="statsCalGrid">${months.map((m, i) => { const val = `${statsCalYear}-${String(i + 1).padStart(2, '0')}`; return `<button type="button" class="statsCalMonthBtn ${selected === val ? 'active' : ''}" onclick="pickStatsMonth('${val}')">${m}</button>`; }).join('')}</div><p class="trkCalInfo" style="margin:8px 0 0">Mes seleccionado: <b>${esc(selected)}</b>. Tocá un mes para consultar.</p>`;
 }
-
-function changeStatsCalYear(delta) {
-  statsCalYear += delta;
-  renderStatsMonthCalendar();
-}
-
-function pickStatsMonth(monthStr) {
-  $('statsMonthPicker').value = monthStr;
-  statsCalYear = Number(monthStr.slice(0, 4)) || statsCalYear;
-  loadMonthlyStats(monthStr);
-}
+function changeStatsCalYear(delta) { statsCalYear += delta; renderStatsMonthCalendar(); }
+function pickStatsMonth(monthStr) { $('statsMonthPicker').value = monthStr; statsCalYear = Number(monthStr.slice(0, 4)) || statsCalYear; loadMonthlyStats(monthStr); }
 
 function renderStatsAwards() {
-  const box = $('statsAwardsGrid');
-  if (!box) return;
-
-  const eligible = lastStatsRanking.filter(r =>
-    n(r.distanceKm) >= MIN_KM_EVAL || n(r.tripsCount) >= MIN_TRIPS_EVAL
-  );
-
-  if (!eligible.length) {
-    box.innerHTML = `
-      <div class="kpi" style="border-left:4px solid var(--muted)">
-        <span>Evaluación mensual (mín. ${MIN_TRIPS_EVAL} viajes o ${MIN_KM_EVAL} km)</span>
-        <b>Sin conductores que alcancen el mínimo este mes</b>
-      </div>`;
-    return;
-  }
-
-  const best = [...eligible].sort((a, b) => {
-    const diffRate = getFaultRatePerTrip(a) - getFaultRatePerTrip(b);
-    if (Math.abs(diffRate) > 0.001) return diffRate;
-    const diffKm = n(b.distanceKm) - n(a.distanceKm);
-    if (Math.abs(diffKm) > 0.001) return diffKm;
-    return n(b.tripsCount) - n(a.tripsCount);
-  })[0];
-
-  const worst = [...eligible]
-    .filter(r => getTotalFaults(r) > 0)
-    .sort((a, b) => {
-      const rateA = getWeightedFaults(a) / Math.max(1, n(a.tripsCount));
-      const rateB = getWeightedFaults(b) / Math.max(1, n(b.tripsCount));
-      if (Math.abs(rateB - rateA) > 0.001) return rateB - rateA;
-      return getFaultRatePerTrip(b) - getFaultRatePerTrip(a);
-    })[0];
-
-  box.innerHTML = `
-    <div class="kpi" style="border-left:4px solid var(--green);background:rgba(16,60,40,.45)">
-      <span>🏆 Mejor conductor del mes (Premiado)</span>
-      <b style="color:#4ade80">${esc(best.name)}</b>
-      <div style="font-size:11px;color:var(--muted);margin-top:2px">
-        ${getFaultRatePerTrip(best).toFixed(1)} faltas/viaje · ${n(best.tripsCount)} viajes · ${n(best.distanceKm).toFixed(1)} km
-      </div>
-    </div>
-    <div class="kpi" style="border-left:4px solid var(--red);background:rgba(75,21,27,.45)">
-      <span>⚠️ Mayor riesgo del mes (Atención / Sanción)</span>
-      <b style="color:#fca5a5">${worst ? esc(worst.name) : 'Sin infracciones'}</b>
-      <div style="font-size:11px;color:var(--muted);margin-top:2px">${
-        worst
-          ? `${getFaultRatePerTrip(worst).toFixed(1)} faltas/viaje (${getTotalFaults(worst)} en ${n(worst.tripsCount)} viajes · ${n(worst.distanceKm).toFixed(1)} km)`
-          : 'Ningún conductor elegible registró faltas'
-      }</div>
-    </div>
-  `;
+  const box = $('statsAwardsGrid'); if (!box) return;
+  const eligible = lastStatsRanking.filter(r => n(r.distanceKm) >= MIN_KM_EVAL || n(r.tripsCount) >= MIN_TRIPS_EVAL);
+  if (!eligible.length) { box.innerHTML = `<div class="kpi" style="border-left:4px solid var(--muted)"><span>Evaluación mensual (mín. ${MIN_TRIPS_EVAL} viajes o ${MIN_KM_EVAL} km)</span><b>Sin conductores que alcancen el mínimo este mes</b></div>`; return; }
+  const best = [...eligible].sort((a, b) => { const d = getFaultRatePerTrip(a) - getFaultRatePerTrip(b); if (Math.abs(d) > 0.001) return d; const dk = n(b.distanceKm) - n(a.distanceKm); if (Math.abs(dk) > 0.001) return dk; return n(b.tripsCount) - n(a.tripsCount); })[0];
+  const worst = [...eligible].filter(r => getTotalFaults(r) > 0).sort((a, b) => { const rA = getWeightedFaults(a) / Math.max(1, n(a.tripsCount)), rB = getWeightedFaults(b) / Math.max(1, n(b.tripsCount)); if (Math.abs(rB - rA) > 0.001) return rB - rA; return getFaultRatePerTrip(b) - getFaultRatePerTrip(a); })[0];
+  box.innerHTML = `<div class="kpi" style="border-left:4px solid var(--green);background:rgba(16,60,40,.45)"><span>🏆 Mejor conductor del mes (Premiado)</span><b style="color:#4ade80">${esc(best.name)}</b><div style="font-size:11px;color:var(--muted);margin-top:2px">${getFaultRatePerTrip(best).toFixed(1)} faltas/viaje · ${n(best.tripsCount)} viajes · ${n(best.distanceKm).toFixed(1)} km</div></div><div class="kpi" style="border-left:4px solid var(--red);background:rgba(75,21,27,.45)"><span>⚠️ Mayor riesgo del mes (Atención / Sanción)</span><b style="color:#fca5a5">${worst ? esc(worst.name) : 'Sin infracciones'}</b><div style="font-size:11px;color:var(--muted);margin-top:2px">${worst ? `${getFaultRatePerTrip(worst).toFixed(1)} faltas/viaje (${getTotalFaults(worst)} en ${n(worst.tripsCount)} viajes · ${n(worst.distanceKm).toFixed(1)} km)` : 'Ningún conductor elegible registró faltas'}</div></div>`;
 }
 
 function renderStatsHighlights() {
-  const box = $('statsHighlightsGrid');
-  if (!box) return;
-  if (!lastStatsRanking.length) {
-    box.innerHTML = '';
-    return;
-  }
-
+  const box = $('statsHighlightsGrid'); if (!box || !lastStatsRanking.length) { if (box) box.innerHTML = ''; return; }
   const mostTrips = [...lastStatsRanking].sort((a, b) => n(b.tripsCount) - n(a.tripsCount))[0];
   const mostKm = [...lastStatsRanking].sort((a, b) => n(b.distanceKm) - n(a.distanceKm))[0];
-  const worstRate = [...lastStatsRanking]
-    .filter(r => getTotalFaults(r) > 0)
-    .sort((a, b) => getFaultRatePerTrip(b) - getFaultRatePerTrip(a))[0];
-
-  box.innerHTML = `
-    <div class="kpi" style="border-left:4px solid var(--accent)">
-      <span>🛣️ Mayor cantidad de viajes</span>
-      <b>${esc(mostTrips.name)}</b>
-      <div style="font-size:11px;color:var(--muted);margin-top:2px">${n(mostTrips.tripsCount)} viajes · ${n(mostTrips.distanceKm).toFixed(1)} km</div>
-    </div>
-    <div class="kpi" style="border-left:4px solid var(--green)">
-      <span>📏 Mayor km recorrido</span>
-      <b>${esc(mostKm.name)}</b>
-      <div style="font-size:11px;color:var(--muted);margin-top:2px">${n(mostKm.distanceKm).toFixed(1)} km · ${n(mostKm.tripsCount)} viajes</div>
-    </div>
-    <div class="kpi" style="border-left:4px solid var(--red)">
-      <span>🚨 Mayor tasa de infracciones</span>
-      <b>${worstRate ? esc(worstRate.name) : 'Sin infracciones'}</b>
-      <div style="font-size:11px;color:var(--muted);margin-top:2px">${
-        worstRate
-          ? `${getFaultRatePerTrip(worstRate).toFixed(1)} faltas/viaje (${getTotalFaults(worstRate)} en ${n(worstRate.tripsCount)} viajes)`
-          : '0 infracciones este mes'
-      }</div>
-    </div>
-  `;
+  const worstRate = [...lastStatsRanking].filter(r => getTotalFaults(r) > 0).sort((a, b) => getFaultRatePerTrip(b) - getFaultRatePerTrip(a))[0];
+  box.innerHTML = `<div class="kpi" style="border-left:4px solid var(--accent)"><span>🛣️ Mayor cantidad de viajes</span><b>${esc(mostTrips.name)}</b><div style="font-size:11px;color:var(--muted);margin-top:2px">${n(mostTrips.tripsCount)} viajes · ${n(mostTrips.distanceKm).toFixed(1)} km</div></div><div class="kpi" style="border-left:4px solid var(--green)"><span>📏 Mayor km recorrido</span><b>${esc(mostKm.name)}</b><div style="font-size:11px;color:var(--muted);margin-top:2px">${n(mostKm.distanceKm).toFixed(1)} km · ${n(mostKm.tripsCount)} viajes</div></div><div class="kpi" style="border-left:4px solid var(--red)"><span>🚨 Mayor tasa de infracciones</span><b>${worstRate ? esc(worstRate.name) : 'Sin infracciones'}</b><div style="font-size:11px;color:var(--muted);margin-top:2px">${worstRate ? `${getFaultRatePerTrip(worstRate).toFixed(1)} faltas/viaje (${getTotalFaults(worstRate)} en ${n(worstRate.tripsCount)} viajes)` : '0 infracciones este mes'}</div></div>`;
 }
 
 function renderStatsFiltered() {
-  renderStatsMonthCalendar();
-  renderStatsAwards();
-  renderStatsHighlights();
-
-  const q = ($('statsSearchInput')?.value || '').trim().toLowerCase();
-  const tbody = $('rankingTableBody');
-  const grid = $('statsSummaryGrid');
-
-  if (!q) {
-    grid.innerHTML = '';
-    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:16px">Escribí un ID, nombre o unidad para ver el detalle individual (no se muestran datos crudos de todos).</td></tr>';
-    $('statsStatusMsg').textContent = `Mes ${$('statsMonthPicker').value} · ${lastStatsRanking.length} conductor(es) evaluado(s).`;
-    return;
-  }
-
+  renderStatsMonthCalendar(); renderStatsAwards(); renderStatsHighlights();
+  const q = ($('statsSearchInput')?.value || '').trim().toLowerCase(), tbody = $('rankingTableBody'), grid = $('statsSummaryGrid');
+  if (!q) { grid.innerHTML = ''; tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:16px">Escribí un ID, nombre o unidad para ver el detalle individual (no se muestran datos crudos de todos).</td></tr>'; $('statsStatusMsg').textContent = `Mes ${$('statsMonthPicker').value} · ${lastStatsRanking.length} conductor(es) evaluado(s).`; return; }
   const sorted = [...lastStatsRanking].sort((a, b) => getFaultRatePerTrip(b) - getFaultRatePerTrip(a));
-  const filtered = sorted.filter(r =>
-    `${r.driverId || ''} ${r.name || ''} ${r.unitLabel || ''}`.toLowerCase().includes(q)
-  );
-
-  const totTrips = filtered.reduce((a, r) => a + n(r.tripsCount), 0);
-  const totKm = filtered.reduce((a, r) => a + n(r.distanceKm), 0);
-  const totBrk = filtered.reduce((a, r) => a + n(r.brakings), 0);
-  const totAcc = filtered.reduce((a, r) => a + n(r.accelerations), 0);
-  const totTrn = filtered.reduce((a, r) => a + n(r.turns), 0);
-  const totSch = filtered.reduce((a, r) => a + n(r.schoolSpeeding), 0);
-
-  grid.innerHTML = `
-    <div class="kpi"><span>Viajes del mes</span><b>${totTrips}</b></div>
-    <div class="kpi"><span>Km recorridos</span><b>${totKm.toFixed(1)} km</b></div>
-    <div class="kpi"><span>🛑 Frenadas bruscas</span><b>${totBrk}</b></div>
-    <div class="kpi"><span>⚡ Acelerac. bruscas</span><b>${totAcc}</b></div>
-    <div class="kpi"><span>↩️ Giros bruscos</span><b>${totTrn}</b></div>
-    <div class="kpi"><span>🏫 Excesos escuela</span><b>${totSch}</b></div>
-  `;
-
-  if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:14px">Sin resultados para "${esc(q)}".</td></tr>`;
-    $('statsStatusMsg').textContent = `Sin coincidencias para "${q}".`;
-    return;
-  }
-
-  tbody.innerHTML = filtered.map(r => {
-    const pos = sorted.indexOf(r) + 1;
-    const rate = getFaultRatePerTrip(r).toFixed(1);
-    const bClass = scoreBadgeClass(r.avgScore);
-    return `
-      <tr>
-        <td><span class="rankMedal">#${pos}</span></td>
-        <td><b>${esc(r.name)}</b><div style="color:var(--muted);font-size:10.5px">ID: ${esc(r.driverId)}</div></td>
-        <td>${esc(r.unitLabel || 'Sin asignar')}</td>
-        <td><b>${n(r.tripsCount)}</b></td>
-        <td>${n(r.distanceKm).toFixed(1)} km</td>
-        <td>${n(r.brakings)}</td>
-        <td>${n(r.accelerations)}</td>
-        <td>${n(r.turns)}</td>
-        <td>${n(r.schoolSpeeding)}</td>
-        <td>${n(r.speeding)}</td>
-        <td><span class="badgeState ${bClass}">${rate} faltas/viaje · ${n(r.avgScore)}/100</span></td>
-        <td><button type="button" class="btn secondary sm" onclick="openDriverFromRanking('${esc(r.driverId)}')">Viajes</button></td>
-      </tr>`;
-  }).join('');
-
+  const filtered = sorted.filter(r => `${r.driverId || ''} ${r.name || ''} ${r.unitLabel || ''}`.toLowerCase().includes(q));
+  grid.innerHTML = `<div class="kpi"><span>Viajes del mes</span><b>${filtered.reduce((a, r) => a + n(r.tripsCount), 0)}</b></div><div class="kpi"><span>Km recorridos</span><b>${filtered.reduce((a, r) => a + n(r.distanceKm), 0).toFixed(1)} km</b></div><div class="kpi"><span>🛑 Frenadas bruscas</span><b>${filtered.reduce((a, r) => a + n(r.brakings), 0)}</b></div><div class="kpi"><span>⚡ Acelerac. bruscas</span><b>${filtered.reduce((a, r) => a + n(r.accelerations), 0)}</b></div><div class="kpi"><span>↩️ Giros bruscos</span><b>${filtered.reduce((a, r) => a + n(r.turns), 0)}</b></div><div class="kpi"><span>🏫 Excesos escuela</span><b>${filtered.reduce((a, r) => a + n(r.schoolSpeeding), 0)}</b></div>`;
+  if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:14px">Sin resultados para "${esc(q)}".</td></tr>`; $('statsStatusMsg').textContent = `Sin coincidencias para "${q}".`; return; }
+  tbody.innerHTML = filtered.map(r => `<tr><td><span class="rankMedal">#${sorted.indexOf(r) + 1}</span></td><td><b>${esc(r.name)}</b><div style="color:var(--muted);font-size:10.5px">ID: ${esc(r.driverId)}</div></td><td>${esc(r.unitLabel || 'Sin asignar')}</td><td><b>${n(r.tripsCount)}</b></td><td>${n(r.distanceKm).toFixed(1)} km</td><td>${n(r.brakings)}</td><td>${n(r.accelerations)}</td><td>${n(r.turns)}</td><td>${n(r.schoolSpeeding)}</td><td>${n(r.speeding)}</td><td><span class="badgeState ${scoreBadgeClass(r.avgScore)}">${getFaultRatePerTrip(r).toFixed(1)} faltas/viaje · ${n(r.avgScore)}/100</span></td><td><button type="button" class="btn secondary sm" onclick="openDriverFromRanking('${esc(r.driverId)}')">Viajes</button></td></tr>`).join('');
   $('statsStatusMsg').textContent = `Mostrando ${filtered.length} resultado(s) · ordenado por mayor tasa de infracciones por viaje.`;
 }
 
 async function loadMonthlyStats(monthStr) {
   const month = (monthStr || $('statsMonthPicker').value || new Date().toISOString().slice(0, 7)).trim();
-  $('statsMonthPicker').value = month;
-  statsCalYear = Number(month.slice(0, 4)) || statsCalYear;
+  $('statsMonthPicker').value = month; statsCalYear = Number(month.slice(0, 4)) || statsCalYear;
   $('statsStatusMsg').textContent = `Calculando estadísticas de ${month}...`;
   if (!Object.keys(getDriversDb()).length) await syncAllFromD1();
-
-  try {
-    const r = await fetch(`${API_BASE}/api/stats/monthly?month=${encodeURIComponent(month)}`);
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const data = await r.json();
-    lastStatsRanking = Array.isArray(data.ranking) ? data.ranking : [];
-  } catch {
-    lastStatsRanking = [];
-  }
+  try { const r = await fetch(`${API_BASE}/api/stats/monthly?month=${encodeURIComponent(month)}`); if (!r.ok) throw new Error(`HTTP ${r.status}`); const data = await r.json(); lastStatsRanking = Array.isArray(data.ranking) ? data.ranking : []; } catch { lastStatsRanking = []; }
   renderStatsFiltered();
 }
-
 $('statsSearchInput').addEventListener('input', renderStatsFiltered);
 $('btnStatsClearSearch').onclick = () => { $('statsSearchInput').value = ''; renderStatsFiltered(); };
+async function openDriverFromRanking(driverId) { await showDriversView('NODO · CONDUCTORES'); $('driverId').value = driverId; renderDriversTable(); await queryTripsFor(driverId, false); }
 
-async function openDriverFromRanking(driverId) {
-  await showDriversView('NODO · CONDUCTORES');
-  $('driverId').value = driverId;
-  renderDriversTable();
-  await queryTripsFor(driverId, false);
-}
-
-/* ================= CONDUCTORES (SOLO AL BUSCAR + CACHÉ RÁPIDA) ================= */
+/* ================= CONDUCTORES (ABM DIRECTO) ================= */
 function renderDriversTable() {
-  const list = Object.values(getDriversDb());
-  const tbody = $('driversTableBody');
-  if (!tbody) return;
+  const list = Object.values(getDriversDb()), tbody = $('driversTableBody'); if (!tbody) return;
   const q = ($('driverId')?.value || '').trim().toLowerCase();
-  if (!q) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">Escribí un ID o nombre en el buscador para mostrar el conductor.</td></tr>';
-    return;
-  }
-  const filtered = list.filter(d =>
-    String(d.driverId || '').toLowerCase().includes(q) ||
-    String(d.name || '').toLowerCase().includes(q)
-  );
-  if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">No se encontró ningún conductor para "${esc(q)}".</td></tr>`;
-    return;
-  }
+  if (!q) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">Escribí un ID o nombre en el buscador para mostrar el conductor.</td></tr>'; return; }
+  const filtered = list.filter(d => String(d.driverId || '').toLowerCase().includes(q) || String(d.name || '').toLowerCase().includes(q));
+  if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">No se encontró ningún conductor para "${esc(q)}" en D1. Igual podés tocar <b>Baja</b> arriba para intentar eliminarlo de D1.</td></tr>`; return; }
   tbody.innerHTML = filtered.map(d => {
-    const sel = selectedDriverRowId === d.driverId;
-    const ok = d.status !== 'INACTIVO';
-    return `
-      <tr class="${sel ? 'selectedRow' : ''}" onclick="selectDriverRow('${esc(d.driverId)}')" style="cursor:pointer">
-        <td><b>${esc(d.driverId)}</b></td>
-        <td style="text-transform:uppercase">${esc(d.name)}</td>
-        <td style="color:var(--muted);letter-spacing:2px">${d.pin ? '••••' : '-'}</td>
-        <td><span class="badgeState ${ok ? 'ok' : 'off'}">${esc(d.status)}</span></td>
-        <td onclick="event.stopPropagation()">
-          <div style="display:flex;flex-wrap:wrap;gap:5px">
-            <button type="button" class="btn secondary sm" onclick="queryTripsFor('${esc(d.driverId)}', false)">Viajes</button>
-            <button type="button" class="btn amber sm" onclick="openDriverMod('${esc(d.driverId)}')">Modificar</button>
-            <button type="button" class="btn red sm" onclick="deleteDriverRow('${esc(d.driverId)}')">Baja</button>
-          </div>
-        </td>
-      </tr>`;
+    const sel = selectedDriverRowId === d.driverId, ok = d.status !== 'INACTIVO';
+    return `<tr class="${sel ? 'selectedRow' : ''}" onclick="selectDriverRow('${esc(d.driverId)}')" style="cursor:pointer"><td><b>${esc(d.driverId)}</b></td><td style="text-transform:uppercase">${esc(d.name)}</td><td style="color:var(--muted);letter-spacing:2px">${d.pin ? '••••' : '-'}</td><td><span class="badgeState ${ok ? 'ok' : 'off'}">${esc(d.status)}</span></td><td onclick="event.stopPropagation()"><div style="display:flex;flex-wrap:wrap;gap:5px"><button type="button" class="btn secondary sm" onclick="queryTripsFor('${esc(d.driverId)}', false)">Viajes</button><button type="button" class="btn amber sm" onclick="openDriverMod('${esc(d.driverId)}')">Modificar</button><button type="button" class="btn red sm" onclick="deleteDriverRow('${esc(d.driverId)}')">Baja</button></div></td></tr>`;
   }).join('');
 }
-
 function selectDriverRow(id) { selectedDriverRowId = id; $('driverId').value = id; renderDriversTable(); }
-
-function openDriverAlta() {
-  driverCrudMode = 'ALTA';
-  editingOriginalDriverId = null;
-  $('driverCrudForm').style.display = 'block';
-  $('driverFormTitle').textContent = 'ALTA DE USUARIO / CONDUCTOR';
-  $('crudDriverId').disabled = false;
-  $('crudDriverId').value = '';
-  $('crudDriverName').value = '';
-  $('crudDriverPin').value = '';
-  $('crudDriverStatus').value = 'ACTIVO';
-  $('crudDriverId').focus();
-}
-
+function openDriverAlta() { driverCrudMode = 'ALTA'; editingOriginalDriverId = null; $('driverCrudForm').style.display = 'block'; $('driverFormTitle').textContent = 'ALTA DE USUARIO / CONDUCTOR'; $('crudDriverId').disabled = false; $('crudDriverId').value = ''; $('crudDriverName').value = ''; $('crudDriverPin').value = ''; $('crudDriverStatus').value = 'ACTIVO'; $('crudDriverId').focus(); }
 function openDriverMod(id) {
-  const target = id || selectedDriverRowId;
-  if (!target) { $('driverCrudMsg').textContent = 'Seleccioná un conductor de la tabla para modificar.'; return; }
+  const target = (id || selectedDriverRowId || ($('driverId')?.value || '')).trim().toUpperCase();
+  if (!target) { $('driverCrudMsg').textContent = 'Escribí o seleccioná el ID del conductor para modificar.'; return; }
   const d = getDriversDb()[target];
-  if (!d) return;
-  selectedDriverRowId = target;
-  editingOriginalDriverId = target;
-  driverCrudMode = 'MOD';
-  $('driverCrudForm').style.display = 'block';
-  $('driverFormTitle').textContent = `MODIFICAR CONDUCTOR · ${target}`;
-  $('crudDriverId').value = d.driverId;
-  $('crudDriverName').value = d.name;
-  $('crudDriverPin').value = d.pin;
-  $('crudDriverStatus').value = d.status || 'ACTIVO';
-  renderDriversTable();
+  if (!d) { $('driverCrudMsg').textContent = `No se encontró el conductor "${target}" en D1 para modificar. Usá "+ Alta Conductor" para crearlo.`; return; }
+  selectedDriverRowId = target; editingOriginalDriverId = target; driverCrudMode = 'MOD';
+  $('driverCrudForm').style.display = 'block'; $('driverFormTitle').textContent = `MODIFICAR CONDUCTOR · ${target}`;
+  $('crudDriverId').value = d.driverId; $('crudDriverName').value = d.name; $('crudDriverPin').value = d.pin; $('crudDriverStatus').value = d.status || 'ACTIVO'; renderDriversTable();
 }
-
 async function deleteDriverRow(id) {
-  const target = id || selectedDriverRowId;
-  if (!target) { $('driverCrudMsg').textContent = 'Seleccioná un conductor para dar de baja.'; return; }
-  const db = getDriversDb();
-  if (!db[target]) return;
-  if (!confirm(`¿Dar de baja al conductor ${target} (${db[target].name}) en D1?`)) return;
-  delete db[target];
-  saveDriversDb(db);
-  if (selectedDriverRowId === target) selectedDriverRowId = null;
-  $('driverCrudForm').style.display = 'none';
-  renderDriversTable();
+  const target = (id || selectedDriverRowId || ($('driverId')?.value || '')).trim().toUpperCase();
+  if (!target) { $('driverCrudMsg').textContent = 'Escribí o seleccioná el ID del conductor para dar de baja.'; return; }
+  const db = getDriversDb(), label = db[target] ? `${target} (${db[target].name})` : target;
+  if (!confirm(`¿Dar de baja al conductor ${label} en D1?`)) return;
   try {
     const r = await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(target)}`, { method: 'DELETE' });
-    $('driverCrudMsg').textContent = r.ok ? `Conductor ${target} dado de baja en D1.` : `Error D1 (HTTP ${r.status}).`;
-    await syncAllFromD1();
-  } catch (e) { $('driverCrudMsg').textContent = `Error: ${e.message}`; }
+    if (!r.ok) { let errMsg = `HTTP ${r.status}`; try { const j = await r.json(); if (j?.error) errMsg = j.error; } catch {} throw new Error(errMsg); }
+    delete db[target]; saveDriversDb(db); if (selectedDriverRowId === target) selectedDriverRowId = null;
+    $('driverCrudForm').style.display = 'none'; await syncAllFromD1(); $('driverCrudMsg').textContent = `Conductor ${target} dado de baja en D1.`;
+  } catch (e) { $('driverCrudMsg').textContent = `No se pudo dar de baja ${target}: ${e.message}`; }
 }
-
 $('btnSyncDrivers').onclick = async () => { await syncAllFromD1(); $('driverCrudMsg').textContent = 'Sincronizado con D1.'; };
 $('btnDriverAlta').onclick = openDriverAlta;
 $('btnDriverMod').onclick = () => openDriverMod(selectedDriverRowId);
 $('btnDriverBaja').onclick = () => deleteDriverRow(selectedDriverRowId);
 $('btnCancelDriverForm').onclick = () => { $('driverCrudForm').style.display = 'none'; editingOriginalDriverId = null; };
+$('btnDriverClearSearch').onclick = () => { $('driverId').value = ''; selectedDriverRowId = null; trips = []; currentDriverId = ''; selectedTripIndex = 0; $('driverContent').style.display = 'none'; renderDriversTable(); $('status').textContent = 'Escribí un ID o nombre arriba para mostrar el conductor, dar de baja, modificar o ver sus viajes.'; };
 
 $('driverCrudForm').onsubmit = async (e) => {
   e.preventDefault();
-  const driverId = $('crudDriverId').value.trim().toUpperCase();
-  const name = $('crudDriverName').value.trim();
-  const pin = $('crudDriverPin').value.trim();
-  const status = $('crudDriverStatus').value;
+  const driverId = $('crudDriverId').value.trim().toUpperCase(), name = $('crudDriverName').value.trim(), pin = $('crudDriverPin').value.trim(), status = $('crudDriverStatus').value;
   if (!/^\d{4,6}$/.test(pin)) { $('driverCrudMsg').textContent = 'El PIN debe tener entre 4 y 6 dígitos.'; return; }
-  const isMod = driverCrudMode === 'MOD' && editingOriginalDriverId;
-  const origId = editingOriginalDriverId;
+  const isMod = driverCrudMode === 'MOD' && editingOriginalDriverId, origId = editingOriginalDriverId;
   try {
-    const url = isMod ? `${API_BASE}/api/drivers/${encodeURIComponent(origId)}` : `${API_BASE}/api/drivers`;
-    const r = await fetch(url, {
-      method: isMod ? 'PUT' : 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ driverId, name, pin, status })
-    });
-    const resData = await r.json();
-    if (!r.ok) throw new Error(resData.error || `HTTP ${r.status}`);
-    selectedDriverRowId = driverId;
-    editingOriginalDriverId = null;
-    $('driverId').value = driverId;
-    $('driverCrudForm').style.display = 'none';
-    await syncAllFromD1();
-    $('driverCrudMsg').textContent = `Guardado en D1: ${driverId} (${name}).`;
+    const r = await fetch(isMod ? `${API_BASE}/api/drivers/${encodeURIComponent(origId)}` : `${API_BASE}/api/drivers`, { method: isMod ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ driverId, name, pin, status }) });
+    const resData = await r.json(); if (!r.ok) throw new Error(resData.error || `HTTP ${r.status}`);
+    selectedDriverRowId = driverId; editingOriginalDriverId = null; $('driverId').value = driverId; $('driverCrudForm').style.display = 'none';
+    await syncAllFromD1(); $('driverCrudMsg').textContent = `Guardado en D1: ${driverId} (${name}).`;
   } catch (err) { $('driverCrudMsg').textContent = `Error al guardar: ${err.message}`; }
 };
 
-/* ================= FLOTA (SOLO AL BUSCAR + SERVICIOS) ================= */
+/* ================= FLOTA Y SERVICIOS ================= */
 function populateDriverSelectInFleet(selectedVal = '') {
   const drivers = Object.values(getDriversDb());
-  $('crudUnitDriver').innerHTML =
-    `<option value="">Sin asignar</option>` +
-    drivers.map(d => `<option value="${esc(d.driverId)}" ${d.driverId === selectedVal ? 'selected' : ''}>${esc(d.driverId)} · ${esc(d.name)}</option>`).join('');
+  $('crudUnitDriver').innerHTML = `<option value="">Sin asignar</option>` + drivers.map(d => `<option value="${esc(d.driverId)}" ${d.driverId === selectedVal ? 'selected' : ''}>${esc(d.driverId)} · ${esc(d.name)}</option>`).join('');
 }
-
-async function loadFleetKilometers() {
-  try {
-    const r = await fetch(`${API_BASE}/api/fleet/kilometers`, { cache: 'no-store' });
-    const data = await r.json();
-    if (r.ok && data.ok) fleetKmCache = Array.isArray(data.fleet) ? data.fleet : [];
-  } catch {}
-  renderFleetTable();
-}
-
+async function loadFleetKilometers() { try { const r = await fetch(`${API_BASE}/api/fleet/kilometers`, { cache: 'no-store' }); const data = await r.json(); if (r.ok && data.ok) fleetKmCache = Array.isArray(data.fleet) ? data.fleet : []; } catch {} renderFleetTable(); }
 function renderFleetTable() {
-  const list = Object.values(getFleetDb());
-  const drivers = getDriversDb();
-  const tbody = $('fleetTableBody');
-  const kmBox = $('fleetKmSummary');
-  const kmCards = $('fleetKmCards');
-  if (!tbody) return;
-
+  const list = Object.values(getFleetDb()), drivers = getDriversDb(), tbody = $('fleetTableBody'), kmBox = $('fleetKmSummary'), kmCards = $('fleetKmCards'); if (!tbody) return;
   const q = ($('fleetSearchInput')?.value || '').trim().toLowerCase();
-  if (!q) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px">Escribí un ID, patente, modelo o conductor en el buscador para mostrar la unidad.</td></tr>';
-    if (kmBox) kmBox.style.display = 'none';
-    return;
-  }
-
-  const filtered = list.filter(u => {
-    const drvName = drivers[u.assignedDriverId]?.name || '';
-    return `${u.unitId} ${u.plate} ${u.model} ${u.assignedDriverId} ${drvName}`.toLowerCase().includes(q);
-  });
-
-  if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px">No se encontró ninguna unidad para "${esc(q)}".</td></tr>`;
-    if (kmBox) kmBox.style.display = 'none';
-    return;
-  }
-
-  const matchedIds = new Set(filtered.map(u => String(u.unitId || '').toUpperCase()));
-  const matchedKm = fleetKmCache.filter(k => matchedIds.has(String(k.unitId || '').toUpperCase()));
-  if (kmBox && kmCards) {
-    if (matchedKm.length) {
-      kmBox.style.display = 'block';
-      kmCards.innerHTML = matchedKm.map(u => `
-        <div style="border:1px solid var(--line);border-radius:10px;padding:9px;background:rgba(15,23,42,.45)">
-          <div style="font-weight:900;color:var(--text)">${esc(u.unitId)} · ${esc(u.plate || '')}</div>
-          <div style="font-size:18px;font-weight:900;color:var(--accent-bright);margin:3px 0">${Number(u.totalKm || 0).toFixed(2)} km</div>
-          <div>Hoy ${Number(u.todayKm || 0).toFixed(2)} km · Mes ${Number(u.monthKm || 0).toFixed(2)} km · ${Number(u.tripsCount || 0)} viajes</div>
-        </div>`).join('');
-    } else {
-      kmBox.style.display = 'none';
-    }
-  }
-
+  if (!q) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px">Escribí un ID, patente, modelo o conductor en el buscador para mostrar la unidad.</td></tr>'; if (kmBox) kmBox.style.display = 'none'; return; }
+  const filtered = list.filter(u => `${u.unitId} ${u.plate} ${u.model} ${u.assignedDriverId} ${drivers[u.assignedDriverId]?.name || ''}`.toLowerCase().includes(q));
+  if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px">No se encontró ninguna unidad para "${esc(q)}".</td></tr>`; if (kmBox) kmBox.style.display = 'none'; return; }
+  const matchedIds = new Set(filtered.map(u => String(u.unitId || '').toUpperCase())), matchedKm = fleetKmCache.filter(k => matchedIds.has(String(k.unitId || '').toUpperCase()));
+  if (kmBox && kmCards) { if (matchedKm.length) { kmBox.style.display = 'block'; kmCards.innerHTML = matchedKm.map(u => `<div style="border:1px solid var(--line);border-radius:10px;padding:9px;background:rgba(15,23,42,.45)"><div style="font-weight:900;color:var(--text)">${esc(u.unitId)} · ${esc(u.plate || '')}</div><div style="font-size:18px;font-weight:900;color:var(--accent-bright);margin:3px 0">${Number(u.totalKm || 0).toFixed(2)} km</div><div>Hoy ${Number(u.todayKm || 0).toFixed(2)} km · Mes ${Number(u.monthKm || 0).toFixed(2)} km · ${Number(u.tripsCount || 0)} viajes</div></div>`).join(''); } else kmBox.style.display = 'none'; }
   tbody.innerHTML = filtered.map(u => {
-    const sel = selectedFleetRowId === u.unitId;
-    const stClass = u.status === 'OPERATIVO' ? 'ok' : (u.status === 'MANTENIMIENTO' ? 'warn' : 'off');
+    const sel = selectedFleetRowId === u.unitId, stClass = u.status === 'OPERATIVO' ? 'ok' : (u.status === 'MANTENIMIENTO' ? 'warn' : 'off');
     const drvName = u.assignedDriverId ? `${u.assignedDriverId}${drivers[u.assignedDriverId] ? ' · ' + drivers[u.assignedDriverId].name : ''}` : 'Sin asignar';
-    return `
-      <tr class="${sel ? 'selectedRow' : ''}" onclick="selectFleetRow('${esc(u.unitId)}')" style="cursor:pointer">
-        <td><b>${esc(u.unitId)}</b></td>
-        <td><b>${esc(u.plate)}</b></td>
-        <td>${esc(u.model)}</td>
-        <td>${esc(drvName)}</td>
-        <td><span class="badgeState ${stClass}">${esc(u.status)}</span></td>
-        <td onclick="event.stopPropagation()">
-          <div style="display:flex;flex-wrap:wrap;gap:5px">
-            <button type="button" class="btn secondary sm" onclick="openServiceModal('${esc(u.unitId)}')">🔧 Servicio realizado</button>
-            <button type="button" class="btn amber sm" onclick="openFleetMod('${esc(u.unitId)}')">Modificar</button>
-            <button type="button" class="btn red sm" onclick="deleteFleetRow('${esc(u.unitId)}')">Baja</button>
-          </div>
-        </td>
-      </tr>`;
+    return `<tr class="${sel ? 'selectedRow' : ''}" onclick="selectFleetRow('${esc(u.unitId)}')" style="cursor:pointer"><td><b>${esc(u.unitId)}</b></td><td><b>${esc(u.plate)}</b></td><td>${esc(u.model)}</td><td>${esc(drvName)}</td><td><span class="badgeState ${stClass}">${esc(u.status)}</span></td><td onclick="event.stopPropagation()"><div style="display:flex;flex-wrap:wrap;gap:5px"><button type="button" class="btn secondary sm" onclick="openServiceModal('${esc(u.unitId)}')">🔧 Servicio realizado</button><button type="button" class="btn amber sm" onclick="openFleetMod('${esc(u.unitId)}')">Modificar</button><button type="button" class="btn red sm" onclick="deleteFleetRow('${esc(u.unitId)}')">Baja</button></div></td></tr>`;
   }).join('');
 }
-
 $('fleetSearchInput').addEventListener('input', renderFleetTable);
 $('btnFleetClearSearch').onclick = () => { $('fleetSearchInput').value = ''; renderFleetTable(); };
-
 function selectFleetRow(id) { selectedFleetRowId = id; renderFleetTable(); }
-
-function openFleetAlta() {
-  fleetCrudMode = 'ALTA';
-  editingOriginalUnitId = null;
-  $('fleetCrudForm').style.display = 'block'; $('fleetModalShade').style.display = 'block';
-  $('fleetFormTitle').textContent = 'ALTA DE UNIDAD EN FLOTA';
-  $('crudUnitId').disabled = false;
-  $('crudUnitId').value = 'FLOTA-01';
-  $('crudUnitPlate').value = '';
-  $('crudUnitModel').value = 'Renault Mégane III';
-  populateDriverSelectInFleet(selectedDriverRowId || Object.keys(getDriversDb())[0] || '');
-  $('crudUnitStatus').value = 'OPERATIVO';
-  clearTechFields();
-  $('crudUnitPlate').focus();
-}
-
-function openFleetMod(id) {
-  const target = id || selectedFleetRowId;
-  if (!target) { $('fleetCrudMsg').textContent = 'Seleccioná una unidad para modificar.'; return; }
-  const u = getFleetDb()[target];
-  if (!u) return;
-  selectedFleetRowId = target;
-  editingOriginalUnitId = target;
-  fleetCrudMode = 'MOD';
-  $('fleetCrudForm').style.display = 'block'; $('fleetModalShade').style.display = 'block';
-  $('fleetFormTitle').textContent = `MODIFICAR UNIDAD · ${target}`;
-  $('crudUnitId').disabled = false;
-  $('crudUnitId').value = u.unitId;
-  $('crudUnitPlate').value = u.plate;
-  $('crudUnitModel').value = u.model;
-  populateDriverSelectInFleet(u.assignedDriverId || '');
-  techLoadFor(target);
-  $('crudUnitStatus').value = u.status || 'OPERATIVO';
-  renderFleetTable();
-}
-
-async function deleteFleetRow(id) {
-  const target = id || selectedFleetRowId;
-  if (!target) { $('fleetCrudMsg').textContent = 'Seleccioná una unidad para dar de baja.'; return; }
-  const db = getFleetDb();
-  if (!db[target]) return;
-  if (!confirm(`¿Dar de baja la unidad ${target} en D1?`)) return;
-  delete db[target];
-  saveFleetDb(db);
-  if (selectedFleetRowId === target) selectedFleetRowId = null;
-  $('fleetCrudForm').style.display = 'none'; $('fleetModalShade').style.display = 'none';
-  renderFleetTable();
-  try {
-    const r = await fetch(`${API_BASE}/api/fleet/${encodeURIComponent(target)}`, { method: 'DELETE' });
-    $('fleetCrudMsg').textContent = r.ok ? `Unidad ${target} dada de baja en D1.` : `Error D1 (HTTP ${r.status}).`;
-    await syncAllFromD1();
-  } catch (e) { $('fleetCrudMsg').textContent = `Error: ${e.message}`; }
-}
-
+function openFleetAlta() { fleetCrudMode = 'ALTA'; editingOriginalUnitId = null; $('fleetCrudForm').style.display = 'block'; $('fleetModalShade').style.display = 'block'; $('fleetFormTitle').textContent = 'ALTA DE UNIDAD EN FLOTA'; $('crudUnitId').disabled = false; $('crudUnitId').value = 'FLOTA-01'; $('crudUnitPlate').value = ''; $('crudUnitModel').value = 'Renault Mégane III'; populateDriverSelectInFleet(selectedDriverRowId || Object.keys(getDriversDb())[0] || ''); $('crudUnitStatus').value = 'OPERATIVO'; clearTechFields(); $('crudUnitPlate').focus(); }
+function openFleetMod(id) { const target = id || selectedFleetRowId; if (!target) { $('fleetCrudMsg').textContent = 'Seleccioná una unidad para modificar.'; return; } const u = getFleetDb()[target]; if (!u) return; selectedFleetRowId = target; editingOriginalUnitId = target; fleetCrudMode = 'MOD'; $('fleetCrudForm').style.display = 'block'; $('fleetModalShade').style.display = 'block'; $('fleetFormTitle').textContent = `MODIFICAR UNIDAD · ${target}`; $('crudUnitId').disabled = false; $('crudUnitId').value = u.unitId; $('crudUnitPlate').value = u.plate; $('crudUnitModel').value = u.model; populateDriverSelectInFleet(u.assignedDriverId || ''); techLoadFor(target); $('crudUnitStatus').value = u.status || 'OPERATIVO'; renderFleetTable(); }
+async function deleteFleetRow(id) { const target = id || selectedFleetRowId; if (!target) { $('fleetCrudMsg').textContent = 'Seleccioná una unidad para dar de baja.'; return; } const db = getFleetDb(); if (!db[target] || !confirm(`¿Dar de baja la unidad ${target} en D1?`)) return; delete db[target]; saveFleetDb(db); if (selectedFleetRowId === target) selectedFleetRowId = null; $('fleetCrudForm').style.display = 'none'; $('fleetModalShade').style.display = 'none'; renderFleetTable(); try { const r = await fetch(`${API_BASE}/api/fleet/${encodeURIComponent(target)}`, { method: 'DELETE' }); $('fleetCrudMsg').textContent = r.ok ? `Unidad ${target} dada de baja en D1.` : `Error D1 (HTTP ${r.status}).`; await syncAllFromD1(); } catch (e) { $('fleetCrudMsg').textContent = `Error: ${e.message}`; } }
 $('btnSyncFleet').onclick = async () => { await syncAllFromD1(); await loadFleetKilometers(); $('fleetCrudMsg').textContent = 'Flota y kilometraje sincronizados con D1.'; };
-$('btnFleetAlta').onclick = openFleetAlta;
-$('btnFleetMod').onclick = () => { const id = selectedFleetRowId || Object.keys(getFleetDb())[0] || null; openFleetMod(id); };
-$('btnFleetBaja').onclick = () => deleteFleetRow(selectedFleetRowId);
-$('btnCancelFleetForm').onclick = () => { $('fleetCrudForm').style.display = 'none'; $('fleetModalShade').style.display = 'none'; editingOriginalUnitId = null; };
-
+$('btnFleetAlta').onclick = openFleetAlta; $('btnFleetMod').onclick = () => openFleetMod(selectedFleetRowId || Object.keys(getFleetDb())[0] || null); $('btnFleetBaja').onclick = () => deleteFleetRow(selectedFleetRowId); $('btnCancelFleetForm').onclick = () => { $('fleetCrudForm').style.display = 'none'; $('fleetModalShade').style.display = 'none'; editingOriginalUnitId = null; };
 $('fleetCrudForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const unitId = $('crudUnitId').value.trim().toUpperCase();
-  const plate = $('crudUnitPlate').value.trim().toUpperCase();
-  const model = $('crudUnitModel').value.trim();
-  const assignedDriverId = $('crudUnitDriver').value;
-  const status = $('crudUnitStatus').value;
-  const isMod = fleetCrudMode === 'MOD' && editingOriginalUnitId;
-  const origUnit = editingOriginalUnitId;
+  e.preventDefault(); const unitId = $('crudUnitId').value.trim().toUpperCase(), plate = $('crudUnitPlate').value.trim().toUpperCase(), model = $('crudUnitModel').value.trim(), assignedDriverId = $('crudUnitDriver').value, status = $('crudUnitStatus').value;
+  const isMod = fleetCrudMode === 'MOD' && editingOriginalUnitId, origUnit = editingOriginalUnitId;
   try {
-    const url = isMod ? `${API_BASE}/api/fleet/${encodeURIComponent(origUnit)}` : `${API_BASE}/api/fleet`;
-    const r = await fetch(url, {
-      method: isMod ? 'PUT' : 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ unitId, plate, model, assignedDriverId, status })
-    });
-    const resData = await r.json();
-    if (!r.ok) throw new Error(resData.error || `HTTP ${r.status}`);
-    selectedFleetRowId = unitId;
-    await saveTechFor(unitId);
-    editingOriginalUnitId = null;
-    $('fleetCrudForm').style.display = 'none'; $('fleetModalShade').style.display = 'none';
-    await syncAllFromD1();
-    $('fleetCrudMsg').textContent = `Unidad guardada en D1: ${unitId} (${plate} · ${model}).`;
+    const r = await fetch(isMod ? `${API_BASE}/api/fleet/${encodeURIComponent(origUnit)}` : `${API_BASE}/api/fleet`, { method: isMod ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unitId, plate, model, assignedDriverId, status }) });
+    const resData = await r.json(); if (!r.ok) throw new Error(resData.error || `HTTP ${r.status}`);
+    selectedFleetRowId = unitId; await saveTechFor(unitId); editingOriginalUnitId = null; $('fleetCrudForm').style.display = 'none'; $('fleetModalShade').style.display = 'none'; await syncAllFromD1(); $('fleetCrudMsg').textContent = `Unidad guardada en D1: ${unitId} (${plate} · ${model}).`;
   } catch (err) { $('fleetCrudMsg').textContent = `Error al guardar: ${err.message}`; }
 };
 
-/* ===== SERVICIOS REALIZADOS ===== */
 let activeServiceUnitId = '';
-function getFleetServicesDb() {
-  try { const p = JSON.parse(localStorage.getItem(FLEET_SERVICES_KEY) || '{}'); return (p && typeof p === 'object') ? p : {}; } catch { return {}; }
-}
+function getFleetServicesDb() { try { const p = JSON.parse(localStorage.getItem(FLEET_SERVICES_KEY) || '{}'); return (p && typeof p === 'object') ? p : {}; } catch { return {}; } }
 function saveFleetServicesDb(db) { localStorage.setItem(FLEET_SERVICES_KEY, JSON.stringify(db)); }
-
-function openServiceModal(unitId) {
-  activeServiceUnitId = String(unitId || '').toUpperCase();
-  const u = getFleetDb()[activeServiceUnitId];
-  $('serviceUnitLabel').textContent = u ? `${u.unitId} · ${u.plate} · ${u.model}` : activeServiceUnitId;
-  $('srvDate').value = new Date().toISOString().slice(0, 10);
-  $('srvKm').value = ''; $('srvCost').value = ''; $('srvNextKm').value = ''; $('srvNotes').value = '';
-  renderServiceList();
-  $('serviceModal').style.display = 'block';
-}
+function openServiceModal(unitId) { activeServiceUnitId = String(unitId || '').toUpperCase(); const u = getFleetDb()[activeServiceUnitId]; $('serviceUnitLabel').textContent = u ? `${u.unitId} · ${u.plate} · ${u.model}` : activeServiceUnitId; $('srvDate').value = new Date().toISOString().slice(0, 10); $('srvKm').value = ''; $('srvCost').value = ''; $('srvNextKm').value = ''; $('srvNotes').value = ''; renderServiceList(); $('serviceModal').style.display = 'block'; }
 $('serviceCloseBtn').onclick = () => { $('serviceModal').style.display = 'none'; };
 $('serviceModal').addEventListener('click', e => { if (e.target.id === 'serviceModal') $('serviceModal').style.display = 'none'; });
-
 function renderServiceList() {
-  const all = getFleetServicesDb();
-  const list = Array.isArray(all[activeServiceUnitId]) ? all[activeServiceUnitId] : [];
-  const totalCost = list.reduce((a, s) => a + Number(s.cost || 0), 0);
+  const all = getFleetServicesDb(), list = Array.isArray(all[activeServiceUnitId]) ? all[activeServiceUnitId] : [], totalCost = list.reduce((a, s) => a + Number(s.cost || 0), 0);
   $('serviceSummary').textContent = `${list.length} servicio(s) registrado(s) · Total invertido: ${fuelMoney(totalCost)}`;
-  $('serviceList').innerHTML = list.length ? list.map((s, idx) => `
-    <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div>
-        <b style="color:var(--accent-bright)">${esc(s.type)}</b>
-        <div style="font-size:11px;color:var(--muted);margin-top:2px">📅 ${esc(s.date)} ${s.km ? `· 🛣️ ${Number(s.km).toLocaleString('es-AR')} km` : ''} ${s.nextKm ? `· Próx: ${Number(s.nextKm).toLocaleString('es-AR')} km` : ''}</div>
-        ${s.notes ? `<div style="font-size:11px;margin-top:3px">${esc(s.notes)}</div>` : ''}
-      </div>
-      <div style="text-align:right;white-space:nowrap">
-        <div style="font-weight:900;color:var(--green)">${esc(fuelMoney(s.cost))}</div>
-        <button type="button" class="btn red sm" style="margin-top:4px" onclick="deleteServiceItem(${idx})">Borrar</button>
-      </div>
-    </div>`).join('') : '<div style="color:var(--muted);font-size:12px;padding:10px 0">Todavía no cargaste servicios para esta unidad.</div>';
+  $('serviceList').innerHTML = list.length ? list.map((s, idx) => `<div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b style="color:var(--accent-bright)">${esc(s.type)}</b><div style="font-size:11px;color:var(--muted);margin-top:2px">📅 ${esc(s.date)} ${s.km ? `· 🛣️ ${Number(s.km).toLocaleString('es-AR')} km` : ''} ${s.nextKm ? `· Próx: ${Number(s.nextKm).toLocaleString('es-AR')} km` : ''}</div>${s.notes ? `<div style="font-size:11px;margin-top:3px">${esc(s.notes)}</div>` : ''}</div><div style="text-align:right;white-space:nowrap"><div style="font-weight:900;color:var(--green)">${esc(fuelMoney(s.cost))}</div><button type="button" class="btn red sm" style="margin-top:4px" onclick="deleteServiceItem(${idx})">Borrar</button></div></div>`).join('') : '<div style="color:var(--muted);font-size:12px;padding:10px 0">Todavía no cargaste servicios para esta unidad.</div>';
 }
-
-function deleteServiceItem(idx) {
-  if (!confirm('¿Eliminar este servicio del historial?')) return;
-  const all = getFleetServicesDb();
-  const list = Array.isArray(all[activeServiceUnitId]) ? all[activeServiceUnitId] : [];
-  list.splice(idx, 1); all[activeServiceUnitId] = list; saveFleetServicesDb(all); renderServiceList();
-}
-
-$('serviceForm').onsubmit = e => {
-  e.preventDefault();
-  const all = getFleetServicesDb();
-  const list = Array.isArray(all[activeServiceUnitId]) ? all[activeServiceUnitId] : [];
-  list.unshift({
-    type: $('srvType').value, date: $('srvDate').value,
-    km: $('srvKm').value ? Number($('srvKm').value) : null,
-    cost: Number($('srvCost').value || 0),
-    nextKm: $('srvNextKm').value ? Number($('srvNextKm').value) : null,
-    notes: $('srvNotes').value.trim()
-  });
-  all[activeServiceUnitId] = list; saveFleetServicesDb(all);
-  $('srvKm').value = ''; $('srvCost').value = ''; $('srvNextKm').value = ''; $('srvNotes').value = '';
-  renderServiceList();
-};
+function deleteServiceItem(idx) { if (!confirm('¿Eliminar este servicio del historial?')) return; const all = getFleetServicesDb(), list = Array.isArray(all[activeServiceUnitId]) ? all[activeServiceUnitId] : []; list.splice(idx, 1); all[activeServiceUnitId] = list; saveFleetServicesDb(all); renderServiceList(); }
+$('serviceForm').onsubmit = e => { e.preventDefault(); const all = getFleetServicesDb(), list = Array.isArray(all[activeServiceUnitId]) ? all[activeServiceUnitId] : []; list.unshift({ type: $('srvType').value, date: $('srvDate').value, km: $('srvKm').value ? Number($('srvKm').value) : null, cost: Number($('srvCost').value || 0), nextKm: $('srvNextKm').value ? Number($('srvNextKm').value) : null, notes: $('srvNotes').value.trim() }); all[activeServiceUnitId] = list; saveFleetServicesDb(all); $('srvKm').value = ''; $('srvCost').value = ''; $('srvNextKm').value = ''; $('srvNotes').value = ''; renderServiceList(); };
 
 $('btnEndTripSession').onclick = async () => {
-  const s = window.TerritoriaTripSession;
-  const unitKey = String(s?.unitId || 'FLOTA-01').toUpperCase();
-  const vehLbl = s ? resolveVehicleLabel(s) : resolveVehicleLabel({ vehicleId: unitKey });
-  const drvLbl = s ? resolveDriverLabel(s.driverId) : resolveDriverLabel(currentDriverId);
-  const endedAtTime = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  setEndedLiveMeta(unitKey, { driverId: s?.driverId || currentDriverId || '', endedAtTime });
-  clearLiveMapObjects();
-  window.TerritoriaTripSession = null;
-  $('activeSessionBanner').style.display = 'none';
-  if (s?.tripId || s?.unitId) {
-    try {
-      await fetch(`${API_BASE}/api/trips/live/stop`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tripId: s.tripId || '', unitId: unitKey, driverId: s.driverId || '', status: 'FINALIZADO', endedAt: new Date().toISOString() })
-      });
-    } catch {}
-  }
+  const s = window.TerritoriaTripSession, unitKey = String(s?.unitId || 'FLOTA-01').toUpperCase(), vehLbl = s ? resolveVehicleLabel(s) : resolveVehicleLabel({ vehicleId: unitKey }), drvLbl = s ? resolveDriverLabel(s.driverId) : resolveDriverLabel(currentDriverId);
+  setEndedLiveMeta(unitKey, { driverId: s?.driverId || currentDriverId || '', endedAtTime: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) });
+  clearLiveMapObjects(); window.TerritoriaTripSession = null; $('activeSessionBanner').style.display = 'none';
+  if (s?.tripId || s?.unitId) { try { await fetch(`${API_BASE}/api/trips/live/stop`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tripId: s.tripId || '', unitId: unitKey, driverId: s.driverId || '', status: 'FINALIZADO', endedAt: new Date().toISOString() }) }); } catch {} }
   $('status').textContent = `Viaje finalizado · ${vehLbl} · ${drvLbl}.`;
 };
-$('btnGoLiveMap').onclick = () => {
-  clearEndedLiveMeta(window.TerritoriaTripSession?.unitId || 'FLOTA-01');
-  showMapView('SEGUIMIENTO');
-};
+$('btnGoLiveMap').onclick = () => { clearEndedLiveMeta(window.TerritoriaTripSession?.unitId || 'FLOTA-01'); showMapView('SEGUIMIENTO'); };
 
 /* ================= MAPA, VIAJES Y PLAYBACK ================= */
 function ensureMap() {
@@ -2150,261 +1655,99 @@ function ensureMap() {
   streetTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' });
   satTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: '© Esri' });
   map = L.map('map', { center: [-32.9255, -68.8442], zoom: 12, layers: [streetTiles] });
-  eventLayer = L.layerGroup().addTo(map);
-  startEnd = L.layerGroup().addTo(map);
+  eventLayer = L.layerGroup().addTo(map); startEnd = L.layerGroup().addTo(map);
 }
-
-$('toggleLayer').onclick = () => {
-  ensureMap(); isSat = !isSat;
-  if (isSat) { map.removeLayer(streetTiles); satTiles.addTo(map); $('toggleLayer').textContent = 'MAPA CALLES'; }
-  else { map.removeLayer(satTiles); streetTiles.addTo(map); $('toggleLayer').textContent = 'MAPA SATÉLITE'; }
-};
-
+$('toggleLayer').onclick = () => { ensureMap(); isSat = !isSat; if (isSat) { map.removeLayer(streetTiles); satTiles.addTo(map); $('toggleLayer').textContent = 'MAPA CALLES'; } else { map.removeLayer(satTiles); streetTiles.addTo(map); $('toggleLayer').textContent = 'MAPA SATÉLITE'; } };
 function eventColor(t) { return /FRENADA|ESCOLAR|EXCESO/i.test(t) ? '#ef4444' : /ACELER/i.test(t) ? '#f59e0b' : /GIRO/i.test(t) ? '#8b5cf6' : '#0284c7'; }
-
 async function getExactAddress(lat, lon) {
-  const latitude = Number(lat), longitude = Number(lon);
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return 'Coordenadas no disponibles';
-  const key = `${latitude.toFixed(6)},${longitude.toFixed(6)}`;
-  if (addressCache.has(key)) return addressCache.get(key);
+  const latitude = Number(lat), longitude = Number(lon); if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return 'Coordenadas no disponibles';
+  const key = `${latitude.toFixed(6)},${longitude.toFixed(6)}`; if (addressCache.has(key)) return addressCache.get(key);
   try {
-    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(latitude)}&lon=${encodeURIComponent(longitude)}&addressdetails=1`;
-    const res = await fetch(url, { headers: { 'Accept-Language': 'es' } });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const a = data.address || {};
-    const road = a.road || a.pedestrian || a.path || a.cycleway || '';
-    const houseNumber = a.house_number ? ` ${a.house_number}` : '';
-    const suburb = a.suburb || a.neighbourhood || a.city_district || '';
-    const city = a.city || a.town || a.village || a.municipality || '';
-    const state = a.state || '';
-    const formatted = [road ? `${road}${houseNumber}` : '', suburb, city, state].filter(Boolean).join(', ') || (data.display_name || key);
-    addressCache.set(key, formatted);
-    return formatted;
+    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(latitude)}&lon=${encodeURIComponent(longitude)}&addressdetails=1`, { headers: { 'Accept-Language': 'es' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`); const data = await res.json(), a = data.address || {};
+    const road = a.road || a.pedestrian || a.path || a.cycleway || '', houseNumber = a.house_number ? ` ${a.house_number}` : '', formatted = [road ? `${road}${houseNumber}` : '', a.suburb || a.neighbourhood || a.city_district || '', a.city || a.town || a.village || a.municipality || '', a.state || ''].filter(Boolean).join(', ') || (data.display_name || key);
+    addressCache.set(key, formatted); return formatted;
   } catch { return `Lat ${latitude.toFixed(5)}, Lon ${longitude.toFixed(5)}`; }
 }
-
 async function deleteTrip(i) {
-  const t = trips[i];
-  if (!t) return;
-  const label = t.tripLabel || t.tripId || `VIAJE ${String(i + 1).padStart(2, '0')}`;
+  const t = trips[i]; if (!t) return; const label = t.tripLabel || t.tripId || `VIAJE ${String(i + 1).padStart(2, '0')}`;
   if (!confirm(`¿Eliminar ${label}? Esta acción borra el viaje del historial.`)) return;
-  const tripId = t.tripId || t.id || '';
-  if (tripId) {
-    try { await fetch(`${API_BASE}/api/trips/${encodeURIComponent(tripId)}`, { method: 'DELETE' }); } catch {}
-  }
-  trips.splice(i, 1);
-  if (selectedTripIndex >= trips.length) selectedTripIndex = Math.max(0, trips.length - 1);
-  renderDriverTripsSection();
-  saveDriverSessionCache();
-  $('status').textContent = `${label} eliminado · ${trips.length} viaje(s) restante(s) para ${currentDriverId}.`;
+  const tripId = t.tripId || t.id || ''; if (tripId) { try { await fetch(`${API_BASE}/api/trips/${encodeURIComponent(tripId)}`, { method: 'DELETE' }); } catch {} }
+  trips.splice(i, 1); if (selectedTripIndex >= trips.length) selectedTripIndex = Math.max(0, trips.length - 1);
+  renderDriverTripsSection(); saveDriverSessionCache(); $('status').textContent = `${label} eliminado · ${trips.length} viaje(s) restante(s) para ${currentDriverId}.`;
 }
-
 function trackerTripDate(value) {
-  if (!value) return {date:'Fecha sin registrar',time:'Hora sin registrar'};
-  const dt = new Date(value);
-  if (Number.isNaN(dt.getTime())) return {date:String(value),time:'Hora sin registrar'};
-  return {
-    date:new Intl.DateTimeFormat('es-AR',{timeZone:'America/Argentina/Mendoza',day:'2-digit',month:'long',year:'numeric'}).format(dt),
-    time:new Intl.DateTimeFormat('es-AR',{timeZone:'America/Argentina/Mendoza',hour:'2-digit',minute:'2-digit',hour12:false}).format(dt)+' hs'
-  };
+  if (!value) return { date: 'Fecha sin registrar', time: 'Hora sin registrar' }; const dt = new Date(value); if (Number.isNaN(dt.getTime())) return { date: String(value), time: 'Hora sin registrar' };
+  return { date: new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Mendoza', day: '2-digit', month: 'long', year: 'numeric' }).format(dt), time: new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Mendoza', hour: '2-digit', minute: '2-digit', hour12: false }).format(dt) + ' hs' };
 }
 let trkCalendarMonth = '', trkCalendarSelectedDay = '';
-function trkTripDay(t) {
-  const d=new Date(t?.startedAt||'');
-  if(!Number.isFinite(d.getTime())) return '';
-  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Argentina/Mendoza',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
-  const get=x=>parts.find(p=>p.type===x)?.value||'';
-  return `${get('year')}-${get('month')}-${get('day')}`;
-}
-function trkCalendarChange(delta) {
-  const [y,m]=(trkCalendarMonth||new Date().toISOString().slice(0,7)).split('-').map(Number);
-  trkCalendarMonth=new Date(Date.UTC(y,m-1+delta,1)).toISOString().slice(0,7);
-  trkCalendarSelectedDay=''; renderDriverTripsSection();
-}
-function trkCalendarPick(day) { trkCalendarSelectedDay=trkCalendarSelectedDay===day?'':day; renderDriverTripsSection(); }
-function trkCalendarAll() { trkCalendarSelectedDay=''; renderDriverTripsSection(); }
+function trkTripDay(t) { const d = new Date(t?.startedAt || ''); if (!Number.isFinite(d.getTime())) return ''; const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Argentina/Mendoza', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(d), get = x => parts.find(p => p.type === x)?.value || ''; return `${get('year')}-${get('month')}-${get('day')}`; }
+function trkCalendarChange(delta) { const [y, m] = (trkCalendarMonth || new Date().toISOString().slice(0, 7)).split('-').map(Number); trkCalendarMonth = new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 7); trkCalendarSelectedDay = ''; renderDriverTripsSection(); }
+function trkCalendarPick(day) { trkCalendarSelectedDay = trkCalendarSelectedDay === day ? '' : day; renderDriverTripsSection(); }
+function trkCalendarAll() { trkCalendarSelectedDay = ''; renderDriverTripsSection(); }
 function trkRenderCalendar() {
-  const root=$('tripCalendar');if(!root)return;
-  const days=trips.map(trkTripDay).filter(Boolean);
-  if(!trkCalendarMonth) trkCalendarMonth=(days.slice().sort().at(-1)||new Date().toISOString().slice(0,7)).slice(0,7);
-  const [y,m]=trkCalendarMonth.split('-').map(Number);
-  const first=new Date(Date.UTC(y,m-1,1)), count=new Date(Date.UTC(y,m,0)).getUTCDate(), offset=(first.getUTCDay()+6)%7;
-  const counts={};days.forEach(d=>{counts[d]=(counts[d]||0)+1});
-  const title=new Intl.DateTimeFormat('es-AR',{timeZone:'UTC',month:'long',year:'numeric'}).format(first);
-  const cells=Array.from({length:offset},()=>'<span></span>');
-  for(let n=1;n<=count;n++){
-    const day=trkCalendarMonth+'-'+String(n).padStart(2,'0'),c=counts[day]||0;
-    cells.push(`<button type="button" class="trkCalDay ${c?'hasTrips':''} ${trkCalendarSelectedDay===day?'selected':''}" onclick="trkCalendarPick('${day}')">${n}${c?`<small>${c} viaje${c===1?'':'s'}</small>`:''}</button>`);
-  }
-  root.innerHTML=`<div class="trkCalTop"><strong>📅 ${title}</strong><div style="display:flex;gap:6px"><button type="button" onclick="trkCalendarChange(-1)">◀</button><button type="button" onclick="trkCalendarChange(1)">▶</button><button type="button" onclick="trkCalendarAll()">Ver todos</button></div></div><div class="trkCalGrid">${['L','M','X','J','V','S','D'].map(x=>`<span class="trkCalWeek">${x}</span>`).join('')}${cells.join('')}</div><p class="trkCalInfo">${trkCalendarSelectedDay?'Filtrando: '+trkCalendarSelectedDay+' · ':''}${days.length} viajes con fecha registrada. Tocá un día para filtrar.</p>`;
+  const root = $('tripCalendar'); if (!root) return; const days = trips.map(trkTripDay).filter(Boolean);
+  if (!trkCalendarMonth) trkCalendarMonth = (days.slice().sort().at(-1) || new Date().toISOString().slice(0, 7)).slice(0, 7);
+  const [y, m] = trkCalendarMonth.split('-').map(Number), first = new Date(Date.UTC(y, m - 1, 1)), count = new Date(Date.UTC(y, m, 0)).getUTCDate(), offset = (first.getUTCDay() + 6) % 7, counts = {};
+  days.forEach(d => { counts[d] = (counts[d] || 0) + 1; }); const title = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(first), cells = Array.from({ length: offset }, () => '<span></span>');
+  for (let d = 1; d <= count; d++) { const day = trkCalendarMonth + '-' + String(d).padStart(2, '0'), c = counts[day] || 0; cells.push(`<button type="button" class="trkCalDay ${c ? 'hasTrips' : ''} ${trkCalendarSelectedDay === day ? 'selected' : ''}" onclick="trkCalendarPick('${day}')">${d}${c ? `<small>${c} viaje${c === 1 ? '' : 's'}</small>` : ''}</button>`); }
+  root.innerHTML = `<div class="trkCalTop"><strong>📅 ${title}</strong><div style="display:flex;gap:6px"><button type="button" onclick="trkCalendarChange(-1)">◀</button><button type="button" onclick="trkCalendarChange(1)">▶</button><button type="button" onclick="trkCalendarAll()">Ver todos</button></div></div><div class="trkCalGrid">${['L','M','X','J','V','S','D'].map(x => `<span class="trkCalWeek">${x}</span>`).join('')}${cells.join('')}</div><p class="trkCalInfo">${trkCalendarSelectedDay ? 'Filtrando: ' + trkCalendarSelectedDay + ' · ' : ''}${days.length} viajes con fecha registrada. Tocá un día para filtrar.</p>`;
 }
 function renderDriverTripsSection() {
   if (!trips.length && !currentDriverId) { $('driverContent').style.display = 'none'; return; }
   $('driverContent').style.display = 'grid';
   const dRec = getDriversDb()[currentDriverId.toUpperCase()], uRec = getAssignedUnitForDriver(currentDriverId.toUpperCase());
-  const totalKm = trips.reduce((a, t) => a + n(t.distanceKm), 0);
-  const avgScore = trips.length ? Math.round(trips.reduce((a, t) => a + scoreTrip(t), 0) / trips.length) : 0;
-  const totalEvents = trips.reduce((a, t) => a + (t.events || []).length, 0);
-  const totalBrakings = trips.reduce((a, t) => a + n(t.brakings), 0);
-  const totalAccelerations = trips.reduce((a, t) => a + n(t.accelerations), 0);
-  const totalTurns = trips.reduce((a, t) => a + n(t.turns), 0);
-  const totalSchool = trips.reduce((a, t) => a + n(t.schoolSpeeding), 0);
-
-  $('profileCard').innerHTML = `
-    <span class="tagPill">FICHA DE CONDUCTOR</span>
-    <h2 style="margin:8px 0 2px;font-size:16px">${esc(dRec ? dRec.name : currentDriverId)}</h2>
-    <div style="color:var(--muted);font-size:11px">ID: <b>${esc(currentDriverId)}</b>${uRec ? ` · <b>${esc(uRec.unitId)} · ${esc(uRec.plate)} (${esc(uRec.model)})</b>` : ''}</div>
-    <div class="scoreBig ${scoreClass(avgScore)}">${avgScore}<span style="font-size:14px;color:var(--muted)">/100 · ${scoreLevel(avgScore)}</span></div>
-    <div style="margin-top:10px;font-size:11px;font-weight:800;color:var(--accent-bright)">PERFORMANCE DE MANEJO</div>
-    <div class="kpiGrid">
-      <div class="kpi"><span>Viajes</span><b>${trips.length}</b></div>
-      <div class="kpi"><span>Distancia total</span><b>${totalKm.toFixed(1)} km</b></div>
-      <div class="kpi"><span>🛑 Frenadas bruscas</span><b>${totalBrakings}</b></div>
-      <div class="kpi"><span>⚡ Acelerac. bruscas</span><b>${totalAccelerations}</b></div>
-      <div class="kpi"><span>↩️ Giros bruscos</span><b>${totalTurns}</b></div>
-      <div class="kpi"><span>🏫 Excesos escuela</span><b>${totalSchool}</b></div>
-      <div class="kpi" style="grid-column:1/-1"><span>Eventos registrados</span><b>${totalEvents}</b></div>
-    </div>`;
-
-  $('tripsCountBadge').textContent = `${trips.length} ${trips.length === 1 ? 'VIAJE' : 'VIAJES'}`;
-  trkRenderCalendar();
+  const totalKm = trips.reduce((a, t) => a + n(t.distanceKm), 0), avgScore = trips.length ? Math.round(trips.reduce((a, t) => a + scoreTrip(t), 0) / trips.length) : 0;
+  $('profileCard').innerHTML = `<span class="tagPill">FICHA DE CONDUCTOR</span><h2 style="margin:8px 0 2px;font-size:16px">${esc(dRec ? dRec.name : currentDriverId)}</h2><div style="color:var(--muted);font-size:11px">ID: <b>${esc(currentDriverId)}</b>${uRec ? ` · <b>${esc(uRec.unitId)} · ${esc(uRec.plate)} (${esc(uRec.model)})</b>` : ''}</div><div class="scoreBig ${scoreClass(avgScore)}">${avgScore}<span style="font-size:14px;color:var(--muted)">/100 · ${scoreLevel(avgScore)}</span></div><div style="margin-top:10px;font-size:11px;font-weight:800;color:var(--accent-bright)">PERFORMANCE DE MANEJO</div><div class="kpiGrid"><div class="kpi"><span>Viajes</span><b>${trips.length}</b></div><div class="kpi"><span>Distancia total</span><b>${totalKm.toFixed(1)} km</b></div><div class="kpi"><span>🛑 Frenadas bruscas</span><b>${trips.reduce((a, t) => a + n(t.brakings), 0)}</b></div><div class="kpi"><span>⚡ Acelerac. bruscas</span><b>${trips.reduce((a, t) => a + n(t.accelerations), 0)}</b></div><div class="kpi"><span>↩️ Giros bruscos</span><b>${trips.reduce((a, t) => a + n(t.turns), 0)}</b></div><div class="kpi"><span>🏫 Excesos escuela</span><b>${trips.reduce((a, t) => a + n(t.schoolSpeeding), 0)}</b></div><div class="kpi" style="grid-column:1/-1"><span>Eventos registrados</span><b>${trips.reduce((a, t) => a + (t.events || []).length, 0)}</b></div></div>`;
+  $('tripsCountBadge').textContent = `${trips.length} ${trips.length === 1 ? 'VIAJE' : 'VIAJES'}`; trkRenderCalendar();
   if (!trips.length) { $('tripsList').innerHTML = '<div style="color:var(--muted);padding:10px 0;font-size:12px">Este conductor aún no tiene viajes cerrados en D1.</div>'; $('selectedTripDetail').innerHTML = ''; return; }
-
-  $('tripsList').innerHTML = trips.map((t, i) => ({t,i})).filter(({t}) => !trkCalendarSelectedDay || trkTripDay(t)===trkCalendarSelectedDay).map(({t,i}) => {
-    const sc = scoreTrip(t), evCount = (t.events || []).length, vehLabel = resolveVehicleLabel(t), tripWhen = trackerTripDate(t.startedAt);
-    return `
-      <div class="tripItem">
-        <div>
-          <h4>${esc(t.tripLabel || t.tripId || `VIAJE ${String(i + 1).padStart(2, '0')}`)} · <span style="color:var(--accent-bright)">${esc(vehLabel)}</span></h4>
-          <div class="tripDateLine"><span class="tripDateBadge">📅 ${esc(tripWhen.date)} <small>🕒 ${esc(tripWhen.time)}</small></span></div>
-          <div class="tripMeta">
-            <div class="tripMetaRow">👤 <b>Conductor:</b> ${esc(resolveDriverLabel(t.driverId))}</div>
-            <div class="tripMetaRow">🚙 <b>Unidad:</b> ${esc(vehLabel)}</div>
-            <div class="tripMetaRow">📍 <b>Origen:</b> ${esc(t.origin || 'Origen GPS')} &nbsp; → &nbsp; 🏁 <b>Destino:</b> ${esc(t.destination || 'Sin destino')}</div>
-          </div>
-          <div class="tripStatsInline">
-            <span>📏 ${n(t.distanceKm).toFixed(1)} km</span>
-            <span>⏱️ ${fmtMin(t.durationSec)}</span>
-            <span>⚡ Media ${n(t.avgSpeedKmh).toFixed(0)} km/h</span>
-            <span>🏁 Máx ${n(t.maxSpeedKmh).toFixed(0)} km/h</span>
-            <span>⭐ Score <b>${sc}/100</b></span>
-            <span>⚠️ ${evCount} eventos</span>
-          </div>
-        </div>
-        <div class="tripActions">
-          <button class="btn secondary" onclick="inspectTrip(${i})">Ver detalle</button>
-          <button class="btn" onclick="openTripOnMap(${i})">Ver en mapa</button>
-          <button class="btn red" onclick="deleteTrip(${i})">Eliminar</button>
-        </div>
-      </div>`;
+  $('tripsList').innerHTML = trips.map((t, i) => ({ t, i })).filter(({ t }) => !trkCalendarSelectedDay || trkTripDay(t) === trkCalendarSelectedDay).map(({ t, i }) => {
+    const vehLabel = resolveVehicleLabel(t), tripWhen = trackerTripDate(t.startedAt);
+    return `<div class="tripItem"><div><h4>${esc(t.tripLabel || t.tripId || `VIAJE ${String(i + 1).padStart(2, '0')}`)} · <span style="color:var(--accent-bright)">${esc(vehLabel)}</span></h4><div class="tripDateLine"><span class="tripDateBadge">📅 ${esc(tripWhen.date)} <small>🕒 ${esc(tripWhen.time)}</small></span></div><div class="tripMeta"><div class="tripMetaRow">👤 <b>Conductor:</b> ${esc(resolveDriverLabel(t.driverId))}</div><div class="tripMetaRow">🚙 <b>Unidad:</b> ${esc(vehLabel)}</div><div class="tripMetaRow">📍 <b>Origen:</b> ${esc(t.origin || 'Origen GPS')} &nbsp; → &nbsp; 🏁 <b>Destino:</b> ${esc(t.destination || 'Sin destino')}</div></div><div class="tripStatsInline"><span>📏 ${n(t.distanceKm).toFixed(1)} km</span><span>⏱️ ${fmtMin(t.durationSec)}</span><span>⚡ Media ${n(t.avgSpeedKmh).toFixed(0)} km/h</span><span>🏁 Máx ${n(t.maxSpeedKmh).toFixed(0)} km/h</span><span>⭐ Score <b>${scoreTrip(t)}/100</b></span><span>⚠️ ${(t.events || []).length} eventos</span></div></div><div class="tripActions"><button class="btn secondary" onclick="inspectTrip(${i})">Ver detalle</button><button class="btn" onclick="openTripOnMap(${i})">Ver en mapa</button><button class="btn red" onclick="deleteTrip(${i})">Eliminar</button></div></div>`;
   }).join('');
-
-  if (trkCalendarSelectedDay) {
-    const firstIndex = trips.findIndex(t => trkTripDay(t) === trkCalendarSelectedDay);
-    if (firstIndex >= 0) inspectTrip(firstIndex); else $('selectedTripDetail').innerHTML = '';
-  } else inspectTrip(selectedTripIndex);
+  if (trkCalendarSelectedDay) { const firstIndex = trips.findIndex(t => trkTripDay(t) === trkCalendarSelectedDay); if (firstIndex >= 0) inspectTrip(firstIndex); else $('selectedTripDetail').innerHTML = ''; } else inspectTrip(selectedTripIndex);
 }
-
 function inspectTrip(i) {
-  selectedTripIndex = Math.max(0, Math.min(i, trips.length - 1));
-  saveDriverSessionCache();
-  const t = trips[selectedTripIndex];
-  if (!t) return;
-  const evs = t.events || [];
-  $('selectedTripDetail').innerHTML = `
-    <div class="detailBox">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-        <div>
-          <span class="tagPill">DETALLE DEL VIAJE</span>
-          <h4 style="margin:5px 0 2px;font-size:13.5px">${esc(t.tripLabel || t.tripId || 'Viaje')} · ${esc(resolveVehicleLabel(t))}</h4>
-          <div style="color:var(--muted);font-size:11px">👤 ${esc(resolveDriverLabel(t.driverId))} · ${esc(t.origin || 'Inicio')} → ${esc(t.destination || 'Fin')}</div>
-        </div>
-        <button class="btn" onclick="openTripOnMap(${selectedTripIndex})">Abrir recorrido en mapa →</button>
-      </div>
-      ${evs.length ? `
-        <div style="margin-top:10px;font-size:11px;font-weight:800;color:var(--accent-bright)">EVENTOS REGISTRADOS (${evs.length}) · TOCÁ UNO PARA UBICARLO</div>
-        ${evs.map((e, evIdx) => `
-          <div class="eventRow" onclick="focusEventOnMap(${selectedTripIndex}, ${evIdx})">
-            <div><span class="eventTag" style="background:${eventColor(e.type)}">${esc(e.type)}</span><div style="color:var(--muted);margin-top:3px">${esc(e.detail || 'Registro en ruta')}</div></div>
-            <div style="text-align:right"><b>${n(e.speedKmh).toFixed(0)} km/h</b><div style="color:var(--muted);font-size:10px">${esc(e.time || '')} · 📍 Ver</div></div>
-          </div>`).join('')}
-      ` : `<div style="color:var(--muted);font-size:11px;margin-top:10px">Sin eventos registrados en este viaje.</div>`}
-    </div>`;
+  selectedTripIndex = Math.max(0, Math.min(i, trips.length - 1)); saveDriverSessionCache(); const t = trips[selectedTripIndex]; if (!t) return; const evs = t.events || [];
+  $('selectedTripDetail').innerHTML = `<div class="detailBox"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div><span class="tagPill">DETALLE DEL VIAJE</span><h4 style="margin:5px 0 2px;font-size:13.5px">${esc(t.tripLabel || t.tripId || 'Viaje')} · ${esc(resolveVehicleLabel(t))}</h4><div style="color:var(--muted);font-size:11px">👤 ${esc(resolveDriverLabel(t.driverId))} · ${esc(t.origin || 'Inicio')} → ${esc(t.destination || 'Fin')}</div></div><button class="btn" onclick="openTripOnMap(${selectedTripIndex})">Abrir recorrido en mapa →</button></div>${evs.length ? `<div style="margin-top:10px;font-size:11px;font-weight:800;color:var(--accent-bright)">EVENTOS REGISTRADOS (${evs.length}) · TOCÁ UNO PARA UBICARLO</div>${evs.map((e, evIdx) => `<div class="eventRow" onclick="focusEventOnMap(${selectedTripIndex}, ${evIdx})"><div><span class="eventTag" style="background:${eventColor(e.type)}">${esc(e.type)}</span><div style="color:var(--muted);margin-top:3px">${esc(e.detail || 'Registro en ruta')}</div></div><div style="text-align:right"><b>${n(e.speedKmh).toFixed(0)} km/h</b><div style="color:var(--muted);font-size:10px">${esc(e.time || '')} · 📍 Ver</div></div></div>`).join('')}` : `<div style="color:var(--muted);font-size:11px;margin-top:10px">Sin eventos registrados en este viaje.</div>`}</div>`;
 }
-
 function focusEventOnMap(tripIdx, eventIdx) {
-  const t = trips[tripIdx], ev = t && t.events ? t.events[eventIdx] : null;
-  if (!ev || !n(ev.lat) || !n(ev.lon)) { openTripOnMap(tripIdx); return; }
-  selectedTripIndex = tripIdx; pendingFocusEvent = ev;
-  showMapView(`EVENTO · ${ev.type}`); drawTripOnMap(tripIdx, false);
+  const t = trips[tripIdx], ev = t && t.events ? t.events[eventIdx] : null; if (!ev || !n(ev.lat) || !n(ev.lon)) { openTripOnMap(tripIdx); return; }
+  selectedTripIndex = tripIdx; pendingFocusEvent = ev; showMapView(`EVENTO · ${ev.type}`); drawTripOnMap(tripIdx, false);
   setTimeout(async () => {
-    if (!map || !pendingFocusEvent) return;
-    const latLng = [n(pendingFocusEvent.lat), n(pendingFocusEvent.lon)];
-    map.setView(latLng, 17, { animate: true });
-    showEventDescription(pendingFocusEvent);
+    if (!map || !pendingFocusEvent) return; const latLng = [n(pendingFocusEvent.lat), n(pendingFocusEvent.lon)]; map.setView(latLng, 17, { animate: true }); showEventDescription(pendingFocusEvent);
     const address = await getExactAddress(pendingFocusEvent.lat, pendingFocusEvent.lon);
-    eventLayer.eachLayer(layer => {
-      const ll = layer.getLatLng && layer.getLatLng();
-      if (ll && Math.abs(ll.lat - latLng[0]) < 0.00001 && Math.abs(ll.lng - latLng[1]) < 0.00001) {
-        layer.setPopupContent(`<b>${esc(pendingFocusEvent.type)}</b><br>${esc(pendingFocusEvent.detail || '')}<br><b>📍 ${esc(address)}</b><br>${n(pendingFocusEvent.speedKmh).toFixed(0)} km/h · ${esc(pendingFocusEvent.time || '')}`);
-        layer.openPopup();
-      }
-    });
+    eventLayer.eachLayer(layer => { const ll = layer.getLatLng && layer.getLatLng(); if (ll && Math.abs(ll.lat - latLng[0]) < 0.00001 && Math.abs(ll.lng - latLng[1]) < 0.00001) { layer.setPopupContent(`<b>${esc(pendingFocusEvent.type)}</b><br>${esc(pendingFocusEvent.detail || '')}<br><b>📍 ${esc(address)}</b><br>${n(pendingFocusEvent.speedKmh).toFixed(0)} km/h · ${esc(pendingFocusEvent.time || '')}`); layer.openPopup(); } });
     pendingFocusEvent = null;
   }, 180);
 }
-
 function getEventKey(ev, idx = 0) { return `${idx}_${ev.type || 'EV'}_${n(ev.lat).toFixed(5)}_${n(ev.lon).toFixed(5)}_${ev.time || ''}`; }
 function clearEventHold() { isHoldingAtEvent = false; if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } }
 function hideEventDescription() { const box = $('eventCardBox'); if (box) box.style.display = 'none'; }
 async function showEventDescription(ev) {
-  const box = $('eventCardBox'); if (!box || !ev) return;
-  box.style.display = 'block'; box.style.borderColor = eventColor(ev.type);
-  $('evCardBadge').textContent = ev.type || 'EVENTO'; $('evCardBadge').style.background = eventColor(ev.type);
-  $('evCardTime').textContent = ev.time ? `Hora: ${ev.time}` : '';
-  $('evCardTitle').textContent = ev.detail || 'Infracción o maniobra detectada en ruta';
-  $('evCardDesc').textContent = 'Buscando dirección exacta...';
-  $('evCardMeta').textContent = `Velocidad: ${n(ev.speedKmh).toFixed(0)} km/h · Pausa de lectura (6.4s)`;
-  const address = await getExactAddress(ev.lat, ev.lon);
-  if (box.style.display !== 'none') $('evCardDesc').textContent = `📍 ${address}`;
+  const box = $('eventCardBox'); if (!box || !ev) return; box.style.display = 'block'; box.style.borderColor = eventColor(ev.type);
+  $('evCardBadge').textContent = ev.type || 'EVENTO'; $('evCardBadge').style.background = eventColor(ev.type); $('evCardTime').textContent = ev.time ? `Hora: ${ev.time}` : '';
+  $('evCardTitle').textContent = ev.detail || 'Infracción o maniobra detectada en ruta'; $('evCardDesc').textContent = 'Buscando dirección exacta...'; $('evCardMeta').textContent = `Velocidad: ${n(ev.speedKmh).toFixed(0)} km/h · Pausa de lectura (6.4s)`;
+  const address = await getExactAddress(ev.lat, ev.lon); if (box.style.display !== 'none') $('evCardDesc').textContent = `📍 ${address}`;
 }
 function stopAnimation() { isPlaying = false; lastFrameTs = null; clearEventHold(); if (animReq) { cancelAnimationFrame(animReq); animReq = null; } const btn = $('btnPlayPause'); if (btn) btn.textContent = '▶ Reproducir'; }
 function pauseAtEvent(ev, key) {
   triggeredEventKeys.add(key); isHoldingAtEvent = true; lastFrameTs = null; showEventDescription(ev);
-  const marker = eventMarkersByKey.get(key);
-  if (marker && marker.openPopup) getExactAddress(ev.lat, ev.lon).then(a => { marker.setPopupContent(`<b>${esc(ev.type)}</b><br>${esc(ev.detail || '')}<br><b>📍 ${esc(a)}</b><br>${n(ev.speedKmh).toFixed(0)} km/h · ${esc(ev.time || '')}`); marker.openPopup(); });
+  const marker = eventMarkersByKey.get(key); if (marker && marker.openPopup) getExactAddress(ev.lat, ev.lon).then(a => { marker.setPopupContent(`<b>${esc(ev.type)}</b><br>${esc(ev.detail || '')}<br><b>📍 ${esc(a)}</b><br>${n(ev.speedKmh).toFixed(0)} km/h · ${esc(ev.time || '')}`); marker.openPopup(); });
   holdTimer = setTimeout(() => { isHoldingAtEvent = false; hideEventDescription(); if (marker && marker.closePopup) marker.closePopup(); if (isPlaying) { lastFrameTs = null; animReq = requestAnimationFrame(stepLoop); } }, 6400);
 }
 function renderAtFloatPos(pos) {
-  if (!animPts.length || !carMarker || !routeLayer) return;
-  const maxIdx = animPts.length - 1; pos = Math.max(0, Math.min(pos, maxIdx)); animFloatPos = pos;
-  const i0 = Math.floor(pos), i1 = Math.min(i0 + 1, maxIdx), frac = pos - i0, p0 = animPts[i0], p1 = animPts[i1];
-  const cur = [p0[0] + (p1[0] - p0[0]) * frac, p0[1] + (p1[1] - p0[1]) * frac];
+  if (!animPts.length || !carMarker || !routeLayer) return; const maxIdx = animPts.length - 1; pos = Math.max(0, Math.min(pos, maxIdx)); animFloatPos = pos;
+  const i0 = Math.floor(pos), i1 = Math.min(i0 + 1, maxIdx), frac = pos - i0, p0 = animPts[i0], p1 = animPts[i1], cur = [p0[0] + (p1[0] - p0[0]) * frac, p0[1] + (p1[1] - p0[1]) * frac];
   carMarker.setLatLng(cur); const drawn = animPts.slice(0, i0 + 1); if (i1 > i0) drawn.push(cur); routeLayer.setLatLngs(drawn);
-  $('playSlider').value = i0; const pct = Math.round((pos / Math.max(1, maxIdx)) * 100), rawPt = animRawPts[i0] || {};
-  $('playTelemetry').textContent = `${pct}% ${Number.isFinite(Number(rawPt.speedKmh)) ? '· ' + Math.round(Number(rawPt.speedKmh)) + ' km/h' : ''}${rawPt.time ? ' · ' + rawPt.time : ''}`;
-  if (isPlaying && !isHoldingAtEvent) {
-    const evIdx = animEvents.findIndex((e, idx) => n(e.lat) && n(e.lon) && !triggeredEventKeys.has(getEventKey(e, idx)) && map.distance(cur, [n(e.lat), n(e.lon)]) < 55);
-    if (evIdx !== -1) pauseAtEvent(animEvents[evIdx], getEventKey(animEvents[evIdx], evIdx));
-  }
+  $('playSlider').value = i0; const rawPt = animRawPts[i0] || {}; $('playTelemetry').textContent = `${Math.round((pos / Math.max(1, maxIdx)) * 100)}% ${Number.isFinite(Number(rawPt.speedKmh)) ? '· ' + Math.round(Number(rawPt.speedKmh)) + ' km/h' : ''}${rawPt.time ? ' · ' + rawPt.time : ''}`;
+  if (isPlaying && !isHoldingAtEvent) { const evIdx = animEvents.findIndex((e, idx) => n(e.lat) && n(e.lon) && !triggeredEventKeys.has(getEventKey(e, idx)) && map.distance(cur, [n(e.lat), n(e.lon)]) < 55); if (evIdx !== -1) pauseAtEvent(animEvents[evIdx], getEventKey(animEvents[evIdx], evIdx)); }
 }
-function stepLoop(ts) {
-  if (!isPlaying || isHoldingAtEvent) return;
-  if (!lastFrameTs) lastFrameTs = ts; const dtSec = (ts - lastFrameTs) / 1000; lastFrameTs = ts;
-  const nextPos = animFloatPos + dtSec * (1.4 * animSpeed);
-  if (nextPos >= animPts.length - 1) { renderAtFloatPos(animPts.length - 1); stopAnimation(); return; }
-  renderAtFloatPos(nextPos); if (!isHoldingAtEvent && isPlaying) animReq = requestAnimationFrame(stepLoop);
-}
-$('btnPlayPause').onclick = () => {
-  if (!animPts.length) return; if (isPlaying) { stopAnimation(); return; }
-  if (animFloatPos >= animPts.length - 1) { triggeredEventKeys.clear(); hideEventDescription(); renderAtFloatPos(0); }
-  isPlaying = true; lastFrameTs = null; $('btnPlayPause').textContent = '⏸ Pausar'; animReq = requestAnimationFrame(stepLoop);
-};
+function stepLoop(ts) { if (!isPlaying || isHoldingAtEvent) return; if (!lastFrameTs) lastFrameTs = ts; const dtSec = (ts - lastFrameTs) / 1000; lastFrameTs = ts; const nextPos = animFloatPos + dtSec * (1.4 * animSpeed); if (nextPos >= animPts.length - 1) { renderAtFloatPos(animPts.length - 1); stopAnimation(); return; } renderAtFloatPos(nextPos); if (!isHoldingAtEvent && isPlaying) animReq = requestAnimationFrame(stepLoop); }
+$('btnPlayPause').onclick = () => { if (!animPts.length) return; if (isPlaying) { stopAnimation(); return; } if (animFloatPos >= animPts.length - 1) { triggeredEventKeys.clear(); hideEventDescription(); renderAtFloatPos(0); } isPlaying = true; lastFrameTs = null; $('btnPlayPause').textContent = '⏸ Pausar'; animReq = requestAnimationFrame(stepLoop); };
 $('btnRestart').onclick = () => { stopAnimation(); triggeredEventKeys.clear(); hideEventDescription(); renderAtFloatPos(0); };
 $('playSlider').oninput = e => { stopAnimation(); renderAtFloatPos(Number(e.target.value)); };
-$('btnSpeed').textContent = `${animSpeed}x`;
-$('btnSpeed').onclick = () => { const s = [0.5, 1, 2, 5]; animSpeed = s[(s.indexOf(animSpeed) + 1) % s.length]; $('btnSpeed').textContent = `${animSpeed}x`; };
+$('btnSpeed').textContent = `${animSpeed}x`; $('btnSpeed').onclick = () => { const s = [0.5, 1, 2, 5]; animSpeed = s[(s.indexOf(animSpeed) + 1) % s.length]; $('btnSpeed').textContent = `${animSpeed}x`; };
 
 function drawTripOnMap(i, fitBounds = true) {
   ensureMap(); stopAnimation(); const t = trips[i]; if (!t) return;
@@ -2422,8 +1765,7 @@ function drawTripOnMap(i, fitBounds = true) {
     $('playbackBar').style.display = 'flex'; $('playSlider').max = animPts.length - 1; $('playSlider').value = animPts.length - 1; animFloatPos = animPts.length - 1; $('playTelemetry').textContent = `100% · Listo`;
   } else $('playbackBar').style.display = 'none';
   animEvents.forEach((e, idx) => {
-    if (!n(e.lat) || !n(e.lon)) return;
-    const key = getEventKey(e, idx);
+    if (!n(e.lat) || !n(e.lon)) return; const key = getEventKey(e, idx);
     const marker = L.marker([e.lat, e.lon], { icon: L.divIcon({ className: '', html: `<div class="event-icon" style="background:${eventColor(e.type)}">${esc(e.icon || '!')}</div>`, iconSize: [24, 24], iconAnchor: [12, 12] }) }).bindPopup(`<b>${esc(e.type)}</b><br>${esc(e.detail || '')}<br>${n(e.speedKmh).toFixed(0)} km/h · ${esc(e.time || '')}`);
     marker.on('click', async () => { const a = await getExactAddress(e.lat, e.lon); marker.setPopupContent(`<b>${esc(e.type)}</b><br>${esc(e.detail || '')}<br><b>📍 ${esc(a)}</b><br>${n(e.speedKmh).toFixed(0)} km/h · ${esc(e.time || '')}`); });
     marker.addTo(eventLayer); eventMarkersByKey.set(key, marker);
@@ -2433,376 +1775,140 @@ function drawTripOnMap(i, fitBounds = true) {
   $('detail').innerHTML = `<div><h2 style="margin:0 0 2px;font-size:13px">${esc(tripTitle)} · <span style="color:var(--accent-bright)">${esc(vehicleText)}</span></h2><span style="color:var(--muted);font-size:11px">👤 ${esc(driverText)} · ${esc(t.origin || 'Inicio')} → ${esc(t.destination || 'Fin')}</span></div>${[['Distancia', n(t.distanceKm).toFixed(1) + ' km'], ['Duración', fmtMin(t.durationSec)], ['Vel. Media', n(t.avgSpeedKmh).toFixed(0) + ' km/h'], ['Vel. Máxima', n(t.maxSpeedKmh).toFixed(0) + ' km/h'], ['Eventos', animEvents.length]].map(x => `<div class="kpi" style="margin:0;padding:6px 8px"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}`;
 }
 function openTripOnMap(i) { selectedTripIndex = i; showMapView('RECORRIDO EN MAPA'); drawTripOnMap(i, true); }
-
-function saveDriverSessionCache() {
-  try { sessionStorage.setItem(TRACKER_DRIVER_CACHE_KEY, JSON.stringify({driverId:currentDriverId,trips,selectedTripIndex,savedAt:Date.now()})); } catch(e) {}
-}
-function loadData(data) {
-  const driver = data.driver || {};
-  currentDriverId = (driver.driverId || data.driverId || $('driverId').value.trim() || 'Conductor').toUpperCase();
-  trips = Array.isArray(data.trips) ? data.trips : (data.trip ? [data.trip] : []);
-  selectedTripIndex = 0; trkCalendarMonth = ''; trkCalendarSelectedDay = '';
-  renderDriverTripsSection(); saveDriverSessionCache();
-  $('status').textContent = `${trips.length} viaje(s) cargado(s) para ${currentDriverId}.`;
-}
-
+function saveDriverSessionCache() { try { sessionStorage.setItem(TRACKER_DRIVER_CACHE_KEY, JSON.stringify({ driverId: currentDriverId, trips, selectedTripIndex, savedAt: Date.now() })); } catch {} }
+function loadData(data) { const driver = data.driver || {}; currentDriverId = (driver.driverId || data.driverId || $('driverId').value.trim() || 'Conductor').toUpperCase(); trips = Array.isArray(data.trips) ? data.trips : (data.trip ? [data.trip] : []); selectedTripIndex = 0; trkCalendarMonth = ''; trkCalendarSelectedDay = ''; renderDriverTripsSection(); saveDriverSessionCache(); $('status').textContent = `${trips.length} viaje(s) cargado(s) para ${currentDriverId}.`; }
 async function queryTripsFor(forcedId = '', forceRefresh = false) {
-  const rawQuery = (forcedId || $('driverId').value).trim();
-  if (!rawQuery) { $('status').textContent = 'Escribí un ID o nombre de conductor para consultar viajes.'; return; }
+  const rawQuery = (forcedId || $('driverId').value).trim(); if (!rawQuery) { $('status').textContent = 'Escribí un ID o nombre de conductor para consultar viajes.'; return; }
   if (!Object.keys(getDriversDb()).length) await syncAllFromD1();
-  const qUpper = rawQuery.toUpperCase(), qLower = rawQuery.toLowerCase();
-  const matchedDriver = Object.values(getDriversDb()).find(d => String(d.driverId || '').toUpperCase() === qUpper || String(d.name || '').toLowerCase().includes(qLower));
-  const id = (matchedDriver ? matchedDriver.driverId : qUpper).toUpperCase();
-  $('driverId').value = id;
-
+  const qUpper = rawQuery.toUpperCase(), qLower = rawQuery.toLowerCase(), matchedDriver = Object.values(getDriversDb()).find(d => String(d.driverId || '').toUpperCase() === qUpper || String(d.name || '').toLowerCase().includes(qLower)), id = (matchedDriver ? matchedDriver.driverId : qUpper).toUpperCase(); $('driverId').value = id;
   if (!forceRefresh) {
-    if (currentDriverId === id && trips.length) {
-      renderDriverTripsSection();
-      $('status').textContent = `${trips.length} viaje(s) de ${id} (en memoria). Tocá "BUSCAR VIAJES" para actualizar desde D1.`;
-      return;
-    }
-    try {
-      const c = JSON.parse(sessionStorage.getItem(TRACKER_DRIVER_CACHE_KEY) || 'null');
-      if (c && String(c.driverId).toUpperCase() === id && Array.isArray(c.trips) && c.trips.length) {
-        currentDriverId = id; trips = c.trips; selectedTripIndex = Math.max(0, Math.min(Number(c.selectedTripIndex) || 0, trips.length - 1));
-        renderDriverTripsSection();
-        $('status').textContent = `${trips.length} viaje(s) de ${id} (recuperados de caché). Tocá "BUSCAR VIAJES" para actualizar desde D1.`;
-        return;
-      }
-    } catch {}
+    if (currentDriverId === id && trips.length) { renderDriverTripsSection(); $('status').textContent = `${trips.length} viaje(s) de ${id} (en memoria).`; return; }
+    try { const c = JSON.parse(sessionStorage.getItem(TRACKER_DRIVER_CACHE_KEY) || 'null'); if (c && String(c.driverId).toUpperCase() === id && Array.isArray(c.trips) && c.trips.length) { currentDriverId = id; trips = c.trips; selectedTripIndex = Math.max(0, Math.min(Number(c.selectedTripIndex) || 0, trips.length - 1)); renderDriverTripsSection(); $('status').textContent = `${trips.length} viaje(s) de ${id} (recuperados de caché).`; return; } } catch {}
   }
-
-  currentDriverId = id;
-  $('status').textContent = `Consultando viajes de ${id} en D1...`;
-  try {
-    const r = await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(id)}/trips`);
-    const data = await r.json(); if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
-    loadData(data);
-  } catch (e) { $('status').textContent = `No se pudo actualizar desde D1 para ${id} (${e.message}). Se conserva el historial anterior.`; }
+  currentDriverId = id; $('status').textContent = `Consultando viajes de ${id} en D1...`;
+  try { const r = await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(id)}/trips`); const data = await r.json(); if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`); loadData(data); } catch (e) { $('status').textContent = `No se pudo actualizar desde D1 para ${id} (${e.message}).`; }
 }
-
-function buscar() { queryTripsFor('', true); }
-$('buscar').onclick = buscar;
-$('driverId').addEventListener('keydown', e => { if (e.key === 'Enter') buscar(); });
-$('driverId').addEventListener('input', () => {
-  renderDriversTable();
-  if (!$('driverId').value.trim()) {
-    trips = []; currentDriverId = ''; selectedTripIndex = 0; $('driverContent').style.display = 'none';
-    $('status').textContent = 'Escribí un ID o nombre para buscar un conductor y ver sus viajes.';
-  }
-});
-$('importar').onclick = () => $('fileInput').click();
-$('fileInput').onchange = async e => { try { loadData(JSON.parse(await e.target.files[0].text())); } catch { $('status').textContent = 'Archivo JSON inválido.'; } };
+$('driverId').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); renderDriversTable(); } });
+$('driverId').addEventListener('input', () => { renderDriversTable(); if (!$('driverId').value.trim()) { trips = []; currentDriverId = ''; selectedTripIndex = 0; $('driverContent').style.display = 'none'; $('status').textContent = 'Escribí un ID o nombre arriba para mostrar el conductor, dar de baja, modificar o ver sus viajes.'; } });
+$('importar').onclick = () => $('fileInput').click(); $('fileInput').onchange = async e => { try { loadData(JSON.parse(await e.target.files[0].text())); } catch { $('status').textContent = 'Archivo JSON inválido.'; } };
 
 /* Navegación */
-function hideAll() {
-  trkWxReset(); trkPoiReset(); stopAnimation(); stopLivePolling();
-  $('cover').style.display = 'none'; $('hub').style.display = 'none'; $('driversView').style.display = 'none';
-  $('fleetView').style.display = 'none'; $('statsView').style.display = 'none'; $('fuelView').style.display = 'none'; $('mapView').style.display = 'none';
-}
+function hideAll() { trkWxReset(); trkPoiReset(); stopAnimation(); stopLivePolling(); ['cover','hub','driversView','fleetView','statsView','fuelView','mapView'].forEach(id => { $(id).style.display = 'none'; }); }
 function showHub() { hideAll(); $('hub').style.display = 'block'; window.scrollTo(0, 0); }
-async function showDriversView(tag = 'NODO · CONDUCTORES') {
-  hideAll();
-  trips = []; currentDriverId = ''; selectedTripIndex = 0; selectedDriverRowId = null;
-  $('driverId').value = ''; $('driverContent').style.display = 'none';
-  $('status').textContent = 'Escribí un ID o nombre para buscar un conductor y ver sus viajes.';
-  $('driversView').style.display = 'block'; $('driversSubTag').textContent = tag;
-  renderDriversTable(); window.scrollTo(0, 0);
-  if (!Object.keys(getDriversDb()).length) await syncAllFromD1();
-}
-async function showFleetView() {
-  hideAll(); $('fleetSearchInput').value = ''; $('fleetView').style.display = 'block'; renderFleetTable(); window.scrollTo(0, 0);
-  if (!Object.keys(getFleetDb()).length) await syncAllFromD1();
-  if (!fleetKmCache.length) await loadFleetKilometers();
-}
-async function showStatsView(tag = 'NODO · ESTADÍSTICAS Y RANKING MENSUAL') {
-  hideAll(); $('statsView').style.display = 'block'; $('statsSubTag').textContent = tag; window.scrollTo(0, 0);
-  $('statsSearchInput').value = '';
-  await loadMonthlyStats($('statsMonthPicker').value || new Date().toISOString().slice(0, 7));
-}
-async function showMapView(tag = 'SEGUIMIENTO EN MAPA') {
-  hideAll(); $('mapView').style.display = 'grid'; $('mapModuleTag').textContent = tag; ensureMap();
-  if (!Object.keys(getFleetDb()).length) await syncAllFromD1();
-  if (tag === 'SEGUIMIENTO') { startLivePolling(); return; }
-  if (trips.length && !pendingFocusEvent) drawTripOnMap(selectedTripIndex, true);
-}
+async function showDriversView(tag = 'NODO · CONDUCTORES') { hideAll(); trips = []; currentDriverId = ''; selectedTripIndex = 0; selectedDriverRowId = null; $('driverId').value = ''; $('driverContent').style.display = 'none'; $('status').textContent = 'Escribí un ID o nombre arriba para mostrar el conductor, dar de baja, modificar o ver sus viajes.'; $('driversView').style.display = 'block'; $('driversSubTag').textContent = tag; renderDriversTable(); window.scrollTo(0, 0); if (!Object.keys(getDriversDb()).length) await syncAllFromD1(); }
+async function showFleetView() { hideAll(); $('fleetSearchInput').value = ''; $('fleetView').style.display = 'block'; renderFleetTable(); window.scrollTo(0, 0); if (!Object.keys(getFleetDb()).length) await syncAllFromD1(); if (!fleetKmCache.length) await loadFleetKilometers(); }
+async function showStatsView(tag = 'NODO · ESTADÍSTICAS Y RANKING MENSUAL') { hideAll(); $('statsView').style.display = 'block'; $('statsSubTag').textContent = tag; window.scrollTo(0, 0); $('statsSearchInput').value = ''; await loadMonthlyStats($('statsMonthPicker').value || new Date().toISOString().slice(0, 7)); }
+async function showMapView(tag = 'SEGUIMIENTO EN MAPA') { hideAll(); $('mapView').style.display = 'grid'; $('mapModuleTag').textContent = tag; ensureMap(); if (!Object.keys(getFleetDb()).length) await syncAllFromD1(); if (tag === 'SEGUIMIENTO') { startLivePolling(); return; } if (trips.length && !pendingFocusEvent) drawTripOnMap(selectedTripIndex, true); }
 
-$('goHub').onclick = showHub;
-$('backCover').onclick = () => { hideAll(); $('cover').style.display = 'grid'; };
-$('btnBackHubFromDrivers').onclick = showHub; $('btnBackHubFromFleet').onclick = showHub;
-$('btnBackHubFromStats').onclick = showHub; $('btnBackHubFromMap').onclick = showHub;
-$('btnBackToDrivers').onclick = () => showDriversView('NODO · CONDUCTORES');
-$('btnGoFleetFromDrivers').onclick = showFleetView;
-$('btnGoStatsFromDrivers').onclick = () => showStatsView('NODO · ESTADÍSTICAS Y RANKING MENSUAL');
-$('btnGoDriversFromFleet').onclick = () => showDriversView('NODO · CONDUCTORES');
-$('btnGoDriversFromStats').onclick = () => showDriversView('NODO · CONDUCTORES');
-$('btnGoFleetFromStats').onclick = showFleetView;
-$('btnRefreshStats').onclick = () => loadMonthlyStats($('statsMonthPicker').value);
-$('statsMonthPicker').onchange = () => loadMonthlyStats($('statsMonthPicker').value);
-$('openDriversModule').onclick = () => showDriversView('NODO · CONDUCTORES');
-$('openFleetModule').onclick = showFleetView;
-$('openPerfModule').onclick = () => showStatsView('NODO · PERFORMANCE POR FALTAS');
-$('openEventsModule').onclick = () => showDriversView('NODO · EVENTOS');
+$('goHub').onclick = showHub; $('backCover').onclick = () => { hideAll(); $('cover').style.display = 'grid'; };
+['btnBackHubFromDrivers','btnBackHubFromFleet','btnBackHubFromStats','btnBackHubFromMap'].forEach(id => { $(id).onclick = showHub; });
+$('btnBackToDrivers').onclick = () => showDriversView('NODO · CONDUCTORES'); $('btnGoFleetFromDrivers').onclick = showFleetView;
+$('btnGoStatsFromDrivers').onclick = () => showStatsView('NODO · ESTADÍSTICAS Y RANKING MENSUAL'); $('btnGoDriversFromFleet').onclick = () => showDriversView('NODO · CONDUCTORES');
+$('btnGoDriversFromStats').onclick = () => showDriversView('NODO · CONDUCTORES'); $('btnGoFleetFromStats').onclick = showFleetView;
+$('btnRefreshStats').onclick = () => loadMonthlyStats($('statsMonthPicker').value); $('statsMonthPicker').onchange = () => loadMonthlyStats($('statsMonthPicker').value);
+$('openDriversModule').onclick = () => showDriversView('NODO · CONDUCTORES'); $('openFleetModule').onclick = showFleetView;
+$('openPerfModule').onclick = () => showStatsView('NODO · PERFORMANCE POR FALTAS'); $('openEventsModule').onclick = () => showDriversView('NODO · EVENTOS');
 $('openStatsModule').onclick = () => showStatsView('NODO · ESTADÍSTICAS Y RANKING MENSUAL');
-$('btnOpenMapFromDrivers').onclick = () => { if (!trips.length) { $('status').textContent = 'Primero buscá un conductor o importá un JSON con viajes.'; return; } showMapView('RECORRIDO EN MAPA'); };
+$('btnOpenMapFromDrivers').onclick = () => { if (!trips.length) { $('status').textContent = 'Primero buscá un conductor y tocá "Viajes".'; return; } showMapView('RECORRIDO EN MAPA'); };
 document.querySelectorAll('[data-go-map]').forEach(btn => { btn.onclick = () => showMapView(btn.dataset.goMap); });
-
-$('statsMonthPicker').value = new Date().toISOString().slice(0, 7);
-syncAllFromD1();
+$('statsMonthPicker').value = new Date().toISOString().slice(0, 7); syncAllFromD1();
 
 /* Ficha técnica por unidad */
-function clearTechFields(){ for(const id of ['techYear','techEngine','techFuel','techTransmission','techTank','techCity','techHighway','techSource']) $(id).value=''; $('techMsg').textContent=''; }
-async function techLoadFor(id){
+function clearTechFields() { ['techYear','techEngine','techFuel','techTransmission','techTank','techCity','techHighway','techSource'].forEach(id => { $(id).value = ''; }); $('techMsg').textContent = ''; }
+async function techLoadFor(id) {
   clearTechFields();
-  try {
-    const res=await fetch(`${API_BASE}/api/fleet/${encodeURIComponent(id)}/fuel-profile`,{cache:'no-store'});
-    if(!res.ok) throw Error(`HTTP ${res.status}`);
-    const data=await res.json(); const x=data.profile||data.data||data;
-    if(editingOriginalUnitId!==id || $('fleetCrudForm').style.display==='none') return;
-    for(const [field,value] of Object.entries({techYear:x.year,techEngine:x.engine,techFuel:x.fuelType,techTransmission:x.transmission,techTank:x.tankLiters,techCity:x.cityL100,techHighway:x.highwayL100,techSource:x.referenceSource}))$(field).value=value??'';
-  }catch(err){$('techMsg').textContent='No se pudo cargar la ficha técnica: '+err.message;}
+  try { const res = await fetch(`${API_BASE}/api/fleet/${encodeURIComponent(id)}/fuel-profile`, { cache: 'no-store' }); if (!res.ok) throw Error(`HTTP ${res.status}`); const data = await res.json(), x = data.profile || data.data || data; if (editingOriginalUnitId !== id || $('fleetCrudForm').style.display === 'none') return; for (const [f, v] of Object.entries({ techYear: x.year, techEngine: x.engine, techFuel: x.fuelType, techTransmission: x.transmission, techTank: x.tankLiters, techCity: x.cityL100, techHighway: x.highwayL100, techSource: x.referenceSource })) $(f).value = v ?? ''; } catch (err) { $('techMsg').textContent = 'No se pudo cargar la ficha técnica: ' + err.message; }
 }
-async function saveTechFor(id){
-  const val=k=>$(k).value.trim();
-  const payload={year:val('techYear'),engine:val('techEngine'),fuelType:val('techFuel'),transmission:val('techTransmission'),tankLiters:val('techTank'),cityL100:val('techCity'),highwayL100:val('techHighway'),referenceSource:val('techSource')};
-  const res=await fetch(`${API_BASE}/api/fleet/${encodeURIComponent(id)}/fuel-profile`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-  const data=await res.json(); if(!res.ok||!data.ok)throw Error(data.error||`HTTP ${res.status}`);
+async function saveTechFor(id) {
+  const val = k => $(k).value.trim(), payload = { year: val('techYear'), engine: val('techEngine'), fuelType: val('techFuel'), transmission: val('techTransmission'), tankLiters: val('techTank'), cityL100: val('techCity'), highwayL100: val('techHighway'), referenceSource: val('techSource') };
+  const res = await fetch(`${API_BASE}/api/fleet/${encodeURIComponent(id)}/fuel-profile`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }), data = await res.json(); if (!res.ok || !data.ok) throw Error(data.error || `HTTP ${res.status}`);
 }
 
 /* Territoria Combustible con calendario a la izquierda */
-let fuelRecords = [];
-let fuelCalMonth = '', fuelCalSelectedDay = '';
+let fuelRecords = [], fuelCalMonth = '', fuelCalSelectedDay = '';
 const fuelMoney = v => v == null ? 'Sin importe' : new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 2 }).format(Number(v));
-
-function fuelDayKey(loadedAt) {
-  if (!loadedAt) return '';
-  const d = new Date(loadedAt);
-  if (!Number.isFinite(d.getTime())) return '';
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Argentina/Mendoza',
-    year: 'numeric', month: '2-digit', day: '2-digit'
-  }).formatToParts(d);
-  const get = x => parts.find(p => p.type === x)?.value || '';
-  return `${get('year')}-${get('month')}-${get('day')}`;
-}
-function fuelCalChange(delta) {
-  const [y, m] = (fuelCalMonth || new Date().toISOString().slice(0, 7)).split('-').map(Number);
-  fuelCalMonth = new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 7);
-  fuelCalSelectedDay = '';
-  renderFuelCalendarAndRows();
-}
-function fuelCalPick(day) {
-  fuelCalSelectedDay = fuelCalSelectedDay === day ? '' : day;
-  renderFuelCalendarAndRows();
-}
-function fuelCalAll() {
-  fuelCalSelectedDay = '';
-  renderFuelCalendarAndRows();
-}
+function fuelDayKey(loadedAt) { if (!loadedAt) return ''; const d = new Date(loadedAt); if (!Number.isFinite(d.getTime())) return ''; const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Argentina/Mendoza', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(d), get = x => parts.find(p => p.type === x)?.value || ''; return `${get('year')}-${get('month')}-${get('day')}`; }
+function fuelCalChange(delta) { const [y, m] = (fuelCalMonth || new Date().toISOString().slice(0, 7)).split('-').map(Number); fuelCalMonth = new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 7); fuelCalSelectedDay = ''; renderFuelCalendarAndRows(); }
+function fuelCalPick(day) { fuelCalSelectedDay = fuelCalSelectedDay === day ? '' : day; renderFuelCalendarAndRows(); }
+function fuelCalAll() { fuelCalSelectedDay = ''; renderFuelCalendarAndRows(); }
 function renderFuelCalendarAndRows() {
   const root = $('fuelCalendar');
   if (root) {
     const days = fuelRecords.map(r => fuelDayKey(r.loadedAt)).filter(Boolean);
     if (!fuelCalMonth) fuelCalMonth = (days.slice().sort().at(-1) || new Date().toISOString().slice(0, 7)).slice(0, 7);
-    const [y, m] = fuelCalMonth.split('-').map(Number);
-    const first = new Date(Date.UTC(y, m - 1, 1));
-    const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
-    const offset = (first.getUTCDay() + 6) % 7;
-    const counts = {};
-    days.forEach(d => { counts[d] = (counts[d] || 0) + 1; });
-    const title = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(first);
-    const cells = Array.from({ length: offset }, () => '<span></span>');
-    for (let dayNum = 1; dayNum <= count; dayNum++) {
-      const day = fuelCalMonth + '-' + String(dayNum).padStart(2, '0');
-      const c = counts[day] || 0;
-      cells.push(`<button type="button" class="trkCalDay ${c ? 'hasTrips' : ''} ${fuelCalSelectedDay === day ? 'selected' : ''}" onclick="fuelCalPick('${day}')">${dayNum}${c ? `<small>${c} carga${c === 1 ? '' : 's'}</small>` : ''}</button>`);
-    }
+    const [y, m] = fuelCalMonth.split('-').map(Number), first = new Date(Date.UTC(y, m - 1, 1)), count = new Date(Date.UTC(y, m, 0)).getUTCDate(), offset = (first.getUTCDay() + 6) % 7, counts = {};
+    days.forEach(d => { counts[d] = (counts[d] || 0) + 1; }); const title = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(first), cells = Array.from({ length: offset }, () => '<span></span>');
+    for (let d = 1; d <= count; d++) { const day = fuelCalMonth + '-' + String(d).padStart(2, '0'), c = counts[day] || 0; cells.push(`<button type="button" class="trkCalDay ${c ? 'hasTrips' : ''} ${fuelCalSelectedDay === day ? 'selected' : ''}" onclick="fuelCalPick('${day}')">${d}${c ? `<small>${c} carga${c === 1 ? '' : 's'}</small>` : ''}</button>`); }
     root.innerHTML = `<div class="trkCalTop"><strong>📅 ${title}</strong><div style="display:flex;gap:6px"><button type="button" onclick="fuelCalChange(-1)">◀</button><button type="button" onclick="fuelCalChange(1)">▶</button><button type="button" onclick="fuelCalAll()">Ver todos</button></div></div><div class="trkCalGrid">${['L','M','X','J','V','S','D'].map(x => `<span class="trkCalWeek">${x}</span>`).join('')}${cells.join('')}</div><p class="trkCalInfo">${fuelCalSelectedDay ? 'Filtrando: ' + fuelCalSelectedDay + ' · ' : ''}${days.length} carga(s) registrada(s). Tocá un día para filtrar.</p>`;
   }
-
-  const visible = fuelCalSelectedDay
-    ? fuelRecords.filter(r => fuelDayKey(r.loadedAt) === fuelCalSelectedDay)
-    : fuelRecords;
-
-  const totalLiters = visible.reduce((a, r) => a + Number(r.liters || 0), 0);
-  const totalCost = visible.reduce((a, r) => a + Number(r.totalCost || 0), 0);
-  const avgPrice = totalLiters > 0 ? totalCost / totalLiters : 0;
-  const ordered = [...visible].sort((a, b) => Number(a.odometerKm || 0) - Number(b.odometerKm || 0));
-  const lastOdo = ordered.length ? Number(ordered.at(-1).odometerKm || 0) : 0;
-
-  let realCons = null, lastFull = null, litersSinceFull = 0;
-  for (const r of ordered) {
-    litersSinceFull += Number(r.liters || 0);
-    if (r.fullTank) {
-      if (lastFull) {
-        const dist = Number(r.odometerKm) - Number(lastFull.odometerKm);
-        if (dist > 0) realCons = (litersSinceFull * 100) / dist;
-      }
-      lastFull = r;
-      litersSinceFull = 0;
-    }
-  }
-
+  const visible = fuelCalSelectedDay ? fuelRecords.filter(r => fuelDayKey(r.loadedAt) === fuelCalSelectedDay) : fuelRecords;
+  const totalLiters = visible.reduce((a, r) => a + Number(r.liters || 0), 0), totalCost = visible.reduce((a, r) => a + Number(r.totalCost || 0), 0), avgPrice = totalLiters > 0 ? totalCost / totalLiters : 0;
+  const ordered = [...visible].sort((a, b) => Number(a.odometerKm || 0) - Number(b.odometerKm || 0)), lastOdo = ordered.length ? Number(ordered.at(-1).odometerKm || 0) : 0;
+  let realCons = null, lastFull = null, litersSinceFull = 0; for (const r of ordered) { litersSinceFull += Number(r.liters || 0); if (r.fullTank) { if (lastFull) { const dist = Number(r.odometerKm) - Number(lastFull.odometerKm); if (dist > 0) realCons = (litersSinceFull * 100) / dist; } lastFull = r; litersSinceFull = 0; } }
   $('fuelSummary').textContent = `${visible.length} carga(s) · ${totalLiters.toFixed(2)} L · ${fuelMoney(totalCost)}`;
-  $('fuelKpiGrid').innerHTML = `
-    <div class="kpi"><span>💰 Gasto total</span><b>${esc(fuelMoney(totalCost))}</b></div>
-    <div class="kpi"><span>⛽ Promedio / L</span><b>${totalLiters > 0 ? esc(fuelMoney(avgPrice)) + '/L' : '--'}</b></div>
-    <div class="kpi"><span>🛣️ Último odo</span><b>${lastOdo > 0 ? lastOdo.toFixed(1) + ' km' : '--'}</b></div>
-    <div class="kpi"><span>📊 Consumo real</span><b>${realCons !== null ? realCons.toFixed(1) + ' L/100' : 'Esp. 2 llenos'}</b></div>
-  `;
-
-  $('fuelRows').innerHTML = visible.length ? visible.map(r => {
-    const origIdx = fuelRecords.indexOf(r);
-    const ppl = (r.totalCost != null && Number(r.liters) > 0) ? fuelMoney(Number(r.totalCost) / Number(r.liters)) + '/L' : '--';
-    return `<tr>
-      <td>${esc(r.loadedAt ? new Date(r.loadedAt).toLocaleString('es-AR', { timeZone: 'America/Argentina/Mendoza', hour12: false }) : 'Sin fecha')}</td>
-      <td>${esc(r.unitId)}</td>
-      <td>${Number(r.liters).toFixed(2)} L</td>
-      <td>${Number(r.odometerKm).toFixed(1)} km</td>
-      <td><b>${esc(fuelMoney(r.totalCost))}</b></td>
-      <td>${esc(ppl)}</td>
-      <td>${esc([r.station || 'Sin estación registrada', r.locality || ''].filter(Boolean).join(' · '))}</td>
-      <td>${r.fullTank ? 'Lleno' : 'Parcial'}</td>
-      <td><button class="btn secondary sm" onclick="fuelEdit(${origIdx})">✏️ Editar</button> <button class="btn red sm" onclick="fuelDelete(${origIdx})">🗑️ Borrar</button></td>
-    </tr>`;
-  }).join('') : '<tr><td colspan="9">Sin cargas para esta selección.</td></tr>';
+  $('fuelKpiGrid').innerHTML = `<div class="kpi"><span>💰 Gasto total</span><b>${esc(fuelMoney(totalCost))}</b></div><div class="kpi"><span>⛽ Promedio / L</span><b>${totalLiters > 0 ? esc(fuelMoney(avgPrice)) + '/L' : '--'}</b></div><div class="kpi"><span>🛣️ Último odo</span><b>${lastOdo > 0 ? lastOdo.toFixed(1) + ' km' : '--'}</b></div><div class="kpi"><span>📊 Consumo real</span><b>${realCons !== null ? realCons.toFixed(1) + ' L/100' : 'Esp. 2 llenos'}</b></div>`;
+  $('fuelRows').innerHTML = visible.length ? visible.map(r => { const origIdx = fuelRecords.indexOf(r), ppl = (r.totalCost != null && Number(r.liters) > 0) ? fuelMoney(Number(r.totalCost) / Number(r.liters)) + '/L' : '--'; return `<tr><td>${esc(r.loadedAt ? new Date(r.loadedAt).toLocaleString('es-AR', { timeZone: 'America/Argentina/Mendoza', hour12: false }) : 'Sin fecha')}</td><td>${esc(r.unitId)}</td><td>${Number(r.liters).toFixed(2)} L</td><td>${Number(r.odometerKm).toFixed(1)} km</td><td><b>${esc(fuelMoney(r.totalCost))}</b></td><td>${esc(ppl)}</td><td>${esc([r.station || 'Sin estación registrada', r.locality || ''].filter(Boolean).join(' · '))}</td><td>${r.fullTank ? 'Lleno' : 'Parcial'}</td><td><button class="btn secondary sm" onclick="fuelEdit(${origIdx})">✏️ Editar</button> <button class="btn red sm" onclick="fuelDelete(${origIdx})">🗑️ Borrar</button></td></tr>`; }).join('') : '<tr><td colspan="9">Sin cargas para esta selección.</td></tr>';
 }
-
-function fuelSelectUnits(){
-  const units=Object.values(getFleetDb()), el=$('fuelUnit'), previous=el.value;
-  el.innerHTML=units.map(u=>`<option value="${esc(u.unitId)}">${esc(u.unitId)} · ${esc(u.plate||'')} · ${esc(u.model||'')}</option>`).join('');
-  if(units.some(u=>u.unitId===previous))el.value=previous;
+function fuelSelectUnits() { const units = Object.values(getFleetDb()), el = $('fuelUnit'), previous = el.value; el.innerHTML = units.map(u => `<option value="${esc(u.unitId)}">${esc(u.unitId)} · ${esc(u.plate || '')} · ${esc(u.model || '')}</option>`).join(''); if (units.some(u => u.unitId === previous)) el.value = previous; }
+async function showFuelView() { hideAll(); $('fuelView').style.display = 'block'; if (!Object.keys(getFleetDb()).length) await syncAllFromD1(); fuelSelectUnits(); await fuelLoad(); window.scrollTo(0, 0); }
+async function fuelLoad() {
+  const unit = $('fuelUnit').value; $('fuelMsg').textContent = 'Consultando cargas...'; if (!unit) { fuelRecords = []; renderFuelCalendarAndRows(); $('fuelMsg').textContent = 'No hay unidades registradas.'; return; }
+  try { const res = await fetch(`${API_BASE}/api/fuel/loads?unitId=${encodeURIComponent(unit)}`, { cache: 'no-store' }), data = await res.json(); if (!res.ok || !data.ok) throw Error(data.error || `HTTP ${res.status}`); fuelRecords = Array.isArray(data.loads) ? data.loads : []; fuelCalMonth = ''; fuelCalSelectedDay = ''; renderFuelCalendarAndRows(); $('fuelMsg').textContent = 'Historial actualizado desde D1.'; } catch (e) { $('fuelMsg').textContent = 'Error al consultar: ' + e.message; }
 }
-async function showFuelView(){hideAll();$('fuelView').style.display='block';if(!Object.keys(getFleetDb()).length)await syncAllFromD1();fuelSelectUnits();await fuelLoad();window.scrollTo(0,0);}
-async function fuelLoad(){
-  const unit=$('fuelUnit').value; $('fuelMsg').textContent='Consultando cargas...';
-  if(!unit){fuelRecords=[];renderFuelCalendarAndRows();$('fuelMsg').textContent='No hay unidades registradas.';return;}
-  try{
-    const res=await fetch(`${API_BASE}/api/fuel/loads?unitId=${encodeURIComponent(unit)}`,{cache:'no-store'});
-    const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||`HTTP ${res.status}`);
-    fuelRecords=Array.isArray(data.loads)?data.loads:[];
-    fuelCalMonth=''; fuelCalSelectedDay='';
-    renderFuelCalendarAndRows();
-    $('fuelMsg').textContent='Historial actualizado desde D1.';
-  }catch(e){$('fuelMsg').textContent='Error al consultar: '+e.message;}
-}
-let fuelEditingIndex=-1;
-function fuelEdit(i){
-  const r=fuelRecords[i];if(!r)return; fuelEditingIndex=i;
-  $('fuelEditUnit').textContent=`${r.unitId} · ${new Date(r.loadedAt).toLocaleString('es-AR',{timeZone:'America/Argentina/Mendoza'})}`;
-  $('fuelEditLiters').value=r.liters; $('fuelEditKm').value=r.odometerKm; $('fuelEditCost').value=r.totalCost??''; $('fuelEditStation').value=r.station||''; $('fuelEditLocality').value=r.locality||''; $('fuelEditError').textContent=''; $('fuelEditModal').style.display='block'; $('fuelEditLiters').focus();
-}
-function closeFuelEdit(){ $('fuelEditModal').style.display='none';fuelEditingIndex=-1; }
-$('fuelEditCancel').onclick=closeFuelEdit;
-$('fuelEditModal').addEventListener('click',e=>{if(e.target.id==='fuelEditModal')closeFuelEdit();});
-$('fuelEditForm').onsubmit=async e=>{
-  e.preventDefault(); const r=fuelRecords[fuelEditingIndex];if(!r)return;
-  const liters=Number($('fuelEditLiters').value),km=Number($('fuelEditKm').value),cost=$('fuelEditCost').value.trim()===''?null:Number($('fuelEditCost').value);
-  if(!Number.isFinite(liters)||liters<=0||liters>1000||!Number.isFinite(km)||km<0||(cost!==null&&(!Number.isFinite(cost)||cost<0))){$('fuelEditError').textContent='Revisá litros, kilometraje e importe.';return;}
-  const save=$('fuelEditSave');save.disabled=true;save.textContent='Guardando...';
-  try{
-    const res=await fetch(`${API_BASE}/api/fuel/loads/${encodeURIComponent(r.id)}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({liters,odometerKm:km,totalCost:cost,station:$('fuelEditStation').value.trim(),locality:$('fuelEditLocality').value.trim(),fullTank:r.fullTank})});
-    const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||`HTTP ${res.status}`);
-    closeFuelEdit();await fuelLoad();$('fuelMsg').textContent='Carga actualizada correctamente.';
-  }catch(err){$('fuelEditError').textContent='No se pudo guardar: '+err.message;}finally{save.disabled=false;save.textContent='💾 Guardar cambios';}
+let fuelEditingIndex = -1;
+function fuelEdit(i) { const r = fuelRecords[i]; if (!r) return; fuelEditingIndex = i; $('fuelEditUnit').textContent = `${r.unitId} · ${new Date(r.loadedAt).toLocaleString('es-AR', { timeZone: 'America/Argentina/Mendoza' })}`; $('fuelEditLiters').value = r.liters; $('fuelEditKm').value = r.odometerKm; $('fuelEditCost').value = r.totalCost ?? ''; $('fuelEditStation').value = r.station || ''; $('fuelEditLocality').value = r.locality || ''; $('fuelEditError').textContent = ''; $('fuelEditModal').style.display = 'block'; $('fuelEditLiters').focus(); }
+function closeFuelEdit() { $('fuelEditModal').style.display = 'none'; fuelEditingIndex = -1; }
+$('fuelEditCancel').onclick = closeFuelEdit; $('fuelEditModal').addEventListener('click', e => { if (e.target.id === 'fuelEditModal') closeFuelEdit(); });
+$('fuelEditForm').onsubmit = async e => {
+  e.preventDefault(); const r = fuelRecords[fuelEditingIndex]; if (!r) return;
+  const liters = Number($('fuelEditLiters').value), km = Number($('fuelEditKm').value), cost = $('fuelEditCost').value.trim() === '' ? null : Number($('fuelEditCost').value);
+  if (!Number.isFinite(liters) || liters <= 0 || liters > 1000 || !Number.isFinite(km) || km < 0 || (cost !== null && (!Number.isFinite(cost) || cost < 0))) { $('fuelEditError').textContent = 'Revisá litros, kilometraje e importe.'; return; }
+  const save = $('fuelEditSave'); save.disabled = true; save.textContent = 'Guardando...';
+  try { const res = await fetch(`${API_BASE}/api/fuel/loads/${encodeURIComponent(r.id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ liters, odometerKm: km, totalCost: cost, station: $('fuelEditStation').value.trim(), locality: $('fuelEditLocality').value.trim(), fullTank: r.fullTank }) }), data = await res.json(); if (!res.ok || !data.ok) throw Error(data.error || `HTTP ${res.status}`); closeFuelEdit(); await fuelLoad(); $('fuelMsg').textContent = 'Carga actualizada correctamente.'; } catch (err) { $('fuelEditError').textContent = 'No se pudo guardar: ' + err.message; } finally { save.disabled = false; save.textContent = '💾 Guardar cambios'; }
 };
-async function fuelDelete(i){
-  const r=fuelRecords[i];if(!r||!confirm(`¿Borrar definitivamente la carga de ${r.liters} L de ${r.unitId}?`))return;
-  try{ const res=await fetch(`${API_BASE}/api/fuel/loads/${encodeURIComponent(r.id)}`,{method:'DELETE'}); const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||`HTTP ${res.status}`); await fuelLoad();$('fuelMsg').textContent='Carga eliminada de D1.'; }catch(e){$('fuelMsg').textContent='No se pudo borrar: '+e.message;}
-}
-$('openFuelModule').onclick=showFuelView; $('fuelBack').onclick=showHub; $('fuelRefresh').onclick=fuelLoad; $('fuelUnit').onchange=fuelLoad;
+async function fuelDelete(i) { const r = fuelRecords[i]; if (!r || !confirm(`¿Borrar definitivamente la carga de ${r.liters} L de ${r.unitId}?`)) return; try { const res = await fetch(`${API_BASE}/api/fuel/loads/${encodeURIComponent(r.id)}`, { method: 'DELETE' }), data = await res.json(); if (!res.ok || !data.ok) throw Error(data.error || `HTTP ${res.status}`); await fuelLoad(); $('fuelMsg').textContent = 'Carga eliminada de D1.'; } catch (e) { $('fuelMsg').textContent = 'No se pudo borrar: ' + e.message; } }
+$('openFuelModule').onclick = showFuelView; $('fuelBack').onclick = showHub; $('fuelRefresh').onclick = fuelLoad; $('fuelUnit').onchange = fuelLoad;
 
 /* ===== TERRITORIA: seguimiento simultaneo de toda la flota ===== */
 const multiLiveStates = new Map();
 let fleetLiveRefreshBusy = false, fleetInitialFitDone = false, fleetUserViewportLocked = false;
-function liveLatLon(valueLat, valueLon) { const lat = Number(valueLat), lon = Number(valueLon); return Number.isFinite(lat) && Number.isFinite(lon) ? [lat, lon] : null; }
-function normalizeLiveRoutePoints(points) { return !Array.isArray(points) ? [] : points.map(p => Array.isArray(p) ? liveLatLon(p[0], p[1]) : liveLatLon(p?.lat ?? p?.latitude, p?.lon ?? p?.lng ?? p?.longitude)).filter(Boolean); }
+function liveLatLon(lat, lon) { lat = Number(lat); lon = Number(lon); return Number.isFinite(lat) && Number.isFinite(lon) ? [lat, lon] : null; }
+function normalizeLiveRoutePoints(pts) { return !Array.isArray(pts) ? [] : pts.map(p => Array.isArray(p) ? liveLatLon(p[0], p[1]) : liveLatLon(p?.lat ?? p?.latitude, p?.lon ?? p?.lng ?? p?.longitude)).filter(Boolean); }
 function stopLivePolling() { if (livePollTimer) { clearInterval(livePollTimer); livePollTimer = null; } const b = $('moveAlertBanner'); if (b) b.style.display = 'none'; }
-function clearLiveMapObjects() {
-  stopLivePolling();
-  for (const state of multiLiveStates.values()) {
-    ['route','plannedRoute','originMarker','destinationMarker','marker'].forEach(k => { if (state[k] && map) map.removeLayer(state[k]); });
-  }
-  multiLiveStates.clear(); liveTrackPts = []; lastLivePt = null; wasLiveMoving = false;
+function clearLiveMapObjects() { stopLivePolling(); for (const s of multiLiveStates.values()) { ['route','plannedRoute','originMarker','destinationMarker','marker'].forEach(k => { if (s[k] && map) map.removeLayer(s[k]); }); } multiLiveStates.clear(); liveTrackPts = []; lastLivePt = null; wasLiveMoving = false; }
+function fleetUnitLabel(u) { return `${u.unitId}${u.plate ? ' · ' + u.plate : ''}${u.model ? ' · ' + u.model : ''}`; }
+function fleetRouteColor(id) { id = String(id || '').toUpperCase(); const c = { 'FLOTA-01': '#fbbf24', 'FLOTA-02': '#2563eb', 'FLOTA-03': '#22c55e', 'FLOTA-04': '#8b5cf6', 'FLOTA-05': '#ef4444' }; if (c[id]) return c[id]; const p = ['#06b6d4','#f97316','#ec4899','#84cc16','#14b8a6','#a855f7']; let h = 0; for (let i = 0; i < id.length; i++) h = ((h << 5) - h + id.charCodeAt(i)) | 0; return p[Math.abs(h) % p.length]; }
+const trkActiveStats = new Map(); let trkActivePinned = '';
+function trkActiveFmt(ms) { if (!Number.isFinite(ms) || ms < 0) return 'Sin datos'; const m = Math.floor(ms / 60000); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; }
+function trkActiveDistanceToSegment(p, a, b) { const lat = p[0] * Math.PI / 180, kx = 111320 * Math.cos(lat), ky = 111320, ax = (a[1] - p[1]) * kx, ay = (a[0] - p[0]) * ky, bx = (b[1] - p[1]) * kx, by = (b[0] - p[0]) * ky, dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(ax + t * dx, ay + t * dy); }
+function trkActiveUpdate(unit, d, pt, spd, planned) {
+  const id = unit.unitId, tripId = String(d.tripId || d.id || d.startedAt || d.startTime || ''); let st = trkActiveStats.get(id);
+  if (!st || tripId && st.tripId !== tripId) { st = { tripId, started: Date.now(), lastAt: Date.now(), lastPt: null, km: 0, drivingMs: 0, stopMs: 0, maxSpeed: 0, deviations: 0, outSince: 0, outside: false }; trkActiveStats.set(id, st); }
+  const now = Date.now(), dt = Math.min(15000, Math.max(0, now - st.lastAt));
+  if (st.lastPt) { const meters = map.distance(st.lastPt, pt); if (meters >= 2 && meters < 500 && dt > 0) st.km += meters / 1000; }
+  if (dt > 0) { if (spd > 3) st.drivingMs += dt; else st.stopMs += dt; }
+  st.lastPt = pt; st.lastAt = now; st.maxSpeed = Math.max(st.maxSpeed, spd);
+  if (planned.length >= 3) { let off = Infinity; for (let i = 1; i < planned.length; i++) { if (map.distance(planned[i - 1], planned[i]) > 2500) continue; off = Math.min(off, trkActiveDistanceToSegment(pt, planned[i - 1], planned[i])); } if (Number.isFinite(off) && off > 200) { if (!st.outSince) st.outSince = now; if (!st.outside && now - st.outSince >= 15000) { st.outside = true; st.deviations++; } } else if (off < 100) { st.outSince = 0; st.outside = false; } }
+  st.origin = String(d.origin || d.originName || d.originLocality || 'Origen no informado'); st.destination = String(d.destination || d.destinationName || d.destinationLocality || 'Sin destino asignado'); st.hasPlannedRoute = planned.length >= 3; st.speed = spd; st.elapsed = Number.isFinite(Date.parse(d.startedAt || d.startTime)) ? now - Date.parse(d.startedAt || d.startTime) : now - st.started; st.events = Array.isArray(d.events) ? d.events.length : (Number.isFinite(Number(d.eventsCount)) ? Number(d.eventsCount) : null); st.remaining = Number.isFinite(Number(d.remainingKm)) && d.remainingKm != null ? Number(d.remainingKm) : null; return st;
 }
-function fleetUnitLabel(unit) { return `${unit.unitId}${unit.plate ? ' · ' + unit.plate : ''}${unit.model ? ' · ' + unit.model : ''}`; }
-function fleetRouteColor(unitId) {
-  const id = String(unitId || '').toUpperCase(), c = {'FLOTA-01':'#fbbf24','FLOTA-02':'#2563eb','FLOTA-03':'#22c55e','FLOTA-04':'#8b5cf6','FLOTA-05':'#ef4444'};
-  if (c[id]) return c[id]; const p = ['#06b6d4','#f97316','#ec4899','#84cc16','#14b8a6','#a855f7']; let h = 0; for (let i=0; i<id.length; i++) h = ((h << 5) - h + id.charCodeAt(i)) | 0; return p[Math.abs(h) % p.length];
+function trkActiveHtml(id, status) {
+  const st = trkActiveStats.get(id); if (status === 'FINALIZADO') return '<b>Viaje finalizado</b><br>No hay estadísticas de viaje activo.'; if (!st) return 'Esperando datos GPS del viaje actual...';
+  return `<b>🚘 VIAJE ACTUAL · ${esc(id)}</b><div>📍 Origen: ${esc(st.origin)}</div><div>🏁 Destino: ${esc(st.destination)}</div><div>🛣️ Recorrido observado: ${st.km.toFixed(1)} km</div><div>📏 Restante: ${st.remaining == null ? 'Sin datos' : st.remaining.toFixed(1) + ' km'}</div><div>⏱️ Duración observada: ${trkActiveFmt(st.elapsed)}</div><div>🚗 Conducción observada: ${trkActiveFmt(st.drivingMs)}</div><div>☕ Detenido: ${trkActiveFmt(st.stopMs)}</div><div>⚡ Actual: ${st.speed} km/h · Máxima observada: ${st.maxSpeed} km/h</div><div>⚠️ Eventos: ${st.events == null ? 'Sin datos' : st.events}</div><div>🚨 Desviaciones detectadas: ${st.hasPlannedRoute ? st.deviations : 'Sin ruta planificada'}</div><small>Estimaciones desde que se abrió Seguimiento.</small>`;
 }
-/* Estadísticas del viaje activo, nunca del historial de la flota. */
-const trkActiveStats=new Map();
-let trkActivePinned='';
-function trkActiveFmt(ms){if(!Number.isFinite(ms)||ms<0)return 'Sin datos';const m=Math.floor(ms/60000);return `${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min`;}
-function trkActiveDistanceToSegment(p,a,b){
-  const lat=p[0]*Math.PI/180, kx=111320*Math.cos(lat),ky=111320;
-  const ax=(a[1]-p[1])*kx,ay=(a[0]-p[0])*ky,bx=(b[1]-p[1])*kx,by=(b[0]-p[0])*ky;
-  const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1)));
-  return Math.hypot(ax+t*dx,ay+t*dy);
-}
-function trkActiveUpdate(unit,d,pt,spd,planned){
-  const id=unit.unitId,tripId=String(d.tripId||d.id||d.startedAt||d.startTime||'');
-  let st=trkActiveStats.get(id);
-  if(!st||tripId&&st.tripId!==tripId){st={tripId,started:Date.now(),lastAt:Date.now(),lastPt:null,km:0,drivingMs:0,stopMs:0,maxSpeed:0,deviations:0,outSince:0,outside:false};trkActiveStats.set(id,st);}
-  const now=Date.now(),dt=Math.min(15000,Math.max(0,now-st.lastAt));
-  if(st.lastPt){const meters=map.distance(st.lastPt,pt);if(meters>=2&&meters<500&&dt>0)st.km+=meters/1000;}
-  if(dt>0){if(spd>3)st.drivingMs+=dt;else st.stopMs+=dt;}
-  st.lastPt=pt;st.lastAt=now;st.maxSpeed=Math.max(st.maxSpeed,spd);
-  if(planned.length>=3){
-    let off=Infinity;for(let i=1;i<planned.length;i++){if(map.distance(planned[i-1],planned[i])>2500)continue;off=Math.min(off,trkActiveDistanceToSegment(pt,planned[i-1],planned[i]));}
-    if(Number.isFinite(off)&&off>200){if(!st.outSince)st.outSince=now;if(!st.outside&&now-st.outSince>=15000){st.outside=true;st.deviations++;}}
-    else if(off<100){st.outSince=0;st.outside=false;}
-  }
-  st.origin=String(d.origin||d.originName||d.originLocality||'Origen no informado');
-  st.destination=String(d.destination||d.destinationName||d.destinationLocality||'Sin destino asignado');
-  st.hasPlannedRoute=planned.length>=3;
-  st.speed=spd;
-  st.elapsed=Number.isFinite(Date.parse(d.startedAt||d.startTime))?now-Date.parse(d.startedAt||d.startTime):now-st.started;
-  st.events=Array.isArray(d.events)?d.events.length:(Number.isFinite(Number(d.eventsCount))?Number(d.eventsCount):null);
-  st.remaining=Number.isFinite(Number(d.remainingKm))&&d.remainingKm!=null?Number(d.remainingKm):null;
-  return st;
-}
-function trkActiveHtml(id,status){
-  const st=trkActiveStats.get(id);
-  if(status==='FINALIZADO')return '<b>Viaje finalizado</b><br>No hay estadísticas de viaje activo.';
-  if(!st)return 'Esperando datos GPS del viaje actual...';
-  return `<b>🚘 VIAJE ACTUAL · ${esc(id)}</b><div>📍 Origen: ${esc(st.origin)}</div><div>🏁 Destino: ${esc(st.destination)}</div><div>🛣️ Recorrido observado: ${st.km.toFixed(1)} km</div><div>📏 Restante: ${st.remaining==null?'Sin datos':st.remaining.toFixed(1)+' km'}</div><div>⏱️ Duración observada: ${trkActiveFmt(st.elapsed)}</div><div>🚗 Conducción observada: ${trkActiveFmt(st.drivingMs)}</div><div>☕ Detenido: ${trkActiveFmt(st.stopMs)}</div><div>⚡ Actual: ${st.speed} km/h · Máxima observada: ${st.maxSpeed} km/h</div><div>⚠️ Eventos: ${st.events==null?'Sin datos':st.events}</div><div>🚨 Desviaciones detectadas: ${st.hasPlannedRoute?st.deviations:"Sin ruta planificada"}</div><small>Estimaciones desde que se abrió Seguimiento. Desviaciones solo con ruta GPS planificada real; no se guardan en D1.</small>`;
-}
-const trkActiveBar=document.getElementById('detail');
-trkActiveBar.addEventListener('pointerover',e=>{const c=e.target.closest('.trkActiveCard');if(c&&trkActiveBar.contains(c))c.classList.add('trkActiveHover');});
-trkActiveBar.addEventListener('click',e=>{const c=e.target.closest('.trkActiveCard');if(!c||!trkActiveBar.contains(c))return;trkActivePinned=trkActivePinned===c.dataset.unit?'':c.dataset.unit;trkActiveBar.querySelectorAll('.trkActiveCard').forEach(x=>x.classList.toggle('trkPinned',x.dataset.unit===trkActivePinned));});
-/* Ajuste de ruta a calles reales (OSRM) con caché y sin cortar segmentos. */
-const trkRoadRouteCache = new Map();
-function trkLongRouteGeometry(points) {
-  return points;
-}
+const trkActiveBar = $('detail');
+trkActiveBar.addEventListener('pointerover', e => { const c = e.target.closest('.trkActiveCard'); if (c && trkActiveBar.contains(c)) c.classList.add('trkActiveHover'); });
+trkActiveBar.addEventListener('click', e => { const c = e.target.closest('.trkActiveCard'); if (!c || !trkActiveBar.contains(c)) return; trkActivePinned = trkActivePinned === c.dataset.unit ? '' : c.dataset.unit; trkActiveBar.querySelectorAll('.trkActiveCard').forEach(x => x.classList.toggle('trkPinned', x.dataset.unit === trkActivePinned)); });
 
+const trkRoadRouteCache = new Map();
+function trkLongRouteGeometry(points) { return points; }
 async function trkSnapRouteToRoads(points) {
   if (!Array.isArray(points) || points.length < 2) return points;
-  let totalDist = 0;
-  for (let i = 1; i < points.length; i++) totalDist += map.distance(points[i - 1], points[i]);
+  let totalDist = 0; for (let i = 1; i < points.length; i++) totalDist += map.distance(points[i - 1], points[i]);
   if (points.length >= 25 && (totalDist / (points.length - 1)) < 180) return points;
-
   const cacheKey = points.map(p => `${p[0].toFixed(4)},${p[1].toFixed(4)}`).join('|');
   if (trkRoadRouteCache.has(cacheKey)) return trkRoadRouteCache.get(cacheKey);
-
-  const step = points.length > 25 ? Math.ceil(points.length / 25) : 1;
-  const sampled = points.filter((_, i) => i === 0 || i === points.length - 1 || i % step === 0);
-  const coords = sampled.map(p => `${p[1]},${p[0]}`).join(';');
-
-  try {
-    const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`);
-    if (!r.ok) return points;
-    const j = await r.json();
-    const geom = j?.routes?.[0]?.geometry?.coordinates;
-    if (Array.isArray(geom) && geom.length >= 2) {
-      const snapped = geom.map(c => [c[1], c[0]]);
-      trkRoadRouteCache.set(cacheKey, snapped);
-      return snapped;
-    }
-  } catch (e) {
-    console.warn('No se pudo ajustar ruta a calles:', e.message);
-  }
+  const step = points.length > 25 ? Math.ceil(points.length / 25) : 1, sampled = points.filter((_, i) => i === 0 || i === points.length - 1 || i % step === 0), coords = sampled.map(p => `${p[1]},${p[0]}`).join(';');
+  try { const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`); if (!r.ok) return points; const j = await r.json(), geom = j?.routes?.[0]?.geometry?.coordinates; if (Array.isArray(geom) && geom.length >= 2) { const snapped = geom.map(c => [c[1], c[0]]); trkRoadRouteCache.set(cacheKey, snapped); return snapped; } } catch {}
   return points;
 }
 
@@ -2814,192 +1920,94 @@ async function pollLiveVehicle(vehicleId) {
     const r = await fetch(`${API_BASE}/api/trips/live?vehicleId=${encodeURIComponent(unitKey)}`); if (!r.ok) return { unitKey, unit, available: false, status: `HTTP ${r.status}` };
     const d = await r.json(), lat = Number(d?.lat), lon = Number(d?.lon), stUpper = String(d?.status || d?.state || '').toUpperCase();
     const finished = !d || d.active === false || d.ended === true || ['FINALIZADO','FINISHED','ENDED','CLOSED'].includes(stUpper);
-    if (finished || !Number.isFinite(lat) || !Number.isFinite(lon)) {
-      ['route','plannedRoute','originMarker','destinationMarker','marker'].forEach(k => { if (state[k] && map) { map.removeLayer(state[k]); state[k] = null; } });
-      state.points = []; state.lastPt = null; trkActiveStats.delete(unitKey); return { unitKey, unit, available: false, status: finished ? 'FINALIZADO' : 'SIN GPS' };
-    }
-    const pt = [lat, lon], origin = liveLatLon(d.originLat, d.originLon), destination = liveLatLon(d.destinationLat, d.destinationLon), realPlanned = normalizeLiveRoutePoints(d.routePoints);
-    const planned = realPlanned.length >= 2 ? realPlanned : [], unitColor = fleetRouteColor(unitKey);
-    state.weatherRoute=planned;
-    if (origin) { if (!state.originMarker) state.originMarker = L.marker(origin, {icon:L.divIcon({className:'',html:'<div style="font-size:22px">🟢</div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map); else state.originMarker.setLatLng(origin); }
-    if (destination) { if (!state.destinationMarker) state.destinationMarker = L.marker(destination, {icon:L.divIcon({className:'',html:'<div style="font-size:27px">🏁</div>',iconSize:[30,30],iconAnchor:[15,26]})}).addTo(map); else state.destinationMarker.setLatLng(destination); }
-    if (planned.length >= 2) {
-      const style = { color: unitColor, weight: 6, opacity: 0.95, dashArray: null };
-      const geometry = await trkSnapRouteToRoads(planned);
-      if (!state.plannedRoute) state.plannedRoute = L.polyline(geometry, style).addTo(map);
-      else { state.plannedRoute.setLatLngs(geometry); state.plannedRoute.setStyle(style); }
-    } else if (state.plannedRoute) {
-      map.removeLayer(state.plannedRoute);
-      state.plannedRoute = null;
-    }
-    const spd = Math.round(Number(d.speedKmh || 0)), moved = state.lastPt ? map.distance(state.lastPt, pt) : 0, moving = spd > 2 || moved >= 3;
-    state.lastPt = pt;
-    const last = state.points.at(-1);
-    if (!last || map.distance(last, pt) >= 2) {
-      state.points.push(pt);
-    }
+    if (finished || !Number.isFinite(lat) || !Number.isFinite(lon)) { ['route','plannedRoute','originMarker','destinationMarker','marker'].forEach(k => { if (state[k] && map) { map.removeLayer(state[k]); state[k] = null; } }); state.points = []; state.lastPt = null; trkActiveStats.delete(unitKey); return { unitKey, unit, available: false, status: finished ? 'FINALIZADO' : 'SIN GPS' }; }
+    const pt = [lat, lon], origin = liveLatLon(d.originLat, d.originLon), destination = liveLatLon(d.destinationLat, d.destinationLon), realPlanned = normalizeLiveRoutePoints(d.routePoints), planned = realPlanned.length >= 2 ? realPlanned : [], unitColor = fleetRouteColor(unitKey); state.weatherRoute = planned;
+    if (origin) { if (!state.originMarker) state.originMarker = L.marker(origin, { icon: L.divIcon({ className: '', html: '<div style="font-size:22px">🟢</div>', iconSize: [26,26], iconAnchor: [13,13] }) }).addTo(map); else state.originMarker.setLatLng(origin); }
+    if (destination) { if (!state.destinationMarker) state.destinationMarker = L.marker(destination, { icon: L.divIcon({ className: '', html: '<div style="font-size:27px">🏁</div>', iconSize: [30,30], iconAnchor: [15,26] }) }).addTo(map); else state.destinationMarker.setLatLng(destination); }
+    if (planned.length >= 2) { const style = { color: unitColor, weight: 6, opacity: 0.95, dashArray: null }, geometry = await trkSnapRouteToRoads(planned); if (!state.plannedRoute) state.plannedRoute = L.polyline(geometry, style).addTo(map); else { state.plannedRoute.setLatLngs(geometry); state.plannedRoute.setStyle(style); } } else if (state.plannedRoute) { map.removeLayer(state.plannedRoute); state.plannedRoute = null; }
+    const spd = Math.round(Number(d.speedKmh || 0)), moved = state.lastPt ? map.distance(state.lastPt, pt) : 0, moving = spd > 2 || moved >= 3; state.lastPt = pt;
+    const last = state.points.at(-1); if (!last || map.distance(last, pt) >= 2) state.points.push(pt);
     if (!state.route) state.route = L.polyline(state.points, { color: unitColor, weight: 4, opacity: .8 }).addTo(map); else state.route.setLatLngs(state.points);
-    const status = moving ? 'EN MOVIMIENTO' : 'DETENIDO';
-    trkActiveUpdate(unit,d,pt,spd,planned);
+    const status = moving ? 'EN MOVIMIENTO' : 'DETENIDO'; trkActiveUpdate(unit, d, pt, spd, planned);
     if (!state.marker) state.marker = L.marker(pt, { zIndexOffset: 1000, icon: L.divIcon({ className: '', html: `<div class="car-marker">🚘</div>`, iconSize: [32,32], iconAnchor: [16,16] }) }).addTo(map); else state.marker.setLatLng(pt);
     state.marker.bindPopup(`<b>${esc(status)} · ${esc(fleetUnitLabel(unit))}</b><br>👤 ${esc(resolveDriverLabel(String(d.driverId || unit.assignedDriverId || '').toUpperCase()))}<br>⚡ ${spd} km/h · ${esc(d.time || '')}`);
     return { unitKey, unit, available: true, status, speed: spd, point: pt };
   } catch { return { unitKey, unit, available: false, status: 'SIN CONEXIÓN' }; }
 }
-/* Clima de ruta: se consulta solo en SEGUIMIENTO, con cache de 10 minutos. */
+
 let trkWxLayer = null, trkWxLastKey = '', trkWxLastAt = 0, trkWxBusy = false, trkWxGeneration = 0;
-function trkWxReset() {
-  trkWxGeneration++; trkWxLastKey = ''; trkWxLastAt = 0;
-  if (trkWxLayer && map) map.removeLayer(trkWxLayer);
-  trkWxLayer = null;
-}
-function trkWxSymbol(code) {
-  if (code === 0) return '☀️';
-  if ([1,2].includes(code)) return '🌤️';
-  if (code === 3) return '☁️';
-  if ([45,48].includes(code)) return '🌫️';
-  if ([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code)) return '🌧️';
-  if ([71,73,75,77,85,86].includes(code)) return '🌨️';
-  if ([95,96,99].includes(code)) return '⛈️';
-  return '🌡️';
-}
-/* Clima compacto repartido parejo en toda la ruta, iconos chicos sin saturar. */
-const trkWxPlaceCache=new Map();
-function trkWxSamples(results){
+function trkWxReset() { trkWxGeneration++; trkWxLastKey = ''; trkWxLastAt = 0; if (trkWxLayer && map) map.removeLayer(trkWxLayer); trkWxLayer = null; }
+function trkWxSymbol(code) { if (code === 0) return '☀️'; if ([1,2].includes(code)) return '🌤️'; if (code === 3) return '☁️'; if ([45,48].includes(code)) return '🌫️'; if ([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code)) return '🌧️'; if ([71,73,75,77,85,86].includes(code)) return '🌨️'; if ([95,96,99].includes(code)) return '⛈️'; return '🌡️'; }
+const trkWxPlaceCache = new Map();
+function trkWxSamples(results) {
   const samples = [], limit = 16;
-  for(const x of results.filter(r=>r?.available)){
-    const state = multiLiveStates.get(x.unitKey);
-    const raw = state?.weatherRoute || state?.plannedRoute?.getLatLngs?.() || [];
-    const route = raw.map(p=>[Number(p.lat??p[0]),Number(p.lng??p[1])]).filter(p=>p.every(Number.isFinite));
-    if(!route.length){ samples.push({lat:x.point[0],lon:x.point[1],unit:x.unitKey}); continue; }
-
-    let routeLen = 0;
-    for(let i=1;i<route.length;i++) routeLen += map.distance(route[i-1], route[i]);
-    const spacing = Math.max(50000, routeLen / (limit - 1));
-
-    const add = pt => {
-      if(samples.length>=limit||!pt) return;
-      if(samples.some(p=>map.distance([p.lat,p.lon],pt)<15000)) return;
-      samples.push({lat:pt[0],lon:pt[1],unit:x.unitKey});
-    };
-
-    add(route[0]);
-    let total=0, next=spacing;
-    for(let i=1;i<route.length&&samples.length<limit-1;i++){
-      const a=route[i-1], b=route[i], length=map.distance(a,b);
-      if(length<=0) continue;
-      while(total+length>=next&&samples.length<limit-1){
-        const t=(next-total)/length;
-        add([a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t]);
-        next+=spacing;
-      }
-      total+=length;
-    }
-    if(route.length > 1) add(route.at(-1));
+  for (const x of results.filter(r => r?.available)) {
+    const state = multiLiveStates.get(x.unitKey), raw = state?.weatherRoute || state?.plannedRoute?.getLatLngs?.() || [], route = raw.map(p => [Number(p.lat ?? p[0]), Number(p.lng ?? p[1])]).filter(p => p.every(Number.isFinite));
+    if (!route.length) { samples.push({ lat: x.point[0], lon: x.point[1], unit: x.unitKey }); continue; }
+    let routeLen = 0; for (let i = 1; i < route.length; i++) routeLen += map.distance(route[i - 1], route[i]); const spacing = Math.max(50000, routeLen / (limit - 1));
+    const add = pt => { if (samples.length >= limit || !pt) return; if (samples.some(p => map.distance([p.lat, p.lon], pt) < 15000)) return; samples.push({ lat: pt[0], lon: pt[1], unit: x.unitKey }); };
+    add(route[0]); let total = 0, next = spacing;
+    for (let i = 1; i < route.length && samples.length < limit - 1; i++) { const a = route[i - 1], b = route[i], length = map.distance(a, b); if (length <= 0) continue; while (total + length >= next && samples.length < limit - 1) { const t = (next - total) / length; add([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); next += spacing; } total += length; }
+    if (route.length > 1) add(route.at(-1));
   }
   return samples;
 }
-async function trkWxPlace(lat,lon){
-  const key=lat.toFixed(3)+','+lon.toFixed(3);
-  if(trkWxPlaceCache.has(key))return trkWxPlaceCache.get(key);
-  try{
-    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=14&addressdetails=1`,{headers:{'Accept-Language':'es'}});
-    if(!r.ok)throw Error('Localidad no disponible');
-    const a=(await r.json()).address||{};
-    const place={locality:a.city||a.town||a.village||a.hamlet||a.municipality||a.county||'Localidad no identificada',province:a.state||a.province||'Provincia no identificada'};
-    trkWxPlaceCache.set(key,place);return place;
-  }catch{return {locality:'Localidad no disponible',province:'Provincia no disponible'};}
+async function trkWxPlace(lat, lon) {
+  const key = lat.toFixed(3) + ',' + lon.toFixed(3); if (trkWxPlaceCache.has(key)) return trkWxPlaceCache.get(key);
+  try { const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=14&addressdetails=1`, { headers: { 'Accept-Language': 'es' } }); if (!r.ok) throw Error(); const a = (await r.json()).address || {}, place = { locality: a.city || a.town || a.village || a.hamlet || a.municipality || a.county || 'Localidad no identificada', province: a.state || a.province || 'Provincia no identificada' }; trkWxPlaceCache.set(key, place); return place; } catch { return { locality: 'Localidad no disponible', province: 'Provincia no disponible' }; }
 }
-async function trkWxUpdate(results){
-  if($('mapView').style.display!=='grid'||$('mapModuleTag').textContent!=='SEGUIMIENTO')return;
-  const points=trkWxSamples(results);
-  if(!points.length){if(trkWxLayer)trkWxLayer.clearLayers();trkWxLastKey='';return;}
-  const key=points.map(p=>`${p.lat.toFixed(2)},${p.lon.toFixed(2)}`).join('|');
-  if(trkWxBusy||(key===trkWxLastKey&&Date.now()-trkWxLastAt<600000))return;
-  trkWxBusy=true;const generation=trkWxGeneration;
-  try{
-    const url='https://api.open-meteo.com/v1/forecast?latitude='+points.map(p=>p.lat).join(',')+'&longitude='+points.map(p=>p.lon).join(',')+'&current=temperature_2m,weather_code&timezone=auto';
-    const r=await fetch(url);if(!r.ok)throw Error('Clima HTTP '+r.status);
-    const json=await r.json(),entries=Array.isArray(json)?json:[json];
-    if(generation!==trkWxGeneration||$('mapView').style.display!=='grid')return;
-    if(!trkWxLayer)trkWxLayer=L.layerGroup().addTo(map);
-    trkWxLayer.clearLayers();
-    points.forEach((p,i)=>{
-      const current=entries[i]?.current;if(!current||!Number.isFinite(Number(current.temperature_2m)))return;
-      const temp=Math.round(Number(current.temperature_2m)),code=Number(current.weather_code),symbol=trkWxSymbol(code);
-      const condition=code===0?'Soleado':[1,2].includes(code)?'Parcialmente nublado':code===3?'Nublado':[45,48].includes(code)?'Niebla':[95,96,99].includes(code)?'Tormenta':[71,73,75,77,85,86].includes(code)?'Nieve':[51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code)?'Lluvia':'Condición actual';
-      const icon=L.divIcon({className:'',html:`<div class="trk-wx-mini">${symbol}</div>`,iconSize:[16,16],iconAnchor:[8,8]});
-      const marker=L.marker([p.lat,p.lon],{icon,zIndexOffset:600}).bindPopup(`<b>Territoria · Clima en ruta</b><br>${symbol} ${temp}°C · ${esc(condition)}`).addTo(trkWxLayer);
-      marker.on('click',async()=>{const place=await trkWxPlace(p.lat,p.lon);if(!trkWxLayer||!trkWxLayer.hasLayer(marker))return;marker.setPopupContent(`<b>${esc(place.locality)} · ${esc(place.province)}</b><br>${symbol} ${temp}°C · ${esc(condition)}<br><small>Territoria · Clima en ruta</small>`);marker.openPopup();});
+async function trkWxUpdate(results) {
+  if ($('mapView').style.display !== 'grid' || $('mapModuleTag').textContent !== 'SEGUIMIENTO') return;
+  const points = trkWxSamples(results); if (!points.length) { if (trkWxLayer) trkWxLayer.clearLayers(); trkWxLastKey = ''; return; }
+  const key = points.map(p => `${p.lat.toFixed(2)},${p.lon.toFixed(2)}`).join('|'); if (trkWxBusy || (key === trkWxLastKey && Date.now() - trkWxLastAt < 600000)) return;
+  trkWxBusy = true; const generation = trkWxGeneration;
+  try {
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + points.map(p => p.lat).join(',') + '&longitude=' + points.map(p => p.lon).join(',') + '&current=temperature_2m,weather_code&timezone=auto'); if (!r.ok) throw Error();
+    const json = await r.json(), entries = Array.isArray(json) ? json : [json]; if (generation !== trkWxGeneration || $('mapView').style.display !== 'grid') return;
+    if (!trkWxLayer) trkWxLayer = L.layerGroup().addTo(map); trkWxLayer.clearLayers();
+    points.forEach((p, i) => {
+      const current = entries[i]?.current; if (!current || !Number.isFinite(Number(current.temperature_2m))) return;
+      const temp = Math.round(Number(current.temperature_2m)), code = Number(current.weather_code), symbol = trkWxSymbol(code), condition = code === 0 ? 'Soleado' : [1,2].includes(code) ? 'Parcialmente nublado' : code === 3 ? 'Nublado' : [45,48].includes(code) ? 'Niebla' : [95,96,99].includes(code) ? 'Tormenta' : [71,73,75,77,85,86].includes(code) ? 'Nieve' : [51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code) ? 'Lluvia' : 'Condición actual';
+      const marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html: `<div class="trk-wx-mini">${symbol}</div>`, iconSize: [16,16], iconAnchor: [8,8] }), zIndexOffset: 600 }).bindPopup(`<b>Territoria · Clima en ruta</b><br>${symbol} ${temp}°C · ${esc(condition)}`).addTo(trkWxLayer);
+      marker.on('click', async () => { const place = await trkWxPlace(p.lat, p.lon); if (!trkWxLayer || !trkWxLayer.hasLayer(marker)) return; marker.setPopupContent(`<b>${esc(place.locality)} · ${esc(place.province)}</b><br>${symbol} ${temp}°C · ${esc(condition)}<br><small>Territoria · Clima en ruta</small>`); marker.openPopup(); });
     });
-    trkWxLastKey=key;trkWxLastAt=Date.now();
-  }catch(e){console.warn('Territoria clima:',e.message);}finally{trkWxBusy=false;}
+    trkWxLastKey = key; trkWxLastAt = Date.now();
+  } catch {} finally { trkWxBusy = false; }
 }
-/* POI cercanos a una unidad detenida: lugares posibles, no motivo confirmado. */
-let trkPoiLayer=null, trkPoiLastKey='', trkPoiLastAt=0, trkPoiBusy=false, trkPoiGeneration=0;
-function trkPoiReset(){
-  trkPoiGeneration++; trkPoiLastKey=''; trkPoiLastAt=0;
-  if(trkPoiLayer && map) map.removeLayer(trkPoiLayer);
-  trkPoiLayer=null;
-}
-async function trkPoiUpdate(results){
-  if($('mapView').style.display!=='grid' || $('mapModuleTag').textContent!=='SEGUIMIENTO')return;
-  const stopped=results.filter(x=>x?.available && x.status==='DETENIDO' && x.point).slice(0,3);
-  if(!stopped.length){if(trkPoiLayer)trkPoiLayer.clearLayers();trkPoiLastKey='';return;}
-  const key=stopped.map(x=>x.unitKey+':'+x.point.map(v=>Number(v).toFixed(2)).join(',')).join('|');
-  if(trkPoiBusy || (key===trkPoiLastKey && Date.now()-trkPoiLastAt<600000))return;
-  trkPoiBusy=true; const gen=trkPoiGeneration;
-  try{
-    const q='[out:json][timeout:18];('+stopped.map(x=>{
-      const lat=Number(x.point[0]),lon=Number(x.point[1]);
-      return `nwr["amenity"~"^(fuel|restaurant|cafe|fast_food)$"](around:650,${lat},${lon});`;
-    }).join('')+');out center 35;';
-    const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),22000);
-    let res;
-    try{res=await fetch('https://overpass.kumi.systems/api/interpreter?data='+encodeURIComponent(q),{signal:controller.signal});}
-    finally{clearTimeout(timer);}
-    if(!res.ok)throw Error('POI HTTP '+res.status);
-    const data=await res.json();
-    if(gen!==trkPoiGeneration || $('mapView').style.display!=='grid')return;
-    if(!trkPoiLayer)trkPoiLayer=L.layerGroup().addTo(map);
-    trkPoiLayer.clearLayers();
-    const seen=new Set();
-    for(const e of (data.elements||[])){
-      const lat=Number(e.lat??e.center?.lat),lon=Number(e.lon??e.center?.lon);
-      if(!Number.isFinite(lat)||!Number.isFinite(lon)||seen.has(e.type+e.id))continue;
-      seen.add(e.type+e.id);
-      const amenity=e.tags?.amenity, fuel=amenity==='fuel';
-      const icon=L.divIcon({className:'',html:`<div style="background:${fuel?'#14532d':'#7c2d12'};border:2px solid white;border-radius:50%;width:27px;height:27px;display:grid;place-items:center;box-shadow:0 2px 7px #0008;font-size:15px">${fuel?'⛽':'🍽️'}</div>`,iconSize:[27,27],iconAnchor:[13,13]});
-      const label=esc(e.tags?.name|| (fuel?'Estación de servicio':'Lugar para comer'));
-      L.marker([lat,lon],{icon}).bindPopup(`<b>${label}</b><br>${fuel?'Combustible':'Comida / cafetería'}<br><small>POI cercano · no confirma que el conductor se haya detenido aquí.</small>`).addTo(trkPoiLayer);
+
+let trkPoiLayer = null, trkPoiLastKey = '', trkPoiLastAt = 0, trkPoiBusy = false, trkPoiGeneration = 0;
+function trkPoiReset() { trkPoiGeneration++; trkPoiLastKey = ''; trkPoiLastAt = 0; if (trkPoiLayer && map) map.removeLayer(trkPoiLayer); trkPoiLayer = null; }
+async function trkPoiUpdate(results) {
+  if ($('mapView').style.display !== 'grid' || $('mapModuleTag').textContent !== 'SEGUIMIENTO') return;
+  const stopped = results.filter(x => x?.available && x.status === 'DETENIDO' && x.point).slice(0, 3); if (!stopped.length) { if (trkPoiLayer) trkPoiLayer.clearLayers(); trkPoiLastKey = ''; return; }
+  const key = stopped.map(x => x.unitKey + ':' + x.point.map(v => Number(v).toFixed(2)).join(',')).join('|'); if (trkPoiBusy || (key === trkPoiLastKey && Date.now() - trkPoiLastAt < 600000)) return;
+  trkPoiBusy = true; const gen = trkPoiGeneration;
+  try {
+    const q = '[out:json][timeout:18];(' + stopped.map(x => `nwr["amenity"~"^(fuel|restaurant|cafe|fast_food)$"](around:650,${Number(x.point[0])},${Number(x.point[1])});`).join('') + ');out center 35;';
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 22000); let res;
+    try { res = await fetch('https://overpass.kumi.systems/api/interpreter?data=' + encodeURIComponent(q), { signal: controller.signal }); } finally { clearTimeout(timer); }
+    if (!res.ok) throw Error(); const data = await res.json(); if (gen !== trkPoiGeneration || $('mapView').style.display !== 'grid') return;
+    if (!trkPoiLayer) trkPoiLayer = L.layerGroup().addTo(map); trkPoiLayer.clearLayers(); const seen = new Set();
+    for (const e of (data.elements || [])) {
+      const lat = Number(e.lat ?? e.center?.lat), lon = Number(e.lon ?? e.center?.lon); if (!Number.isFinite(lat) || !Number.isFinite(lon) || seen.has(e.type + e.id)) continue; seen.add(e.type + e.id);
+      const fuel = e.tags?.amenity === 'fuel', icon = L.divIcon({ className: '', html: `<div style="background:${fuel ? '#14532d' : '#7c2d12'};border:2px solid white;border-radius:50%;width:27px;height:27px;display:grid;place-items:center;box-shadow:0 2px 7px #0008;font-size:15px">${fuel ? '⛽' : '🍽️'}</div>`, iconSize: [27,27], iconAnchor: [13,13] });
+      L.marker([lat, lon], { icon }).bindPopup(`<b>${esc(e.tags?.name || (fuel ? 'Estación de servicio' : 'Lugar para comer'))}</b><br>${fuel ? 'Combustible' : 'Comida / cafetería'}<br><small>POI cercano · no confirma que el conductor se haya detenido aquí.</small>`).addTo(trkPoiLayer);
     }
-    trkPoiLastKey=key;trkPoiLastAt=Date.now();
-  }catch(e){console.warn('Territoria POI:',e.message);trkPoiLastKey=key;trkPoiLastAt=Date.now();}
-  finally{trkPoiBusy=false;}
+    trkPoiLastKey = key; trkPoiLastAt = Date.now();
+  } catch { trkPoiLastKey = key; trkPoiLastAt = Date.now(); } finally { trkPoiBusy = false; }
 }
+
 async function refreshAllFleetLive() {
   if (fleetLiveRefreshBusy) return; fleetLiveRefreshBusy = true;
   try {
-    const units = Object.values(getFleetDb()).filter(u => String(u.status || '').toUpperCase() === 'OPERATIVO');
-    if (!units.length) { $('mapTitle').textContent = 'SEGUIMIENTO · No hay unidades operativas en Flota'; return; }
-    const results = await Promise.all(units.map(u => pollLiveVehicle(u.unitId)));
-    const visible = results.filter(x => x?.available), movingNow = visible.filter(x => x.status === 'EN MOVIMIENTO'), stoppedNow = visible.filter(x => x.status === 'DETENIDO');
+    const units = Object.values(getFleetDb()).filter(u => String(u.status || '').toUpperCase() === 'OPERATIVO'); if (!units.length) { $('mapTitle').textContent = 'SEGUIMIENTO · No hay unidades operativas en Flota'; return; }
+    const results = await Promise.all(units.map(u => pollLiveVehicle(u.unitId))), visible = results.filter(x => x?.available), movingNow = visible.filter(x => x.status === 'EN MOVIMIENTO'), stoppedNow = visible.filter(x => x.status === 'DETENIDO');
     const banner = $('moveAlertBanner'), bannerText = $('moveAlertText');
-    if (banner && bannerText) {
-      banner.style.display = 'flex';
-      if (movingNow.length) { banner.classList.remove('stopped'); bannerText.textContent = movingNow.map(x => `${x.unit.unitId} · EN MOVIMIENTO · ${x.speed} km/h`).join('  |  '); }
-      else if (stoppedNow.length) { banner.classList.add('stopped'); bannerText.textContent = stoppedNow.map(x => `${x.unit.unitId} · DETENIDO`).join('  |  '); }
-      else { banner.classList.add('stopped'); bannerText.textContent = 'FLOTA · SIN POSICIÓN GPS ACTIVA'; }
-    }
-    trkWxUpdate(results);
-    trkPoiUpdate(results);
-    const bounds = visible.map(x => x.point);
-    if (!fleetInitialFitDone && !fleetUserViewportLocked && bounds.length > 0) {
-      fleetInitialFitDone = true; if (bounds.length > 1) map.fitBounds(bounds, { padding: [70,70], maxZoom: 15 }); else map.setView(bounds[0], Math.max(map.getZoom(), 14));
-    }
-    $('mapTitle').textContent = `SEGUIMIENTO · ${visible.length} de ${units.length} unidad(es) con posición GPS`;
-    $('detail').classList.add('trkFleetSummary');
-    $('detail').innerHTML = `<div><h2 style="margin:0 0 2px;font-size:13px">FLOTA EN VIVO · <span style="color:var(--accent-bright)">${visible.length}/${units.length}</span></h2><span style="color:var(--muted);font-size:11px">Actualización cada 4 segundos</span></div>${results.map(x => { const st = String(x.status || '').toUpperCase(); const cls = st === 'EN MOVIMIENTO' ? 'trkFleetMoving' : st === 'FINALIZADO' ? 'trkFleetFinished' : st === 'DETENIDO' ? 'trkFleetStopped' : 'trkFleetUnavailable'; return `<div class="kpi ${cls} trkActiveCard ${trkActivePinned===x.unitKey?'trkPinned':''}" data-unit="${esc(x.unitKey)}" tabindex="0" style="margin:0;padding:6px 8px"><span>${esc(fleetUnitLabel(x.unit))}</span><b>${x.available ? esc(x.status + ' · ' + x.speed + ' km/h') : esc(x.status)}</b><div class="trkActiveTooltip">${trkActiveHtml(x.unitKey,x.status)}</div></div>`; }).join('')}`;
+    if (banner && bannerText) { banner.style.display = 'flex'; if (movingNow.length) { banner.classList.remove('stopped'); bannerText.textContent = movingNow.map(x => `${x.unit.unitId} · EN MOVIMIENTO · ${x.speed} km/h`).join('  |  '); } else if (stoppedNow.length) { banner.classList.add('stopped'); bannerText.textContent = stoppedNow.map(x => `${x.unit.unitId} · DETENIDO`).join('  |  '); } else { banner.classList.add('stopped'); bannerText.textContent = 'FLOTA · SIN POSICIÓN GPS ACTIVA'; } }
+    trkWxUpdate(results); trkPoiUpdate(results);
+    const bounds = visible.map(x => x.point); if (!fleetInitialFitDone && !fleetUserViewportLocked && bounds.length > 0) { fleetInitialFitDone = true; if (bounds.length > 1) map.fitBounds(bounds, { padding: [70,70], maxZoom: 15 }); else map.setView(bounds[0], Math.max(map.getZoom(), 14)); }
+    $('mapTitle').textContent = `SEGUIMIENTO · ${visible.length} de ${units.length} unidad(es) con posición GPS`; $('detail').classList.add('trkFleetSummary');
+    $('detail').innerHTML = `<div><h2 style="margin:0 0 2px;font-size:13px">FLOTA EN VIVO · <span style="color:var(--accent-bright)">${visible.length}/${units.length}</span></h2><span style="color:var(--muted);font-size:11px">Actualización cada 4 segundos</span></div>${results.map(x => { const st = String(x.status || '').toUpperCase(), cls = st === 'EN MOVIMIENTO' ? 'trkFleetMoving' : st === 'FINALIZADO' ? 'trkFleetFinished' : st === 'DETENIDO' ? 'trkFleetStopped' : 'trkFleetUnavailable'; return `<div class="kpi ${cls} trkActiveCard ${trkActivePinned === x.unitKey ? 'trkPinned' : ''}" data-unit="${esc(x.unitKey)}" tabindex="0" style="margin:0;padding:6px 8px"><span>${esc(fleetUnitLabel(x.unit))}</span><b>${x.available ? esc(x.status + ' · ' + x.speed + ' km/h') : esc(x.status)}</b><div class="trkActiveTooltip">${trkActiveHtml(x.unitKey, x.status)}</div></div>`; }).join('')}`;
   } finally { fleetLiveRefreshBusy = false; }
 }
 function startLivePolling() {
@@ -3014,31 +2022,19 @@ function startLivePolling() {
 /* Destinos Energy */
 const ENERGY_API = 'https://territoria-energy-api.elexpreso17.workers.dev';
 let energyDestinations = [];
-function closeEnergyDestinations(){ $('energyDestModal').style.display='none'; }
-function energyCoords(f){
-  const p=f?.properties||f?.datos||f||{}, g=f?.geometry||f?.geometria||null;
-  if(g?.type==='Point'&&Array.isArray(g.coordinates)) return {lat:Number(g.coordinates[1]),lon:Number(g.coordinates[0])};
-  const lat=Number(p.lat??p.LAT??p.latitud??p.LATITUD??p.coordenadax??p.COORDENADAX), lon=Number(p.lon??p.LON??p.longitud??p.LONGITUD??p.coordenaday??p.COORDENADAY);
-  return Number.isFinite(lat)&&Number.isFinite(lon)?{lat,lon}:null;
-}
-function energyInfo(f,type){
-  const p=f?.properties||f?.datos||f||{};
-  return {name:String(p.sigla||p.SIGLA||p.nombre||p.NOMBRE||p.nombre_planta||p.NOMBRE_PLANTA||p.instalacion||p.yacimiento||p._id||f?.id||'Destino Energy'),operator:String(p.operador||p.OPERADOR||p.empresa||p.EMPRESA||p.operadora||'Sin operadora'),type,coords:energyCoords(f),raw:f};
-}
-function openEnergyDestinations(){
-  $('energyVehicle').innerHTML=Object.values(getFleetDb()).filter(u=>String(u.status||'').toUpperCase()==='OPERATIVO').map(u=>`<option value="${esc(u.unitId)}">${esc(fleetUnitLabel(u))}</option>`).join('')||'<option value="">Sin unidades operativas</option>';
-  $('energyDestModal').style.display='block'; loadEnergyDestinations();
-}
-async function loadEnergyDestinations(){
-  const type=$('energyType').value, region=$('energyRegion').value, q=$('energySearch').value.trim().toLowerCase();
-  $('energyStatus').textContent='Consultando destinos...'; $('energyResults').innerHTML='';
-  const url=region==='mendoza'?`${ENERGY_API}/api/mendoza/${type==='pozos'?'pozos?limite=10000':'plantas?limite=5000'}`:(type==='pozos'?`${ENERGY_API}/api/pozos?inicio=0&limite=3000`:`${ENERGY_API}/api/infraestructura?tipo=plantas`);
-  try{
-    const r=await fetch(url,{cache:'no-store'}), j=await r.json(), arr=j.features||j.registros||j.items||j.data||[];
-    energyDestinations=arr.map(x=>energyInfo(x,type)).filter(x=>x.coords&&(!q||`${x.name} ${x.operator}`.toLowerCase().includes(q))).slice(0,400);
-    $('energyStatus').textContent=`${energyDestinations.length} destinos con coordenadas`;
-    $('energyResults').innerHTML=energyDestinations.map((x,i)=>`<button type="button" class="btn secondary" style="text-align:left;min-height:62px;white-space:normal" onclick="planEnergyRoute(${i})"><b style="display:block;color:#ffb000">${esc(x.type==='pozos'?'🛢 POZO':'🏭 PLANTA')} · ${esc(x.name)}</b><span style="font-size:11px;color:#b9ada2">${esc(x.operator)} · ${x.coords.lat.toFixed(5)}, ${x.coords.lon.toFixed(5)}</span></button>`).join('')||'<div style="color:#a89c91">No se encontraron destinos con coordenadas.</div>';
-  }catch(e){ $('energyStatus').textContent='Error: '+e.message; }
+function closeEnergyDestinations() { $('energyDestModal').style.display = 'none'; }
+function energyCoords(f) { const p = f?.properties || f?.datos || f || {}, g = f?.geometry || f?.geometria || null; if (g?.type === 'Point' && Array.isArray(g.coordinates)) return { lat: Number(g.coordinates[1]), lon: Number(g.coordinates[0]) }; const lat = Number(p.lat ?? p.LAT ?? p.latitud ?? p.LATITUD ?? p.coordenadax ?? p.COORDENADAX), lon = Number(p.lon ?? p.LON ?? p.longitud ?? p.LONGITUD ?? p.coordenaday ?? p.COORDENADAY); return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null; }
+function energyInfo(f, type) { const p = f?.properties || f?.datos || f || {}; return { name: String(p.sigla || p.SIGLA || p.nombre || p.NOMBRE || p.nombre_planta || p.NOMBRE_PLANTA || p.instalacion || p.yacimiento || p._id || f?.id || 'Destino Energy'), operator: String(p.operador || p.OPERADOR || p.empresa || p.EMPRESA || p.operadora || 'Sin operadora'), type, coords: energyCoords(f), raw: f }; }
+function openEnergyDestinations() { $('energyVehicle').innerHTML = Object.values(getFleetDb()).filter(u => String(u.status || '').toUpperCase() === 'OPERATIVO').map(u => `<option value="${esc(u.unitId)}">${esc(fleetUnitLabel(u))}</option>`).join('') || '<option value="">Sin unidades operativas</option>'; $('energyDestModal').style.display = 'block'; loadEnergyDestinations(); }
+async function loadEnergyDestinations() {
+  const type = $('energyType').value, region = $('energyRegion').value, q = $('energySearch').value.trim().toLowerCase(); $('energyStatus').textContent = 'Consultando destinos...'; $('energyResults').innerHTML = '';
+  const url = region === 'mendoza' ? `${ENERGY_API}/api/mendoza/${type === 'pozos' ? 'pozos?limite=10000' : 'plantas?limite=5000'}` : (type === 'pozos' ? `${ENERGY_API}/api/pozos?inicio=0&limite=3000` : `${ENERGY_API}/api/infraestructura?tipo=plantas`);
+  try {
+    const r = await fetch(url, { cache: 'no-store' }), j = await r.json(), arr = j.features || j.registros || j.items || j.data || [];
+    energyDestinations = arr.map(x => energyInfo(x, type)).filter(x => x.coords && (!q || `${x.name} ${x.operator}`.toLowerCase().includes(q))).slice(0, 400);
+    $('energyStatus').textContent = `${energyDestinations.length} destinos con coordenadas`;
+    $('energyResults').innerHTML = energyDestinations.map((x, i) => `<button type="button" class="btn secondary" style="text-align:left;min-height:62px;white-space:normal" onclick="planEnergyRoute(${i})"><b style="display:block;color:#ffb000">${esc(x.type === 'pozos' ? '🛢 POZO' : '🏭 PLANTA')} · ${esc(x.name)}</b><span style="font-size:11px;color:#b9ada2">${esc(x.operator)} · ${x.coords.lat.toFixed(5)}, ${x.coords.lon.toFixed(5)}</span></button>`).join('') || '<div style="color:#a89c91">No se encontraron destinos con coordenadas.</div>';
+  } catch (e) { $('energyStatus').textContent = 'Error: ' + e.message; }
 }
 $('btnEnergyDestinations').onclick = openEnergyDestinations;
 </script>
