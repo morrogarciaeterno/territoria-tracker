@@ -418,26 +418,55 @@
       margin-bottom: 14px;
     }
 
-    /* Calendario mensual en Estadísticas */
-    #statsMonthCalendar {
+    /* Layout unificado: calendario a la izquierda (320px), historial a la derecha */
+    .calSplitGrid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .calCompactBox {
       background: #1c1816;
       border: 1px solid #5a4531;
       border-radius: 12px;
       padding: 12px;
-      margin-bottom: 14px;
+      overflow: hidden;
     }
+    .calCompactBox .trkCalGrid {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 3px;
+    }
+    .calCompactBox .trkCalDay {
+      min-width: 0;
+      min-height: 40px;
+      padding: 3px 1px;
+      font-size: 10px;
+      gap: 1px;
+      overflow: hidden;
+    }
+    .calCompactBox .trkCalDay small {
+      font-size: 8px;
+      line-height: 1.1;
+      text-align: center;
+    }
+    .calCompactBox .trkCalTop strong { font-size: 13px; }
+    .calCompactBox .trkCalTop button { padding: 5px 7px; font-size: 10px; }
+    .calCompactBox .trkCalWeek { font-size: 9px; }
+    .calCompactBox .trkCalInfo { font-size: 10px; line-height: 1.4; }
+
+    /* Calendario mensual compacto (dentro de columna izquierda en Estadísticas) */
     .statsCalTop {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 10px;
     }
-    .statsCalTop strong { color: var(--accent-bright); font-size: 13.5px; }
+    .statsCalTop strong { color: var(--accent-bright); font-size: 13px; }
     .statsCalGrid {
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
     }
     .statsCalMonthBtn {
       cursor: pointer;
@@ -445,10 +474,10 @@
       border-radius: 8px;
       background: #30251f;
       color: var(--text);
-      padding: 8px 6px;
+      padding: 8px 4px;
       font: inherit;
       font-weight: 700;
-      font-size: 11.5px;
+      font-size: 11px;
       text-transform: capitalize;
       transition: 0.15s;
     }
@@ -773,10 +802,9 @@
       #cover { grid-template-columns: 1fr; overflow-y: auto; }
       .coverPhoto { min-height: 42vh; }
       .hubGrid { grid-template-columns: repeat(2, 1fr); }
-      .driverGrid { grid-template-columns: 1fr; }
+      .driverGrid, .calSplitGrid { grid-template-columns: 1fr; }
       .searchPanel, .crudFormGrid { grid-template-columns: 1fr; }
       .statsSummaryGrid { grid-template-columns: repeat(3, 1fr); }
-      .statsCalGrid { grid-template-columns: repeat(4, 1fr); }
     }
 
     @media (max-width: 640px) {
@@ -787,7 +815,6 @@
       .mapBottomBar > div:first-child { grid-column: 1 / -1; }
       .playbackBar { flex-wrap: wrap; justify-content: center; }
       .statsSummaryGrid { grid-template-columns: repeat(2, 1fr); }
-      .statsCalGrid { grid-template-columns: repeat(3, 1fr); }
     }
   
 .trk-wx-bubble .trk-wx-label{font-size:10px;line-height:1;font-weight:900}
@@ -1167,7 +1194,7 @@
   </div>
 </div>
 
-<!-- MÓDULO COMBUSTIBLE -->
+<!-- MÓDULO COMBUSTIBLE (CALENDARIO A LA IZQUIERDA, HISTORIAL A LA DERECHA) -->
 <section id="fuelView" class="moduleView">
   <div class="topBarView">
     <div class="brandInline">TERRITORIA <span>COMBUSTIBLE</span><span class="tagPill">CONTROL DE COMBUSTIBLE</span></div>
@@ -1183,14 +1210,24 @@
         <div><h3>⛽ Historial de cargas</h3><small>Importes, litros, precio por litro y odómetro por unidad</small></div>
         <select id="fuelUnit" class="monthInput" style="min-width:300px;width:auto;max-width:100%"></select>
       </div>
-      <div id="fuelSummary" style="padding:10px;color:#a7d6d4"></div>
-      <div id="fuelKpiGrid" class="statsSummaryGrid" style="grid-template-columns:repeat(4,1fr)"></div>
-      <div id="fuelMsg" role="status" style="padding:8px;color:#f5c57b"></div>
-      <div class="dbTableWrap">
-        <table class="dbTable">
-          <thead><tr><th>Fecha y hora</th><th>Unidad</th><th>Litros</th><th>Odómetro</th><th>Importe</th><th>$/L</th><th>Estación / localidad</th><th>Depósito</th><th>Acciones</th></tr></thead>
-          <tbody id="fuelRows"></tbody>
-        </table>
+      <div class="calSplitGrid">
+        <div>
+          <div id="fuelCalendar" class="calCompactBox"></div>
+          <div class="card" style="margin-top:14px">
+            <span class="tagPill">RESUMEN DE COMBUSTIBLE</span>
+            <div id="fuelSummary" style="padding:8px 0;color:#a7d6d4;font-size:11.5px"></div>
+            <div id="fuelKpiGrid" class="kpiGrid"></div>
+          </div>
+        </div>
+        <div>
+          <div id="fuelMsg" role="status" style="padding:0 0 8px;color:#f5c57b;font-size:11.5px"></div>
+          <div class="dbTableWrap">
+            <table class="dbTable">
+              <thead><tr><th>Fecha y hora</th><th>Unidad</th><th>Litros</th><th>Odómetro</th><th>Importe</th><th>$/L</th><th>Estación / localidad</th><th>Depósito</th><th>Acciones</th></tr></thead>
+              <tbody id="fuelRows"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
   </div>
@@ -1212,7 +1249,7 @@
  </div>
 </div>
 
-<!-- MÓDULO ESTADÍSTICAS Y RANKING MENSUAL -->
+<!-- MÓDULO ESTADÍSTICAS (CALENDARIO A LA IZQUIERDA, RESULTADOS A LA DERECHA) -->
 <section id="statsView" class="moduleView">
   <div class="topBarView">
     <div class="brandInline">
@@ -1243,45 +1280,48 @@
         </div>
       </div>
 
-      <!-- Calendario mensual de Estadísticas -->
-      <div id="statsMonthCalendar"></div>
+      <div class="calSplitGrid">
+        <!-- Columna izquierda: calendario mensual + premio/riesgo -->
+        <div>
+          <div id="statsMonthCalendar" class="calCompactBox"></div>
+          <div id="statsAwardsGrid" style="display:grid;gap:10px;margin-top:14px"></div>
+        </div>
 
-      <!-- Premio / Riesgo -->
-      <div id="statsAwardsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:14px"></div>
+        <!-- Columna derecha: destacados + buscador + tabla filtrada -->
+        <div>
+          <div id="statsHighlightsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px"></div>
 
-      <!-- Destacados del mes -->
-      <div id="statsHighlightsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px"></div>
+          <div class="searchPanel" style="margin-bottom:12px;grid-template-columns:1fr auto">
+            <input id="statsSearchInput" placeholder="Buscar conductor por ID, nombre o unidad (ej. FLOTA-01)...">
+            <button type="button" class="btn secondary" id="btnStatsClearSearch">Limpiar</button>
+          </div>
 
-      <!-- Buscador individual (evita mostrar datos crudos de todos) -->
-      <div class="searchPanel" style="margin-bottom:12px;grid-template-columns:1fr auto">
-        <input id="statsSearchInput" placeholder="Buscar conductor por ID, nombre o unidad (ej. FLOTA-01)...">
-        <button type="button" class="btn secondary" id="btnStatsClearSearch">Limpiar</button>
-      </div>
+          <div id="statsSummaryGrid" class="statsSummaryGrid"></div>
 
-      <div id="statsSummaryGrid" class="statsSummaryGrid"></div>
+          <div id="statsStatusMsg" style="font-size:11px;color:var(--accent-bright);margin-bottom:8px"></div>
 
-      <div id="statsStatusMsg" style="font-size:11px;color:var(--accent-bright);margin-bottom:8px"></div>
-
-      <div class="dbTableWrap">
-        <table class="dbTable">
-          <thead>
-            <tr>
-              <th>Pos.</th>
-              <th>Conductor</th>
-              <th>Unidad</th>
-              <th>Viajes</th>
-              <th>Km</th>
-              <th>🛑 Frenadas</th>
-              <th>⚡ Acelerac.</th>
-              <th>↩️ Giros</th>
-              <th>🏫 Escuela</th>
-              <th>🚀 Exceso Vel.</th>
-              <th>Tasa / Score</th>
-              <th>Detalle</th>
-            </tr>
-          </thead>
-          <tbody id="rankingTableBody"></tbody>
-        </table>
+          <div class="dbTableWrap">
+            <table class="dbTable">
+              <thead>
+                <tr>
+                  <th>Pos.</th>
+                  <th>Conductor</th>
+                  <th>Unidad</th>
+                  <th>Viajes</th>
+                  <th>Km</th>
+                  <th>🛑 Frenadas</th>
+                  <th>⚡ Acelerac.</th>
+                  <th>↩️ Giros</th>
+                  <th>🏫 Escuela</th>
+                  <th>🚀 Exceso Vel.</th>
+                  <th>Tasa / Score</th>
+                  <th>Detalle</th>
+                </tr>
+              </thead>
+              <tbody id="rankingTableBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
   </div>
@@ -1512,8 +1552,8 @@ function renderStatsMonthCalendar() {
   const months = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
   root.innerHTML = `
     <div class="statsCalTop">
-      <strong>📅 Seleccioná el mes · ${statsCalYear}</strong>
-      <div style="display:flex;gap:6px">
+      <strong>📅 ${statsCalYear}</strong>
+      <div style="display:flex;gap:5px">
         <button type="button" class="btn secondary sm" onclick="changeStatsCalYear(-1)">◀ ${statsCalYear - 1}</button>
         <button type="button" class="btn secondary sm" onclick="changeStatsCalYear(1)">${statsCalYear + 1} ▶</button>
       </div>
@@ -1521,9 +1561,10 @@ function renderStatsMonthCalendar() {
     <div class="statsCalGrid">
       ${months.map((m, i) => {
         const val = `${statsCalYear}-${String(i + 1).padStart(2, '0')}`;
-        return `<button type="button" class="statsCalMonthBtn ${selected === val ? 'active' : ''}" onclick="pickStatsMonth('${val}')">${m} ${statsCalYear}</button>`;
+        return `<button type="button" class="statsCalMonthBtn ${selected === val ? 'active' : ''}" onclick="pickStatsMonth('${val}')">${m}</button>`;
       }).join('')}
     </div>
+    <p class="trkCalInfo" style="margin:8px 0 0">Mes seleccionado: <b>${esc(selected)}</b>. Tocá un mes para consultar.</p>
   `;
 }
 
@@ -1548,7 +1589,7 @@ function renderStatsAwards() {
 
   if (!eligible.length) {
     box.innerHTML = `
-      <div class="kpi" style="grid-column:1/-1;border-left:4px solid var(--muted)">
+      <div class="kpi" style="border-left:4px solid var(--muted)">
         <span>Evaluación mensual (mín. ${MIN_TRIPS_EVAL} viajes o ${MIN_KM_EVAL} km)</span>
         <b>Sin conductores que alcancen el mínimo este mes</b>
       </div>`;
@@ -2528,9 +2569,105 @@ async function saveTechFor(id){
   const data=await res.json(); if(!res.ok||!data.ok)throw Error(data.error||`HTTP ${res.status}`);
 }
 
-/* Territoria Combustible */
-let fuelRecords=[];
-const fuelMoney=v=>v==null?'Sin importe':new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:2}).format(Number(v));
+/* Territoria Combustible con calendario a la izquierda */
+let fuelRecords = [];
+let fuelCalMonth = '', fuelCalSelectedDay = '';
+const fuelMoney = v => v == null ? 'Sin importe' : new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 2 }).format(Number(v));
+
+function fuelDayKey(loadedAt) {
+  if (!loadedAt) return '';
+  const d = new Date(loadedAt);
+  if (!Number.isFinite(d.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Argentina/Mendoza',
+    year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(d);
+  const get = x => parts.find(p => p.type === x)?.value || '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+function fuelCalChange(delta) {
+  const [y, m] = (fuelCalMonth || new Date().toISOString().slice(0, 7)).split('-').map(Number);
+  fuelCalMonth = new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 7);
+  fuelCalSelectedDay = '';
+  renderFuelCalendarAndRows();
+}
+function fuelCalPick(day) {
+  fuelCalSelectedDay = fuelCalSelectedDay === day ? '' : day;
+  renderFuelCalendarAndRows();
+}
+function fuelCalAll() {
+  fuelCalSelectedDay = '';
+  renderFuelCalendarAndRows();
+}
+function renderFuelCalendarAndRows() {
+  const root = $('fuelCalendar');
+  if (root) {
+    const days = fuelRecords.map(r => fuelDayKey(r.loadedAt)).filter(Boolean);
+    if (!fuelCalMonth) fuelCalMonth = (days.slice().sort().at(-1) || new Date().toISOString().slice(0, 7)).slice(0, 7);
+    const [y, m] = fuelCalMonth.split('-').map(Number);
+    const first = new Date(Date.UTC(y, m - 1, 1));
+    const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const offset = (first.getUTCDay() + 6) % 7;
+    const counts = {};
+    days.forEach(d => { counts[d] = (counts[d] || 0) + 1; });
+    const title = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(first);
+    const cells = Array.from({ length: offset }, () => '<span></span>');
+    for (let dayNum = 1; dayNum <= count; dayNum++) {
+      const day = fuelCalMonth + '-' + String(dayNum).padStart(2, '0');
+      const c = counts[day] || 0;
+      cells.push(`<button type="button" class="trkCalDay ${c ? 'hasTrips' : ''} ${fuelCalSelectedDay === day ? 'selected' : ''}" onclick="fuelCalPick('${day}')">${dayNum}${c ? `<small>${c} carga${c === 1 ? '' : 's'}</small>` : ''}</button>`);
+    }
+    root.innerHTML = `<div class="trkCalTop"><strong>📅 ${title}</strong><div style="display:flex;gap:6px"><button type="button" onclick="fuelCalChange(-1)">◀</button><button type="button" onclick="fuelCalChange(1)">▶</button><button type="button" onclick="fuelCalAll()">Ver todos</button></div></div><div class="trkCalGrid">${['L','M','X','J','V','S','D'].map(x => `<span class="trkCalWeek">${x}</span>`).join('')}${cells.join('')}</div><p class="trkCalInfo">${fuelCalSelectedDay ? 'Filtrando: ' + fuelCalSelectedDay + ' · ' : ''}${days.length} carga(s) registrada(s). Tocá un día para filtrar.</p>`;
+  }
+
+  const visible = fuelCalSelectedDay
+    ? fuelRecords.filter(r => fuelDayKey(r.loadedAt) === fuelCalSelectedDay)
+    : fuelRecords;
+
+  const totalLiters = visible.reduce((a, r) => a + Number(r.liters || 0), 0);
+  const totalCost = visible.reduce((a, r) => a + Number(r.totalCost || 0), 0);
+  const avgPrice = totalLiters > 0 ? totalCost / totalLiters : 0;
+  const ordered = [...visible].sort((a, b) => Number(a.odometerKm || 0) - Number(b.odometerKm || 0));
+  const lastOdo = ordered.length ? Number(ordered.at(-1).odometerKm || 0) : 0;
+
+  let realCons = null, lastFull = null, litersSinceFull = 0;
+  for (const r of ordered) {
+    litersSinceFull += Number(r.liters || 0);
+    if (r.fullTank) {
+      if (lastFull) {
+        const dist = Number(r.odometerKm) - Number(lastFull.odometerKm);
+        if (dist > 0) realCons = (litersSinceFull * 100) / dist;
+      }
+      lastFull = r;
+      litersSinceFull = 0;
+    }
+  }
+
+  $('fuelSummary').textContent = `${visible.length} carga(s) · ${totalLiters.toFixed(2)} L · ${fuelMoney(totalCost)}`;
+  $('fuelKpiGrid').innerHTML = `
+    <div class="kpi"><span>💰 Gasto total</span><b>${esc(fuelMoney(totalCost))}</b></div>
+    <div class="kpi"><span>⛽ Promedio / L</span><b>${totalLiters > 0 ? esc(fuelMoney(avgPrice)) + '/L' : '--'}</b></div>
+    <div class="kpi"><span>🛣️ Último odo</span><b>${lastOdo > 0 ? lastOdo.toFixed(1) + ' km' : '--'}</b></div>
+    <div class="kpi"><span>📊 Consumo real</span><b>${realCons !== null ? realCons.toFixed(1) + ' L/100' : 'Esp. 2 llenos'}</b></div>
+  `;
+
+  $('fuelRows').innerHTML = visible.length ? visible.map(r => {
+    const origIdx = fuelRecords.indexOf(r);
+    const ppl = (r.totalCost != null && Number(r.liters) > 0) ? fuelMoney(Number(r.totalCost) / Number(r.liters)) + '/L' : '--';
+    return `<tr>
+      <td>${esc(r.loadedAt ? new Date(r.loadedAt).toLocaleString('es-AR', { timeZone: 'America/Argentina/Mendoza', hour12: false }) : 'Sin fecha')}</td>
+      <td>${esc(r.unitId)}</td>
+      <td>${Number(r.liters).toFixed(2)} L</td>
+      <td>${Number(r.odometerKm).toFixed(1)} km</td>
+      <td><b>${esc(fuelMoney(r.totalCost))}</b></td>
+      <td>${esc(ppl)}</td>
+      <td>${esc([r.station || 'Sin estación registrada', r.locality || ''].filter(Boolean).join(' · '))}</td>
+      <td>${r.fullTank ? 'Lleno' : 'Parcial'}</td>
+      <td><button class="btn secondary sm" onclick="fuelEdit(${origIdx})">✏️ Editar</button> <button class="btn red sm" onclick="fuelDelete(${origIdx})">🗑️ Borrar</button></td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="9">Sin cargas para esta selección.</td></tr>';
+}
+
 function fuelSelectUnits(){
   const units=Object.values(getFleetDb()), el=$('fuelUnit'), previous=el.value;
   el.innerHTML=units.map(u=>`<option value="${esc(u.unitId)}">${esc(u.unitId)} · ${esc(u.plate||'')} · ${esc(u.model||'')}</option>`).join('');
@@ -2539,21 +2676,13 @@ function fuelSelectUnits(){
 async function showFuelView(){hideAll();$('fuelView').style.display='block';if(!Object.keys(getFleetDb()).length)await syncAllFromD1();fuelSelectUnits();await fuelLoad();window.scrollTo(0,0);}
 async function fuelLoad(){
   const unit=$('fuelUnit').value; $('fuelMsg').textContent='Consultando cargas...';
-  if(!unit){$('fuelRows').innerHTML='';$('fuelKpiGrid').innerHTML='';$('fuelMsg').textContent='No hay unidades registradas.';return;}
+  if(!unit){fuelRecords=[];renderFuelCalendarAndRows();$('fuelMsg').textContent='No hay unidades registradas.';return;}
   try{
     const res=await fetch(`${API_BASE}/api/fuel/loads?unitId=${encodeURIComponent(unit)}`,{cache:'no-store'});
     const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||`HTTP ${res.status}`);
     fuelRecords=Array.isArray(data.loads)?data.loads:[];
-    const totalLiters=fuelRecords.reduce((a,r)=>a+Number(r.liters||0),0), totalCost=fuelRecords.reduce((a,r)=>a+Number(r.totalCost||0),0), avgPrice=totalLiters>0?totalCost/totalLiters:0;
-    const ordered=[...fuelRecords].sort((a,b)=>Number(a.odometerKm||0)-Number(b.odometerKm||0)), lastOdo=ordered.length?Number(ordered.at(-1).odometerKm||0):0;
-    let realCons=null,lastFull=null,litersSinceFull=0;
-    for(const r of ordered){ litersSinceFull+=Number(r.liters||0); if(r.fullTank){ if(lastFull){const dist=Number(r.odometerKm)-Number(lastFull.odometerKm);if(dist>0)realCons=(litersSinceFull*100)/dist;} lastFull=r;litersSinceFull=0; } }
-    $('fuelSummary').textContent=`${fuelRecords.length} cargas · ${totalLiters.toFixed(2)} litros · ${fuelMoney(totalCost)} de importe total`;
-    $('fuelKpiGrid').innerHTML=`<div class="kpi"><span>💰 Gasto total</span><b>${esc(fuelMoney(totalCost))}</b></div><div class="kpi"><span>⛽ Precio promedio / L</span><b>${totalLiters>0?esc(fuelMoney(avgPrice))+'/L':'--'}</b></div><div class="kpi"><span>🛣️ Último odómetro</span><b>${lastOdo>0?lastOdo.toFixed(1)+' km':'--'}</b></div><div class="kpi"><span>📊 Consumo real</span><b>${realCons!==null?realCons.toFixed(1)+' L/100':'Esperando 2 llenos'}</b></div>`;
-    $('fuelRows').innerHTML=fuelRecords.length?fuelRecords.map((r,i)=>{
-      const ppl=(r.totalCost!=null&&Number(r.liters)>0)?fuelMoney(Number(r.totalCost)/Number(r.liters))+'/L':'--';
-      return `<tr><td>${esc(r.loadedAt?new Date(r.loadedAt).toLocaleString('es-AR',{timeZone:'America/Argentina/Mendoza',hour12:false}):'Sin fecha')}</td><td>${esc(r.unitId)}</td><td>${Number(r.liters).toFixed(2)} L</td><td>${Number(r.odometerKm).toFixed(1)} km</td><td><b>${esc(fuelMoney(r.totalCost))}</b></td><td>${esc(ppl)}</td><td>${esc([r.station||'Sin estación registrada',r.locality||''].filter(Boolean).join(' · '))}</td><td>${r.fullTank?'Lleno':'Parcial'}</td><td><button class="btn secondary sm" onclick="fuelEdit(${i})">✏️ Editar</button> <button class="btn red sm" onclick="fuelDelete(${i})">🗑️ Borrar</button></td></tr>`;
-    }).join(''):'<tr><td colspan="9">Sin cargas para esta unidad.</td></tr>';
+    fuelCalMonth=''; fuelCalSelectedDay='';
+    renderFuelCalendarAndRows();
     $('fuelMsg').textContent='Historial actualizado desde D1.';
   }catch(e){$('fuelMsg').textContent='Error al consultar: '+e.message;}
 }
