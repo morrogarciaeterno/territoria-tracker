@@ -762,6 +762,11 @@
 .trkCalDay.selected{background:#f59e0b;color:#211306;border-color:#ffe2a0;font-weight:900}
 .trkCalDay small{font-size:10px;color:#ffe2a0}.trkCalDay.selected small{color:#211306}
 .trkCalInfo{color:#cfbfaf;font-size:11px;margin:9px 0 0}
+
+/* Calendario de ancho completo encima de la ficha y el historial */
+#driversView #tripCalendar{max-width:1260px;width:100%;margin:16px auto 0;padding:18px 20px}
+#driversView #tripCalendar .trkCalDay{min-height:54px}
+@media(max-width:640px){#driversView #tripCalendar{padding:10px;margin-top:12px}#driversView #tripCalendar .trkCalDay{min-height:44px;padding:4px 2px;font-size:11px}}
 </style>
 <style id="fleetPopupStyle">
 #fleetCrudForm{display:none;position:fixed!important;z-index:8999;top:50%;left:50%;transform:translate(-50%,-50%);width:min(680px,calc(100vw - 28px));max-height:88vh;overflow:auto;background:#1d1b1a;border:1px solid #bd8c19;border-radius:18px;padding:24px;box-shadow:0 20px 80px #000b}
@@ -921,6 +926,7 @@
       </div>
     </div>
 
+    <div id="tripCalendar" style="display:none"></div>
     <div id="driverContent" class="driverGrid" style="display:none">
       <div>
         <div class="card" id="profileCard"></div>
@@ -931,7 +937,6 @@
             <h3>Historial de viajes del conductor</h3>
             <span id="tripsCountBadge" class="tagPill">0 VIAJES</span>
           </div>
-          <div id="tripCalendar"></div>
           <div id="tripsList"></div>
           <div id="selectedTripDetail"></div>
         </div>
@@ -1703,7 +1708,7 @@ function renderDriversTable() {
         <td><span class="badgeState ${ok ? 'ok' : 'off'}">${esc(d.status)}</span></td>
         <td onclick="event.stopPropagation()">
           <div style="display:flex;flex-wrap:wrap;gap:5px">
-            <button type="button" class="btn secondary sm" onclick="queryTripsFor('${esc(d.driverId)}')">Viajes</button>
+            <button type="button" class="btn secondary sm" onclick="openDriverTripsCached('${esc(d.driverId)}')">Viajes</button>
             <button type="button" class="btn amber sm" onclick="openDriverMod('${esc(d.driverId)}')">Modificar</button>
             <button type="button" class="btn red sm" onclick="deleteDriverRow('${esc(d.driverId)}')">Baja</button>
           </div>
@@ -2037,6 +2042,7 @@ async function deleteTrip(i) {
     selectedTripIndex = Math.max(0, trips.length - 1);
   }
   renderDriverTripsSection();
+  saveDriverSessionCache();
   $('status').textContent = `${label} eliminado · ${trips.length} viaje(s) restante(s) para ${currentDriverId}.`;
 }
 
@@ -2087,8 +2093,9 @@ function trkRenderCalendar() {
   root.innerHTML=`<div class="trkCalTop"><strong>📅 ${title}</strong><div style="display:flex;gap:6px"><button type="button" onclick="trkCalendarChange(-1)" aria-label="Mes anterior">◀</button><button type="button" onclick="trkCalendarChange(1)" aria-label="Mes siguiente">▶</button><button type="button" onclick="trkCalendarAll()">Ver todos</button></div></div><div class="trkCalGrid">${['L','M','X','J','V','S','D'].map(x=>`<span class="trkCalWeek">${x}</span>`).join('')}${cells.join('')}</div><p class="trkCalInfo">${trkCalendarSelectedDay?'Filtrando: '+trkCalendarSelectedDay+' · ':''}${days.length} viajes con fecha registrada. Tocá un día para filtrar.</p>`;
 }
 function renderDriverTripsSection() {
-  if (!trips.length && !currentDriverId) { $('driverContent').style.display = 'none'; return; }
+  if (!trips.length && !currentDriverId) { $('driverContent').style.display = 'none'; $('tripCalendar').style.display = 'none'; return; }
   $('driverContent').style.display = 'grid';
+  $('tripCalendar').style.display = 'block';
 
   const dRec = getDriversDb()[currentDriverId.toUpperCase()];
   const uRec = getAssignedUnitForDriver(currentDriverId.toUpperCase());
@@ -2427,6 +2434,30 @@ function loadData(data) {
   $('status').textContent = `${trips.length} viaje(s) cargado(s) para ${currentDriverId}.`;
 }
 
+function openDriverTripsCached(id) {
+  const key=String(id||'').trim().toUpperCase();
+  if(!key)return;
+  $('driverId').value=key;
+  // Al volver al mismo conductor se conserva el historial ya cargado.
+  if(currentDriverId===key && Array.isArray(trips)) {
+    renderDriverTripsSection();
+    $('status').textContent=`Historial en caché · ${trips.length} viaje(s) de ${key}. Para actualizar, pulsá Buscar viajes.`;
+    return;
+  }
+  // Recuperación de la sesión actual, sin solicitar D1 nuevamente.
+  try {
+    const c=JSON.parse(sessionStorage.getItem(TRACKER_DRIVER_CACHE_KEY)||'null');
+    if(c && String(c.driverId).toUpperCase()===key && Array.isArray(c.trips)) {
+      currentDriverId=key;
+      trips=c.trips;
+      selectedTripIndex=Math.max(0,Math.min(Number(c.selectedTripIndex)||0,trips.length-1));
+      renderDriverTripsSection();
+      $('status').textContent=`Historial recuperado · ${trips.length} viaje(s) de ${key}. Para actualizar, pulsá Buscar viajes.`;
+      return;
+    }
+  } catch(e) { console.warn('Cache de conductor no disponible',e); }
+  queryTripsFor(key);
+}
 async function queryTripsFor(forcedId = '') {
   const rawQuery = (forcedId || $('driverId').value).trim();
   if (!rawQuery) { $('status').textContent = 'Escribí un ID o nombre de conductor para consultar viajes.'; return; }
@@ -2476,6 +2507,7 @@ function showHub() { hideAll(); $('hub').style.display = 'block'; window.scrollT
 async function showDriversView(tag = 'NODO · CONDUCTORES') {
   hideAll();
   $('driversView').style.display = 'block';
+  $('tripCalendar').style.display = currentDriverId ? 'block' : 'none';
   $('driversSubTag').textContent = tag;
   restoreDriverSessionCache();
   renderDriversTable();
