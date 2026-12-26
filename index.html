@@ -746,6 +746,7 @@
       .statsSummaryGrid { grid-template-columns: repeat(2, 1fr); }
     }
   
+.trk-wx-bubble .trk-wx-label{font-size:10px;line-height:1;font-weight:900}
 /* Barra de seguimiento: tarjetas alineadas, del mismo ancho y altura */
 #detail.trkFleetSummary{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px;align-items:stretch}
 #detail.trkFleetSummary>div{min-width:0;min-height:72px;display:flex;flex-direction:column;justify-content:center;padding:9px 12px!important;border-radius:10px}
@@ -758,7 +759,8 @@
 #detail .trkFleetMoving b{color:#4ade80}
 #detail .trkFleetFinished{background:#49300f;border-color:#f59e0b;color:#fff3d6}
 #detail .trkFleetFinished b{color:#fbbf24}
-#detail .trkFleetStopped{background:#292521;border-color:#736459;color:#f5f2ef}
+#detail .trkFleetStopped{background:#4b151b;border-color:#ef4444;color:#ffe4e6}
+#detail .trkFleetStopped b{color:#fca5a5}
 #detail .trkFleetUnavailable{background:#342021;border-color:#9f4545;color:#ffe4e6}
 /* TERRITORIA TRACKER - burbujas meteorologicas visibles */
 .trk-wx-bubble{width:92px;height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:linear-gradient(145deg,#152e45,#07131f);border:5px solid #fff;outline:4px solid #ffbf32;box-shadow:0 5px 22px #000c;color:white;text-align:center;cursor:pointer;position:relative;isolation:isolate}
@@ -2217,7 +2219,7 @@ $('fileInput').onchange = async e => { try { loadData(JSON.parse(await e.target.
 
 /* Navegación */
 function hideAll() {
-  trkWxReset(); stopAnimation(); stopLivePolling();
+  trkWxReset(); trkPoiReset(); stopAnimation(); stopLivePolling();
   $('cover').style.display = 'none'; $('hub').style.display = 'none'; $('driversView').style.display = 'none';
   $('fleetView').style.display = 'none'; $('statsView').style.display = 'none'; $('fuelView').style.display = 'none'; $('mapView').style.display = 'none';
 }
@@ -2440,12 +2442,54 @@ async function trkWxUpdate(results) {
       if (!current || !Number.isFinite(Number(current.temperature_2m))) return;
       const temp = Math.round(Number(current.temperature_2m));
       const symbol = trkWxSymbol(Number(current.weather_code));
-      const icon = L.divIcon({className:'',html:`<div class="trk-wx-bubble" style="width:66px;height:66px;border-width:3px;outline-width:2px"><span class="trk-wx-symbol" style="font-size:26px">${symbol}</span><span class="trk-wx-label">${temp}°C</span></div>`,iconSize:[66,66],iconAnchor:[33,77]});
+      const icon = L.divIcon({className:'',html:`<div class="trk-wx-bubble" style="width:40px;height:40px;border-width:2px;outline-width:1px;box-shadow:0 2px 8px #0008"><span class="trk-wx-symbol" style="font-size:17px;line-height:1">${symbol}</span><span class="trk-wx-label">${temp}°C</span></div>`,iconSize:[40,40],iconAnchor:[20,49]});
       L.marker([p.lat,p.lon],{icon,zIndexOffset:600}).bindPopup(`<b>Clima en ruta · ${esc(p.unit)}</b><br>${symbol} ${temp}°C<br><small>Temperatura estimada · Open-Meteo</small>`).addTo(trkWxLayer);
     });
     trkWxLastKey = key; trkWxLastAt = Date.now();
   } catch(e) { console.warn('Territoria clima en ruta:',e.message); }
   finally { trkWxBusy = false; }
+}
+/* POI cercanos a una unidad detenida: lugares posibles, no motivo confirmado. */
+let trkPoiLayer=null, trkPoiLastKey='', trkPoiLastAt=0, trkPoiBusy=false, trkPoiGeneration=0;
+function trkPoiReset(){
+  trkPoiGeneration++; trkPoiLastKey=''; trkPoiLastAt=0;
+  if(trkPoiLayer && map) map.removeLayer(trkPoiLayer);
+  trkPoiLayer=null;
+}
+async function trkPoiUpdate(results){
+  if($('mapView').style.display!=='grid' || $('mapModuleTag').textContent!=='SEGUIMIENTO')return;
+  const stopped=results.filter(x=>x?.available && x.status==='DETENIDO' && x.point).slice(0,3);
+  if(!stopped.length){if(trkPoiLayer)trkPoiLayer.clearLayers();trkPoiLastKey='';return;}
+  const key=stopped.map(x=>x.unitKey+':'+x.point.map(v=>Number(v).toFixed(2)).join(',')).join('|');
+  if(trkPoiBusy || (key===trkPoiLastKey && Date.now()-trkPoiLastAt<600000))return;
+  trkPoiBusy=true; const gen=trkPoiGeneration;
+  try{
+    const q='[out:json][timeout:18];('+stopped.map(x=>{
+      const lat=Number(x.point[0]),lon=Number(x.point[1]);
+      return `nwr["amenity"~"^(fuel|restaurant|cafe|fast_food)$"](around:650,${lat},${lon});`;
+    }).join('')+');out center 35;';
+    const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),22000);
+    let res;
+    try{res=await fetch('https://overpass.kumi.systems/api/interpreter?data='+encodeURIComponent(q),{signal:controller.signal});}
+    finally{clearTimeout(timer);}
+    if(!res.ok)throw Error('POI HTTP '+res.status);
+    const data=await res.json();
+    if(gen!==trkPoiGeneration || $('mapView').style.display!=='grid')return;
+    if(!trkPoiLayer)trkPoiLayer=L.layerGroup().addTo(map);
+    trkPoiLayer.clearLayers();
+    const seen=new Set();
+    for(const e of (data.elements||[])){
+      const lat=Number(e.lat??e.center?.lat),lon=Number(e.lon??e.center?.lon);
+      if(!Number.isFinite(lat)||!Number.isFinite(lon)||seen.has(e.type+e.id))continue;
+      seen.add(e.type+e.id);
+      const amenity=e.tags?.amenity, fuel=amenity==='fuel';
+      const icon=L.divIcon({className:'',html:`<div style="background:${fuel?'#14532d':'#7c2d12'};border:2px solid white;border-radius:50%;width:27px;height:27px;display:grid;place-items:center;box-shadow:0 2px 7px #0008;font-size:15px">${fuel?'⛽':'🍽️'}</div>`,iconSize:[27,27],iconAnchor:[13,13]});
+      const label=esc(e.tags?.name|| (fuel?'Estación de servicio':'Lugar para comer'));
+      L.marker([lat,lon],{icon}).bindPopup(`<b>${label}</b><br>${fuel?'Combustible':'Comida / cafetería'}<br><small>POI cercano · no confirma que el conductor se haya detenido aquí.</small>`).addTo(trkPoiLayer);
+    }
+    trkPoiLastKey=key;trkPoiLastAt=Date.now();
+  }catch(e){console.warn('Territoria POI:',e.message);trkPoiLastKey=key;trkPoiLastAt=Date.now();}
+  finally{trkPoiBusy=false;}
 }
 async function refreshAllFleetLive() {
   if (fleetLiveRefreshBusy) return; fleetLiveRefreshBusy = true;
@@ -2462,6 +2506,7 @@ async function refreshAllFleetLive() {
       else { banner.classList.add('stopped'); bannerText.textContent = 'FLOTA · SIN POSICIÓN GPS ACTIVA'; }
     }
     trkWxUpdate(results);
+    trkPoiUpdate(results);
     const bounds = visible.map(x => x.point);
     if (!fleetInitialFitDone && !fleetUserViewportLocked && bounds.length > 0) {
       fleetInitialFitDone = true; if (bounds.length > 1) map.fitBounds(bounds, { padding: [70,70], maxZoom: 15 }); else map.setView(bounds[0], Math.max(map.getZoom(), 14));
@@ -2472,7 +2517,7 @@ async function refreshAllFleetLive() {
   } finally { fleetLiveRefreshBusy = false; }
 }
 function startLivePolling() {
-  trkWxReset(); clearLiveMapObjects(); stopAnimation();
+  trkWxReset(); trkPoiReset(); clearLiveMapObjects(); stopAnimation();
   if (routeLayer && map) { map.removeLayer(routeLayer); routeLayer = null; } if (baseRouteLayer && map) { map.removeLayer(baseRouteLayer); baseRouteLayer = null; }
   if (eventLayer) eventLayer.clearLayers(); if (startEnd) startEnd.clearLayers(); if ($('playbackBar')) $('playbackBar').style.display = 'none';
   fleetInitialFitDone = false; fleetUserViewportLocked = false;
