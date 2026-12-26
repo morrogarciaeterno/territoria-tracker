@@ -960,7 +960,7 @@
   <button class="hubBack" id="backCover">← Volver a portada</button>
 </section>
 
-<!-- MÓDULO CONDUCTORES (ABM DIRECTO: BUSCADOR ARRIBA -> TABLA CON BM ABAJO) -->
+<!-- MÓDULO CONDUCTORES -->
 <section id="driversView" class="moduleView">
   <div class="topBarView">
     <div class="brandInline">
@@ -983,17 +983,14 @@
         <div>
           <span class="tagPill">BASE DE DATOS · CONDUCTORES (D1)</span>
           <h3 style="margin:5px 0 2px;font-size:15px">Gestión de Conductores (Alta, Baja y Modificación)</h3>
-          <div style="color:var(--muted);font-size:11px">Sincronizado con Cloudflare D1. Buscá por ID o nombre y usá los botones <b>Modificar</b>, <b>Baja</b> o <b>Viajes</b>.</div>
+          <div style="color:var(--muted);font-size:11px">Sincronizado con Cloudflare D1. Buscá por ID o nombre y usá los botones de cada fila.</div>
         </div>
         <div class="crudToolbar">
           <button type="button" class="btn secondary" id="btnSyncDrivers">↻ Sincronizar</button>
           <button type="button" class="btn green" id="btnDriverAlta">+ Alta Conductor</button>
-          <button type="button" class="btn amber" id="btnDriverMod">✏️ Modificar</button>
-          <button type="button" class="btn red" id="btnDriverBaja">🗑️ Baja</button>
         </div>
       </div>
 
-      <!-- Único buscador en Conductores -->
       <div class="searchPanel" style="margin-bottom:12px;grid-template-columns:1fr auto auto">
         <input id="driverId" placeholder="Buscar conductor por ID (ej. 27740505) o nombre...">
         <button type="button" class="btn secondary" id="btnDriverClearSearch">Limpiar</button>
@@ -1094,8 +1091,6 @@
         <div class="crudToolbar">
           <button type="button" class="btn secondary" id="btnSyncFleet">↻ Sincronizar</button>
           <button type="button" class="btn green" id="btnFleetAlta">+ Alta Unidad</button>
-          <button type="button" class="btn amber" id="btnFleetMod">✏️ Modificar</button>
-          <button type="button" class="btn red" id="btnFleetBaja">🗑️ Baja</button>
         </div>
       </div>
 
@@ -1161,7 +1156,7 @@
   </div>
 </section>
 
-<!-- MODAL DE SERVICIO REALIZADO (MANTENIMIENTO POR UNIDAD) -->
+<!-- MODAL DE SERVICIO REALIZADO -->
 <div id="serviceModal" role="dialog" aria-modal="true" aria-labelledby="serviceModalTitle" style="display:none;position:fixed;inset:0;z-index:9600;background:#000c;padding:20px;overflow:auto">
   <div style="max-width:620px;margin:5vh auto;background:#211c1a;border:1px solid var(--accent);border-radius:16px;padding:22px;color:var(--text);box-shadow:0 20px 70px #000b">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px">
@@ -1195,7 +1190,7 @@
   </div>
 </div>
 
-<!-- MÓDULO COMBUSTIBLE (CALENDARIO A LA IZQUIERDA, HISTORIAL A LA DERECHA) -->
+<!-- MÓDULO COMBUSTIBLE -->
 <section id="fuelView" class="moduleView">
   <div class="topBarView">
     <div class="brandInline">TERRITORIA <span>COMBUSTIBLE</span><span class="tagPill">CONTROL DE COMBUSTIBLE</span></div>
@@ -1250,7 +1245,7 @@
  </div>
 </div>
 
-<!-- MÓDULO ESTADÍSTICAS (CALENDARIO A LA IZQUIERDA, RESULTADOS A LA DERECHA) -->
+<!-- MÓDULO ESTADÍSTICAS -->
 <section id="statsView" class="moduleView">
   <div class="topBarView">
     <div class="brandInline">
@@ -1533,13 +1528,13 @@ $('statsSearchInput').addEventListener('input', renderStatsFiltered);
 $('btnStatsClearSearch').onclick = () => { $('statsSearchInput').value = ''; renderStatsFiltered(); };
 async function openDriverFromRanking(driverId) { await showDriversView('NODO · CONDUCTORES'); $('driverId').value = driverId; renderDriversTable(); await queryTripsFor(driverId, false); }
 
-/* ================= CONDUCTORES (ABM DIRECTO) ================= */
+/* ================= CONDUCTORES (ABM EN CADA FILA, SIN BOTONES DUPLICADOS) ================= */
 function renderDriversTable() {
   const list = Object.values(getDriversDb()), tbody = $('driversTableBody'); if (!tbody) return;
   const q = ($('driverId')?.value || '').trim().toLowerCase();
   if (!q) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">Escribí un ID o nombre en el buscador para mostrar el conductor.</td></tr>'; return; }
   const filtered = list.filter(d => String(d.driverId || '').toLowerCase().includes(q) || String(d.name || '').toLowerCase().includes(q));
-  if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">No se encontró ningún conductor para "${esc(q)}" en D1. Igual podés tocar <b>Baja</b> arriba para intentar eliminarlo de D1.</td></tr>`; return; }
+  if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">No se encontró ningún conductor para "${esc(q)}" en D1.</td></tr>`; return; }
   tbody.innerHTML = filtered.map(d => {
     const sel = selectedDriverRowId === d.driverId, ok = d.status !== 'INACTIVO';
     return `<tr class="${sel ? 'selectedRow' : ''}" onclick="selectDriverRow('${esc(d.driverId)}')" style="cursor:pointer"><td><b>${esc(d.driverId)}</b></td><td style="text-transform:uppercase">${esc(d.name)}</td><td style="color:var(--muted);letter-spacing:2px">${d.pin ? '••••' : '-'}</td><td><span class="badgeState ${ok ? 'ok' : 'off'}">${esc(d.status)}</span></td><td onclick="event.stopPropagation()"><div style="display:flex;flex-wrap:wrap;gap:5px"><button type="button" class="btn secondary sm" onclick="queryTripsFor('${esc(d.driverId)}', false)">Viajes</button><button type="button" class="btn amber sm" onclick="openDriverMod('${esc(d.driverId)}')">Modificar</button><button type="button" class="btn red sm" onclick="deleteDriverRow('${esc(d.driverId)}')">Baja</button></div></td></tr>`;
@@ -1570,8 +1565,6 @@ async function deleteDriverRow(id) {
 }
 $('btnSyncDrivers').onclick = async () => { await syncAllFromD1(); $('driverCrudMsg').textContent = 'Sincronizado con D1.'; };
 $('btnDriverAlta').onclick = openDriverAlta;
-$('btnDriverMod').onclick = () => openDriverMod(selectedDriverRowId);
-$('btnDriverBaja').onclick = () => deleteDriverRow(selectedDriverRowId);
 $('btnCancelDriverForm').onclick = () => { $('driverCrudForm').style.display = 'none'; editingOriginalDriverId = null; };
 $('btnDriverClearSearch').onclick = () => { $('driverId').value = ''; selectedDriverRowId = null; trips = []; currentDriverId = ''; selectedTripIndex = 0; $('driverContent').style.display = 'none'; renderDriversTable(); $('status').textContent = 'Escribí un ID o nombre arriba para mostrar el conductor, dar de baja, modificar o ver sus viajes.'; };
 
@@ -1588,7 +1581,7 @@ $('driverCrudForm').onsubmit = async (e) => {
   } catch (err) { $('driverCrudMsg').textContent = `Error al guardar: ${err.message}`; }
 };
 
-/* ================= FLOTA Y SERVICIOS ================= */
+/* ================= FLOTA Y SERVICIOS (ABM EN CADA FILA, SIN BOTONES DUPLICADOS) ================= */
 function populateDriverSelectInFleet(selectedVal = '') {
   const drivers = Object.values(getDriversDb());
   $('crudUnitDriver').innerHTML = `<option value="">Sin asignar</option>` + drivers.map(d => `<option value="${esc(d.driverId)}" ${d.driverId === selectedVal ? 'selected' : ''}>${esc(d.driverId)} · ${esc(d.name)}</option>`).join('');
@@ -1615,7 +1608,7 @@ function openFleetAlta() { fleetCrudMode = 'ALTA'; editingOriginalUnitId = null;
 function openFleetMod(id) { const target = id || selectedFleetRowId; if (!target) { $('fleetCrudMsg').textContent = 'Seleccioná una unidad para modificar.'; return; } const u = getFleetDb()[target]; if (!u) return; selectedFleetRowId = target; editingOriginalUnitId = target; fleetCrudMode = 'MOD'; $('fleetCrudForm').style.display = 'block'; $('fleetModalShade').style.display = 'block'; $('fleetFormTitle').textContent = `MODIFICAR UNIDAD · ${target}`; $('crudUnitId').disabled = false; $('crudUnitId').value = u.unitId; $('crudUnitPlate').value = u.plate; $('crudUnitModel').value = u.model; populateDriverSelectInFleet(u.assignedDriverId || ''); techLoadFor(target); $('crudUnitStatus').value = u.status || 'OPERATIVO'; renderFleetTable(); }
 async function deleteFleetRow(id) { const target = id || selectedFleetRowId; if (!target) { $('fleetCrudMsg').textContent = 'Seleccioná una unidad para dar de baja.'; return; } const db = getFleetDb(); if (!db[target] || !confirm(`¿Dar de baja la unidad ${target} en D1?`)) return; delete db[target]; saveFleetDb(db); if (selectedFleetRowId === target) selectedFleetRowId = null; $('fleetCrudForm').style.display = 'none'; $('fleetModalShade').style.display = 'none'; renderFleetTable(); try { const r = await fetch(`${API_BASE}/api/fleet/${encodeURIComponent(target)}`, { method: 'DELETE' }); $('fleetCrudMsg').textContent = r.ok ? `Unidad ${target} dada de baja en D1.` : `Error D1 (HTTP ${r.status}).`; await syncAllFromD1(); } catch (e) { $('fleetCrudMsg').textContent = `Error: ${e.message}`; } }
 $('btnSyncFleet').onclick = async () => { await syncAllFromD1(); await loadFleetKilometers(); $('fleetCrudMsg').textContent = 'Flota y kilometraje sincronizados con D1.'; };
-$('btnFleetAlta').onclick = openFleetAlta; $('btnFleetMod').onclick = () => openFleetMod(selectedFleetRowId || Object.keys(getFleetDb())[0] || null); $('btnFleetBaja').onclick = () => deleteFleetRow(selectedFleetRowId); $('btnCancelFleetForm').onclick = () => { $('fleetCrudForm').style.display = 'none'; $('fleetModalShade').style.display = 'none'; editingOriginalUnitId = null; };
+$('btnFleetAlta').onclick = openFleetAlta; $('btnCancelFleetForm').onclick = () => { $('fleetCrudForm').style.display = 'none'; $('fleetModalShade').style.display = 'none'; editingOriginalUnitId = null; };
 $('fleetCrudForm').onsubmit = async (e) => {
   e.preventDefault(); const unitId = $('crudUnitId').value.trim().toUpperCase(), plate = $('crudUnitPlate').value.trim().toUpperCase(), model = $('crudUnitModel').value.trim(), assignedDriverId = $('crudUnitDriver').value, status = $('crudUnitStatus').value;
   const isMod = fleetCrudMode === 'MOD' && editingOriginalUnitId, origUnit = editingOriginalUnitId;
