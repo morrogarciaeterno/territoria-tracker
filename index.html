@@ -2108,6 +2108,7 @@ function renderDriverTripsSection() {
 
 function inspectTrip(i) {
   selectedTripIndex = Math.max(0, Math.min(i, trips.length - 1));
+  saveDriverSessionCache();
   const t = trips[selectedTripIndex];
   if (!t) return;
   const evs = t.events || [];
@@ -2341,12 +2342,28 @@ function drawTripOnMap(i, fitBounds = true) {
 
 function openTripOnMap(i) { selectedTripIndex = i; showMapView('RECORRIDO EN MAPA'); drawTripOnMap(i, true); }
 
+const TRACKER_DRIVER_CACHE_KEY = 'territoria_tracker_last_driver_session_v1';
+function saveDriverSessionCache() {
+  try { sessionStorage.setItem(TRACKER_DRIVER_CACHE_KEY, JSON.stringify({driverId:currentDriverId,trips,selectedTripIndex,savedAt:Date.now()})); } catch(e) { console.warn('Cache de viajes no disponible',e); }
+}
+function restoreDriverSessionCache() {
+  if (currentDriverId) return true;
+  try {
+    const cached = JSON.parse(sessionStorage.getItem(TRACKER_DRIVER_CACHE_KEY) || 'null');
+    if (!cached || !cached.driverId || !Array.isArray(cached.trips)) return false;
+    currentDriverId = String(cached.driverId).toUpperCase();
+    trips = cached.trips;
+    selectedTripIndex = Math.max(0,Math.min(Number(cached.selectedTripIndex)||0,trips.length-1));
+    return true;
+  } catch { return false; }
+}
 function loadData(data) {
   const driver = data.driver || {};
   currentDriverId = (driver.driverId || data.driverId || $('driverId').value.trim() || 'Conductor').toUpperCase();
   trips = Array.isArray(data.trips) ? data.trips : (data.trip ? [data.trip] : []);
   selectedTripIndex = 0;
   renderDriverTripsSection();
+  saveDriverSessionCache();
   $('status').textContent = `${trips.length} viaje(s) cargado(s) para ${currentDriverId}.`;
 }
 
@@ -2370,9 +2387,7 @@ async function queryTripsFor(forcedId = '') {
     if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
     loadData(data);
   } catch (e) {
-    trips = [];
-    renderDriverTripsSection();
-    $('status').textContent = `Sin viajes cerrados en D1 para ${id} (${e.message}).`;
+    $('status').textContent = `No se pudo actualizar desde D1 para ${id} (${e.message}). Se conserva el historial anterior.`;
   }
 }
 
@@ -2400,19 +2415,18 @@ function hideAll() {
 function showHub() { hideAll(); $('hub').style.display = 'block'; window.scrollTo(0, 0); }
 async function showDriversView(tag = 'NODO · CONDUCTORES') {
   hideAll();
-  trips = [];
-  currentDriverId = '';
-  selectedTripIndex = 0;
-  $('driverContent').style.display = 'none';
-  $('profileCard').innerHTML = '';
-  $('tripsList').innerHTML = '';
-  $('selectedTripDetail').innerHTML = '';
-  $('status').textContent = 'Buscá y seleccioná un conductor para ver su ficha y viajes.';
   $('driversView').style.display = 'block';
   $('driversSubTag').textContent = tag;
+  restoreDriverSessionCache();
   renderDriversTable();
+  if (currentDriverId) {
+    $('driverId').value = currentDriverId;
+    renderDriverTripsSection();
+    $('status').textContent = `Vista recuperada · ${trips.length} viaje(s) de ${currentDriverId}. Pulsá Buscar viajes para actualizar desde D1.`;
+  } else {
+    $('status').textContent = 'Buscá y seleccioná un conductor para ver su ficha y viajes.';
+  }
   window.scrollTo(0, 0);
-  await syncAllFromD1();
 }
 async function showFleetView() {
   hideAll();
