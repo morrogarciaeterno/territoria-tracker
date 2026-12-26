@@ -1003,6 +1003,7 @@
       <div class="abmTop"><div><h3>⛽ Historial de cargas</h3><small>Importes, litros y odómetro por unidad</small></div>
         <select id="fuelUnit" class="monthInput" style="width:240px"></select></div>
       <div id="fuelSummary" style="padding:10px;color:#a7d6d4"></div>
+      <div id="fuelKpiGrid" class="statsSummaryGrid" style="grid-template-columns:repeat(4,1fr);margin-top:8px"></div>
       <div id="fuelMsg" role="status" style="padding:8px;color:#f5c57b"></div>
       <div class="dbTableWrap"><table class="dbTable"><thead><tr><th>Fecha y hora</th><th>Unidad</th><th>Litros</th><th>Odómetro</th><th>Importe</th><th>Estación / localidad</th><th>Depósito</th><th>Acciones</th></tr></thead><tbody id="fuelRows"></tbody></table></div>
     </section></div>
@@ -2498,7 +2499,12 @@ syncAllFromD1();
   async function fuelLoad(){
     const unit=$('fuelUnit').value;
     $('fuelMsg').textContent='Consultando cargas...';
-    if(!unit){$('fuelRows').innerHTML='';$('fuelMsg').textContent='No hay unidades registradas.';return;}
+    if(!unit){
+      $('fuelRows').innerHTML='';
+      $('fuelKpiGrid').innerHTML='';
+      $('fuelMsg').textContent='No hay unidades registradas.';
+      return;
+    }
     try{
       const res=await fetch(`${API_BASE}/api/fuel/loads?unitId=${encodeURIComponent(unit)}`,{cache:'no-store'});
       const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||`HTTP ${res.status}`);
@@ -2506,6 +2512,34 @@ syncAllFromD1();
       const totalLiters=fuelRecords.reduce((a,r)=>a+Number(r.liters||0),0);
       const totalCost=fuelRecords.reduce((a,r)=>a+Number(r.totalCost||0),0);
       $('fuelSummary').textContent=`${fuelRecords.length} cargas · ${totalLiters.toFixed(2)} litros · ${fuelMoney(totalCost)} de importe total`;
+
+      // Tarjetas KPI
+      const avgPrice = totalLiters > 0 ? totalCost / totalLiters : 0;
+      const ordered = [...fuelRecords].sort((a, b) => Number(a.odometerKm || 0) - Number(b.odometerKm || 0));
+      const lastOdo = ordered.length ? Number(ordered.at(-1).odometerKm || 0) : 0;
+
+      let realCons = null;
+      let lastFull = null;
+      let litersSinceFull = 0;
+      for (const r of ordered) {
+        litersSinceFull += Number(r.liters || 0);
+        if (r.fullTank) {
+          if (lastFull) {
+            const dist = Number(r.odometerKm) - Number(lastFull.odometerKm);
+            if (dist > 0) realCons = (litersSinceFull * 100) / dist;
+          }
+          lastFull = r;
+          litersSinceFull = 0;
+        }
+      }
+
+      $('fuelKpiGrid').innerHTML = `
+        <div class="kpi"><span>💰 Gasto total</span><b>${esc(fuelMoney(totalCost))}</b></div>
+        <div class="kpi"><span>⛽ Precio promedio / L</span><b>${totalLiters > 0 ? esc(fuelMoney(avgPrice)) + '/L' : '--'}</b></div>
+        <div class="kpi"><span>🛣️ Último odómetro</span><b>${lastOdo > 0 ? lastOdo.toFixed(1) + ' km' : '--'}</b></div>
+        <div class="kpi"><span>📊 Consumo real</span><b>${realCons !== null ? realCons.toFixed(1) + ' L/100' : 'Esperando 2 llenos'}</b></div>
+      `;
+
       $('fuelRows').innerHTML=fuelRecords.length?fuelRecords.map((r,i)=>`<tr>
         <td>${esc(r.loadedAt?new Date(r.loadedAt).toLocaleString('es-AR',{timeZone:'America/Argentina/Mendoza',hour12:false}):'Sin fecha')}</td><td>${esc(r.unitId)}</td>
         <td>${Number(r.liters).toFixed(2)} L</td><td>${Number(r.odometerKm).toFixed(1)} km</td>
@@ -2890,8 +2924,6 @@ async function refreshAllFleetLive() {
     }
 
     const bounds = visible.map(x => x.point);
-    // Encuadra la flota solamente al entrar por primera vez.
-    // Después respeta exactamente el zoom y la posición elegidos por el usuario.
     if (!fleetInitialFitDone && !fleetUserViewportLocked && bounds.length > 0) {
       fleetInitialFitDone = true;
       if (bounds.length > 1) map.fitBounds(bounds, { padding: [70,70], maxZoom: 15 });
