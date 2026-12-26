@@ -746,6 +746,13 @@
       .statsSummaryGrid { grid-template-columns: repeat(2, 1fr); }
     }
   
+/* Barra de seguimiento: tarjetas alineadas, del mismo ancho y altura */
+#detail.trkFleetSummary{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px;align-items:stretch}
+#detail.trkFleetSummary>div{min-width:0;min-height:72px;display:flex;flex-direction:column;justify-content:center;padding:9px 12px!important;border-radius:10px}
+#detail.trkFleetSummary>div:first-child{grid-column:auto;background:#28211e;border:1px solid #55483f}
+#detail.trkFleetSummary .kpi span{overflow-wrap:anywhere;line-height:1.35;margin-bottom:5px}
+#detail.trkFleetSummary .kpi b{font-size:13px;line-height:1.35}
+@media(max-width:640px){#detail.trkFleetSummary{grid-template-columns:repeat(2,minmax(0,1fr))}#detail.trkFleetSummary>div:first-child{grid-column:1/-1}}
 /* Colores de estado de flota en seguimiento */
 #detail .trkFleetMoving{background:#103c28;border-color:#22c55e;color:#dcfce7}
 #detail .trkFleetMoving b{color:#4ade80}
@@ -2143,6 +2150,7 @@ function drawTripOnMap(i, fitBounds = true) {
     marker.addTo(eventLayer); eventMarkersByKey.set(key, marker);
   });
   $('mapTitle').textContent = `${tripTitle} · ${driverText} · ${vehicleText} · Score ${scoreTrip(t)}/100`;
+  $('detail').classList.remove('trkFleetSummary');
   $('detail').innerHTML = `<div><h2 style="margin:0 0 2px;font-size:13px">${esc(tripTitle)} · <span style="color:var(--accent-bright)">${esc(vehicleText)}</span></h2><span style="color:var(--muted);font-size:11px">👤 ${esc(driverText)} · ${esc(t.origin || 'Inicio')} → ${esc(t.destination || 'Fin')}</span></div>${[['Distancia', n(t.distanceKm).toFixed(1) + ' km'], ['Duración', fmtMin(t.durationSec)], ['Vel. Media', n(t.avgSpeedKmh).toFixed(0) + ' km/h'], ['Vel. Máxima', n(t.maxSpeedKmh).toFixed(0) + ' km/h'], ['Eventos', animEvents.length]].map(x => `<div class="kpi" style="margin:0;padding:6px 8px"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}`;
 }
 function openTripOnMap(i) { selectedTripIndex = i; showMapView('RECORRIDO EN MAPA'); drawTripOnMap(i, true); }
@@ -2209,7 +2217,7 @@ $('fileInput').onchange = async e => { try { loadData(JSON.parse(await e.target.
 
 /* Navegación */
 function hideAll() {
-  stopAnimation(); stopLivePolling();
+  trkWxReset(); stopAnimation(); stopLivePolling();
   $('cover').style.display = 'none'; $('hub').style.display = 'none'; $('driversView').style.display = 'none';
   $('fleetView').style.display = 'none'; $('statsView').style.display = 'none'; $('fuelView').style.display = 'none'; $('mapView').style.display = 'none';
 }
@@ -2380,6 +2388,65 @@ async function pollLiveVehicle(vehicleId) {
     return { unitKey, unit, available: true, status, speed: spd, point: pt };
   } catch { return { unitKey, unit, available: false, status: 'SIN CONEXIÓN' }; }
 }
+/* Clima de ruta: se consulta solo en SEGUIMIENTO, con cache de 10 minutos. */
+let trkWxLayer = null, trkWxLastKey = '', trkWxLastAt = 0, trkWxBusy = false, trkWxGeneration = 0;
+function trkWxReset() {
+  trkWxGeneration++; trkWxLastKey = ''; trkWxLastAt = 0;
+  if (trkWxLayer && map) map.removeLayer(trkWxLayer);
+  trkWxLayer = null;
+}
+function trkWxSymbol(code) {
+  if (code === 0) return '☀️';
+  if ([1,2].includes(code)) return '🌤️';
+  if (code === 3) return '☁️';
+  if ([45,48].includes(code)) return '🌫️';
+  if ([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code)) return '🌧️';
+  if ([71,73,75,77,85,86].includes(code)) return '🌨️';
+  if ([95,96,99].includes(code)) return '⛈️';
+  return '🌡️';
+}
+function trkWxSamples(results) {
+  const samples = [];
+  for (const x of results.filter(r => r?.available)) {
+    const st = multiLiveStates.get(x.unitKey);
+    const pts = st?.plannedRoute?.getLatLngs?.() || [];
+    const positions = pts.length >= 2 ? [pts[0], pts[Math.floor((pts.length-1)/2)], pts[pts.length-1]] : [x.point];
+    for (const point of positions) {
+      const lat = Number(point.lat ?? point[0]), lon = Number(point.lng ?? point[1]);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+      if (samples.some(p => map.distance([p.lat,p.lon],[lat,lon]) < 12000)) continue;
+      samples.push({lat,lon,unit:x.unitKey});
+      if (samples.length >= 6) return samples;
+    }
+  }
+  return samples;
+}
+async function trkWxUpdate(results) {
+  if ($('mapView').style.display !== 'grid' || $('mapModuleTag').textContent !== 'SEGUIMIENTO') return;
+  const points = trkWxSamples(results);
+  if (!points.length) { if (trkWxLayer) trkWxLayer.clearLayers(); trkWxLastKey=''; return; }
+  const key = points.map(p => `${p.lat.toFixed(2)},${p.lon.toFixed(2)}`).join('|');
+  if (trkWxBusy || (key === trkWxLastKey && Date.now()-trkWxLastAt < 600000)) return;
+  trkWxBusy = true; const generation = trkWxGeneration;
+  try {
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude='+points.map(p=>p.lat).join(',')+'&longitude='+points.map(p=>p.lon).join(',')+'&current=temperature_2m,weather_code&timezone=auto';
+    const res = await fetch(url); if (!res.ok) throw Error('Clima HTTP '+res.status);
+    const json = await res.json(), entries = Array.isArray(json) ? json : [json];
+    if (generation !== trkWxGeneration || $('mapView').style.display !== 'grid') return;
+    if (!trkWxLayer) trkWxLayer = L.layerGroup().addTo(map);
+    trkWxLayer.clearLayers();
+    points.forEach((p,i) => {
+      const current = entries[i]?.current;
+      if (!current || !Number.isFinite(Number(current.temperature_2m))) return;
+      const temp = Math.round(Number(current.temperature_2m));
+      const symbol = trkWxSymbol(Number(current.weather_code));
+      const icon = L.divIcon({className:'',html:`<div class="trk-wx-bubble" style="width:66px;height:66px;border-width:3px;outline-width:2px"><span class="trk-wx-symbol" style="font-size:26px">${symbol}</span><span class="trk-wx-label">${temp}°C</span></div>`,iconSize:[66,66],iconAnchor:[33,77]});
+      L.marker([p.lat,p.lon],{icon,zIndexOffset:600}).bindPopup(`<b>Clima en ruta · ${esc(p.unit)}</b><br>${symbol} ${temp}°C<br><small>Temperatura estimada · Open-Meteo</small>`).addTo(trkWxLayer);
+    });
+    trkWxLastKey = key; trkWxLastAt = Date.now();
+  } catch(e) { console.warn('Territoria clima en ruta:',e.message); }
+  finally { trkWxBusy = false; }
+}
 async function refreshAllFleetLive() {
   if (fleetLiveRefreshBusy) return; fleetLiveRefreshBusy = true;
   try {
@@ -2394,16 +2461,18 @@ async function refreshAllFleetLive() {
       else if (stoppedNow.length) { banner.classList.add('stopped'); bannerText.textContent = stoppedNow.map(x => `${x.unit.unitId} · DETENIDO`).join('  |  '); }
       else { banner.classList.add('stopped'); bannerText.textContent = 'FLOTA · SIN POSICIÓN GPS ACTIVA'; }
     }
+    trkWxUpdate(results);
     const bounds = visible.map(x => x.point);
     if (!fleetInitialFitDone && !fleetUserViewportLocked && bounds.length > 0) {
       fleetInitialFitDone = true; if (bounds.length > 1) map.fitBounds(bounds, { padding: [70,70], maxZoom: 15 }); else map.setView(bounds[0], Math.max(map.getZoom(), 14));
     }
     $('mapTitle').textContent = `SEGUIMIENTO · ${visible.length} de ${units.length} unidad(es) con posición GPS`;
+    $('detail').classList.add('trkFleetSummary');
     $('detail').innerHTML = `<div><h2 style="margin:0 0 2px;font-size:13px">FLOTA EN VIVO · <span style="color:var(--accent-bright)">${visible.length}/${units.length}</span></h2><span style="color:var(--muted);font-size:11px">Actualización cada 4 segundos</span></div>${results.map(x => { const st = String(x.status || '').toUpperCase(); const cls = st === 'EN MOVIMIENTO' ? 'trkFleetMoving' : st === 'FINALIZADO' ? 'trkFleetFinished' : st === 'DETENIDO' ? 'trkFleetStopped' : 'trkFleetUnavailable'; return `<div class="kpi ${cls}" style="margin:0;padding:6px 8px"><span>${esc(fleetUnitLabel(x.unit))}</span><b>${x.available ? esc(x.status + ' · ' + x.speed + ' km/h') : esc(x.status)}</b></div>`; }).join('')}`;
   } finally { fleetLiveRefreshBusy = false; }
 }
 function startLivePolling() {
-  clearLiveMapObjects(); stopAnimation();
+  trkWxReset(); clearLiveMapObjects(); stopAnimation();
   if (routeLayer && map) { map.removeLayer(routeLayer); routeLayer = null; } if (baseRouteLayer && map) { map.removeLayer(baseRouteLayer); baseRouteLayer = null; }
   if (eventLayer) eventLayer.clearLayers(); if (startEnd) startEnd.clearLayers(); if ($('playbackBar')) $('playbackBar').style.display = 'none';
   fleetInitialFitDone = false; fleetUserViewportLocked = false;
