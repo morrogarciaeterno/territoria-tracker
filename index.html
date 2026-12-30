@@ -972,6 +972,7 @@
       <button class="btn secondary" id="btnGoFleetFromDrivers">🚙 Ir a Flota</button>
       <button class="btn secondary" id="btnGoStatsFromDrivers">📊 Ranking Mensual</button>
       <button class="btn secondary" id="btnEnergyDestinations">🛢 Pozos / Plantas</button>
+      <button class="btn secondary" id="btnBackTripsCache" title="Volver al historial en caché sin consultar D1">← Volver</button>
       <button class="btn secondary" id="btnOpenMapFromDrivers">🗺️ Ver viaje en mapa</button>
       <button class="btn ghost" id="btnBackHubFromDrivers">⌂ Módulos</button>
     </div>
@@ -1056,7 +1057,10 @@
         <div class="card">
           <div class="tripsHeader">
             <h3>Historial de viajes del conductor</h3>
-            <span id="tripsCountBadge" class="tagPill">0 VIAJES</span>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn secondary sm" id="btnRefreshTripsD1" title="Forzar nueva consulta a D1">↻ Actualizar D1</button>
+              <span id="tripsCountBadge" class="tagPill">0 VIAJES</span>
+            </div>
           </div>
           <div id="tripsList"></div>
           <div id="selectedTripDetail"></div>
@@ -1770,16 +1774,60 @@ function drawTripOnMap(i, fitBounds = true) {
 function openTripOnMap(i) { selectedTripIndex = i; showMapView('RECORRIDO EN MAPA'); drawTripOnMap(i, true); }
 function saveDriverSessionCache() { try { sessionStorage.setItem(TRACKER_DRIVER_CACHE_KEY, JSON.stringify({ driverId: currentDriverId, trips, selectedTripIndex, savedAt: Date.now() })); } catch {} }
 function loadData(data) { const driver = data.driver || {}; currentDriverId = (driver.driverId || data.driverId || $('driverId').value.trim() || 'Conductor').toUpperCase(); trips = Array.isArray(data.trips) ? data.trips : (data.trip ? [data.trip] : []); selectedTripIndex = 0; trkCalendarMonth = ''; trkCalendarSelectedDay = ''; renderDriverTripsSection(); saveDriverSessionCache(); $('status').textContent = `${trips.length} viaje(s) cargado(s) para ${currentDriverId}.`; }
+const TRIPS_CACHE_TTL_MS = 10 * 60 * 1000;
+let tripsFetchInFlight = null;
 async function queryTripsFor(forcedId = '', forceRefresh = false) {
   const rawQuery = (forcedId || $('driverId').value).trim(); if (!rawQuery) { $('status').textContent = 'Escribí un ID o nombre de conductor para consultar viajes.'; return; }
   if (!Object.keys(getDriversDb()).length) await syncAllFromD1();
   const qUpper = rawQuery.toUpperCase(), qLower = rawQuery.toLowerCase(), matchedDriver = Object.values(getDriversDb()).find(d => String(d.driverId || '').toUpperCase() === qUpper || String(d.name || '').toLowerCase().includes(qLower)), id = (matchedDriver ? matchedDriver.driverId : qUpper).toUpperCase(); $('driverId').value = id;
   if (!forceRefresh) {
-    if (currentDriverId === id && trips.length) { renderDriverTripsSection(); $('status').textContent = `${trips.length} viaje(s) de ${id} (en memoria).`; return; }
-    try { const c = JSON.parse(sessionStorage.getItem(TRACKER_DRIVER_CACHE_KEY) || 'null'); if (c && String(c.driverId).toUpperCase() === id && Array.isArray(c.trips) && c.trips.length) { currentDriverId = id; trips = c.trips; selectedTripIndex = Math.max(0, Math.min(Number(c.selectedTripIndex) || 0, trips.length - 1)); renderDriverTripsSection(); $('status').textContent = `${trips.length} viaje(s) de ${id} (recuperados de caché).`; return; } } catch {}
+    if (currentDriverId === id && trips.length) { renderDriverTripsSection(); $('status').textContent = `${trips.length} viaje(s) de ${id} (en memoria · sin consultar D1).`; return; }
+    try {
+      const c = JSON.parse(sessionStorage.getItem(TRACKER_DRIVER_CACHE_KEY) || 'null');
+      const fresh = c && (!c.savedAt || (Date.now() - Number(c.savedAt)) < TRIPS_CACHE_TTL_MS);
+      if (fresh && String(c.driverId).toUpperCase() === id && Array.isArray(c.trips) && c.trips.length) {
+        currentDriverId = id; trips = c.trips; selectedTripIndex = Math.max(0, Math.min(Number(c.selectedTripIndex) || 0, trips.length - 1));
+        renderDriverTripsSection(); $('status').textContent = `${trips.length} viaje(s) de ${id} (caché local · sin consultar D1).`; return;
+      }
+    } catch {}
   }
+  if (tripsFetchInFlight && tripsFetchInFlight.id === id && !forceRefresh) return tripsFetchInFlight.promise;
   currentDriverId = id; $('status').textContent = `Consultando viajes de ${id} en D1...`;
-  try { const r = await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(id)}/trips`); const data = await r.json(); if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`); loadData(data); } catch (e) { $('status').textContent = `No se pudo actualizar desde D1 para ${id} (${e.message}).`; }
+  const promise = (async () => {
+    try {
+      const r = await fetch(`${API_BASE}/api/drivers/${encodeURIComponent(id)}/trips`);
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+      loadData(data);
+    } catch (e) {
+      $('status').textContent = `No se pudo actualizar desde D1 para ${id} (${e.message}).`;
+    } finally {
+      if (tripsFetchInFlight && tripsFetchInFlight.id === id) tripsFetchInFlight = null;
+    }
+  })();
+  tripsFetchInFlight = { id, promise };
+  return promise;
+}
+function restoreCachedDriverTrips() {
+  if (currentDriverId && trips.length) {
+    $('driverId').value = currentDriverId;
+    renderDriverTripsSection();
+    $('status').textContent = `${trips.length} viaje(s) de ${currentDriverId} (en memoria · sin consultar D1).`;
+    return true;
+  }
+  try {
+    const c = JSON.parse(sessionStorage.getItem(TRACKER_DRIVER_CACHE_KEY) || 'null');
+    if (c && c.driverId && Array.isArray(c.trips) && c.trips.length) {
+      currentDriverId = String(c.driverId).toUpperCase();
+      trips = c.trips;
+      selectedTripIndex = Math.max(0, Math.min(Number(c.selectedTripIndex) || 0, trips.length - 1));
+      $('driverId').value = currentDriverId;
+      renderDriverTripsSection();
+      $('status').textContent = `${trips.length} viaje(s) de ${currentDriverId} (recuperados de caché).`;
+      return true;
+    }
+  } catch {}
+  return false;
 }
 $('driverId').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); renderDriversTable(); } });
 $('driverId').addEventListener('input', () => { renderDriversTable(); if (!$('driverId').value.trim()) { trips = []; currentDriverId = ''; selectedTripIndex = 0; $('driverContent').style.display = 'none'; $('status').textContent = 'Escribí un ID o nombre arriba para mostrar el conductor, dar de baja, modificar o ver sus viajes.'; } });
@@ -1788,14 +1836,37 @@ $('importar').onclick = () => $('fileInput').click(); $('fileInput').onchange = 
 /* Navegación */
 function hideAll() { trkWxReset(); trkPoiReset(); stopAnimation(); stopLivePolling(); ['cover','hub','driversView','fleetView','statsView','fuelView','mapView'].forEach(id => { $(id).style.display = 'none'; }); }
 function showHub() { hideAll(); $('hub').style.display = 'block'; window.scrollTo(0, 0); }
-async function showDriversView(tag = 'NODO · CONDUCTORES') { hideAll(); trips = []; currentDriverId = ''; selectedTripIndex = 0; selectedDriverRowId = null; $('driverId').value = ''; $('driverContent').style.display = 'none'; $('status').textContent = 'Escribí un ID o nombre arriba para mostrar el conductor, dar de baja, modificar o ver sus viajes.'; $('driversView').style.display = 'block'; $('driversSubTag').textContent = tag; renderDriversTable(); window.scrollTo(0, 0); if (!Object.keys(getDriversDb()).length) await syncAllFromD1(); }
+async function showDriversView(tag = 'NODO · CONDUCTORES', keepCache = false) {
+  hideAll();
+  $('driversView').style.display = 'block';
+  $('driversSubTag').textContent = tag;
+  window.scrollTo(0, 0);
+  if (keepCache && restoreCachedDriverTrips()) {
+    renderDriversTable();
+    return;
+  }
+  trips = []; currentDriverId = ''; selectedTripIndex = 0; selectedDriverRowId = null;
+  $('driverId').value = ''; $('driverContent').style.display = 'none';
+  $('status').textContent = 'Escribí un ID o nombre arriba para mostrar el conductor, dar de baja, modificar o ver sus viajes.';
+  renderDriversTable();
+  if (!Object.keys(getDriversDb()).length) await syncAllFromD1();
+}
 async function showFleetView() { hideAll(); $('fleetSearchInput').value = ''; $('fleetView').style.display = 'block'; renderFleetTable(); window.scrollTo(0, 0); if (!Object.keys(getFleetDb()).length) await syncAllFromD1(); if (!fleetKmCache.length) await loadFleetKilometers(); }
 async function showStatsView(tag = 'NODO · ESTADÍSTICAS Y RANKING MENSUAL') { hideAll(); $('statsView').style.display = 'block'; $('statsSubTag').textContent = tag; window.scrollTo(0, 0); $('statsSearchInput').value = ''; await loadMonthlyStats($('statsMonthPicker').value || new Date().toISOString().slice(0, 7)); }
 async function showMapView(tag = 'SEGUIMIENTO EN MAPA') { hideAll(); $('mapView').style.display = 'grid'; $('mapModuleTag').textContent = tag; ensureMap(); if (!Object.keys(getFleetDb()).length) await syncAllFromD1(); if (tag === 'SEGUIMIENTO') { startLivePolling(); return; } if (trips.length && !pendingFocusEvent) drawTripOnMap(selectedTripIndex, true); }
 
 $('goHub').onclick = showHub; $('backCover').onclick = () => { hideAll(); $('cover').style.display = 'grid'; };
 ['btnBackHubFromDrivers','btnBackHubFromFleet','btnBackHubFromStats','btnBackHubFromMap'].forEach(id => { $(id).onclick = showHub; });
-$('btnBackToDrivers').onclick = () => showDriversView('NODO · CONDUCTORES'); $('btnGoFleetFromDrivers').onclick = showFleetView;
+$('btnBackToDrivers').onclick = () => showDriversView('NODO · CONDUCTORES', true);
+$('btnBackTripsCache').onclick = () => {
+  if ($('selectedTripDetail')) $('selectedTripDetail').innerHTML = '';
+  trkCalendarSelectedDay = '';
+  if (!restoreCachedDriverTrips()) showHub();
+};
+$('btnRefreshTripsD1').onclick = () => {
+  const id = (currentDriverId || $('driverId').value || '').trim().toUpperCase();
+  if (id) queryTripsFor(id, true);
+}; $('btnGoFleetFromDrivers').onclick = showFleetView;
 $('btnGoStatsFromDrivers').onclick = () => showStatsView('NODO · ESTADÍSTICAS Y RANKING MENSUAL'); $('btnGoDriversFromFleet').onclick = () => showDriversView('NODO · CONDUCTORES');
 $('btnGoDriversFromStats').onclick = () => showDriversView('NODO · CONDUCTORES'); $('btnGoFleetFromStats').onclick = showFleetView;
 $('btnRefreshStats').onclick = () => loadMonthlyStats($('statsMonthPicker').value); $('statsMonthPicker').onchange = () => loadMonthlyStats($('statsMonthPicker').value);
